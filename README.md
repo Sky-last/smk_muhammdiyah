@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🏆 PROJECT BRIEF & PRODUCT REQUIREMENT DOCUMENT (PRD) v2.0
 ## Proyek: Redesain Website Institusi & Integrasi Mapan Learning Ecosystem (LMS)
 **Institusi:** SMK Pusat Keunggulan - SMK Muhammadiyah 8 Medan (MAPAN)  
@@ -149,3 +150,6 @@ Berdasarkan analisis terhadap tangkapan layar website versi awal:
 - [ ] *Opsional:* Desain Halaman Dashboard Internal Siswa (*Student LMS View*)
 - [ ] *Opsional:* Desain Tampilan Versi Mobile Phone (390px)
 - [ ] *Opsional:* Alur Pendaftaran PPDB Siswa Baru Online (*Multi-Step Registration Flow*)
+=======
+# smk_muhammdiyah
+>>>>>>> origin/main
