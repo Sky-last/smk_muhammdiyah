@@ -3,8 +3,50 @@
 .hero-section {
   position: relative;
   padding: 56px 0 72px 0;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  background: #0f172a;
   overflow: hidden;
+}
+
+/* === Authentic Photo Background Layer (Sekolah & Lab) === */
+.hero-photo-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-bg-photo-slide {
+  position: absolute;
+  inset: -20px;
+  background-size: cover;
+  background-position: center center;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1), transform 8s ease-out;
+}
+
+.hero-bg-photo-slide.active {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Soft light glassmorphism gradient overlay:
+   Provides high contrast for dark text on the left, while letting authentic school & lab photos shine clearly */
+.hero-photo-gradient-overlay {
+  position: absolute;
+  inset: 0;
+  background: 
+    linear-gradient(90deg, 
+      rgba(255, 255, 255, 0.96) 0%, 
+      rgba(255, 255, 255, 0.92) 42%, 
+      rgba(255, 255, 255, 0.78) 70%, 
+      rgba(255, 255, 255, 0.65) 100%),
+    linear-gradient(180deg, 
+      rgba(255, 255, 255, 0.35) 0%, 
+      rgba(248, 250, 252, 0.90) 100%);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
 }
 
 .hero-bg-glow {
@@ -14,7 +56,7 @@
   width: 580px;
   height: 580px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 107, 0, 0.12) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 107, 0, 0.15) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
   z-index: 1;
 }
@@ -22,10 +64,93 @@
 .hero-grid-pattern {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px);
   background-size: 28px 28px;
   pointer-events: none;
   z-index: 1;
+}
+
+/* Background Switcher Widget */
+.hero-bg-switcher {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  margin-bottom: 22px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: var(--radius-lg, 12px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+  width: fit-content;
+}
+
+.hero-bg-switcher-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--slate-600);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hero-bg-switcher-badge svg {
+  color: var(--primary);
+}
+
+.hero-bg-switcher-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hero-bg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  background: var(--bg-subtle, #f1f5f9);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-size: 0.775rem;
+  font-weight: 600;
+  color: var(--slate-700);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.hero-bg-pill:hover {
+  background: #ffffff;
+  border-color: var(--border-light, #e2e8f0);
+  color: var(--slate-900);
+  transform: translateY(-1px);
+}
+
+.hero-bg-pill.active {
+  background: var(--primary-50, #fff7ed);
+  border-color: var(--primary-200, #fed7aa);
+  color: var(--primary-dark, #c2410c);
+  box-shadow: 0 2px 8px rgba(255, 107, 0, 0.15);
+}
+
+.hero-bg-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--slate-400);
+  transition: all 0.2s ease;
+}
+
+.hero-bg-pill.active .hero-bg-pill-dot {
+  background: var(--primary, #ff6b00);
+  box-shadow: 0 0 6px rgba(255, 107, 0, 0.8);
 }
 
 .hero-container {

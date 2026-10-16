@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import SchoolProfile from './components/SchoolProfile';
@@ -14,6 +15,8 @@ import StudentLmsModal from './components/StudentLmsModal';
 import PpdbModal from './components/PpdbModal';
 import AdminCMSDashboard from './components/AdminCMSDashboard';
 import { ContentProvider } from './context/ContentContext';
+import LoginSiswa from './pages/LoginSiswa';
+import LoginAdmin from './pages/LoginAdmin';
 import './App.css';
 
 export default function App() {
@@ -60,79 +63,90 @@ export default function App() {
 
   return (
     <ContentProvider>
-      <div className="app-container">
-        {/* 1. Global Navigation Bar */}
-        <Navbar 
-          onOpenLms={() => setIsLmsModalOpen(true)}
-          onOpenPpdb={() => setIsPpdbModalOpen(true)}
-          onOpenAdmin={() => setIsAdminModalOpen(true)}
-        />
+      <Routes>
+        {/* Route: Login Siswa LMS */}
+        <Route path="/login/siswa" element={<LoginSiswa />} />
 
-        <main className="site-main">
-          {/* 2. Hero Section */}
-          <Hero 
-            onOpenLms={() => setIsLmsModalOpen(true)}
-            onOpenPpdb={() => setIsPpdbModalOpen(true)}
-            onScrollToCurriculum={scrollToCurriculum}
-          />
+        {/* Route: Login Admin */}
+        <Route path="/login/admin" element={<LoginAdmin />} />
 
-          {/* 3. Official School Profile & Visi Misi */}
-          <SchoolProfile 
-            onOpenPpdb={() => setIsPpdbModalOpen(true)}
-          />
+        {/* Route: Homepage (default) */}
+        <Route path="/*" element={
+          <div className="app-container">
+            {/* 1. Global Navigation Bar */}
+            <Navbar 
+              onOpenLms={() => setIsLmsModalOpen(true)}
+              onOpenPpdb={() => setIsPpdbModalOpen(true)}
+              onOpenAdmin={() => setIsAdminModalOpen(true)}
+            />
 
-          {/* 4. Mapan Learning Ecosystem (Flagship LMS) */}
-          <LearningEcosystem 
-            onOpenLms={() => setIsLmsModalOpen(true)}
-          />
+            <main className="site-main">
+              {/* 2. Hero Section */}
+              <Hero 
+                onOpenLms={() => setIsLmsModalOpen(true)}
+                onOpenPpdb={() => setIsPpdbModalOpen(true)}
+                onScrollToCurriculum={scrollToCurriculum}
+              />
 
-          {/* 4. Curriculum & Transparent Tuition Breakdown */}
-          <CurriculumAndTuition 
-            onSelectMajorForPpdb={handleOpenPpdbWithMajor}
-            activeMajorIdProp={selectedMajorForView}
-          />
+              {/* 3. Official School Profile & Visi Misi */}
+              <SchoolProfile 
+                onOpenPpdb={() => setIsPpdbModalOpen(true)}
+              />
 
-          {/* 5. Student Creative Showcase Showreel */}
-          <StudentShowcase />
+              {/* 4. Mapan Learning Ecosystem (Flagship LMS) */}
+              <LearningEcosystem 
+                onOpenLms={() => setIsLmsModalOpen(true)}
+              />
 
-          {/* 6. Certified Teachers & Industry Instructors Directory */}
-          <TeacherDirectory />
+              {/* 4. Curriculum & Transparent Tuition Breakdown */}
+              <CurriculumAndTuition 
+                onSelectMajorForPpdb={handleOpenPpdbWithMajor}
+                activeMajorIdProp={selectedMajorForView}
+              />
 
-          {/* 7. Extracurricular Activities & Achievements */}
-          <Extracurricular />
+              {/* 5. Student Creative Showcase Showreel */}
+              <StudentShowcase />
 
-          {/* 8. Modern Campus Laboratories & Infrastructure */}
-          <CampusFacilities />
+              {/* 6. Certified Teachers & Industry Instructors Directory */}
+              <TeacherDirectory />
 
-          {/* 8. Integrated Feedback, Admission Inquiries & Campus Map */}
-          <ContactAndPPDB />
-        </main>
+              {/* 7. Extracurricular Activities & Achievements */}
+              <Extracurricular />
 
-        {/* 9. Global Institutional Footer */}
-        <Footer 
-          onOpenAdmin={() => setIsAdminModalOpen(true)}
-          onOpenLms={() => setIsLmsModalOpen(true)}
-          onOpenPpdb={() => setIsPpdbModalOpen(true)}
-        />
+              {/* 8. Modern Campus Laboratories & Infrastructure */}
+              <CampusFacilities />
 
-        {/* Interactive Modals */}
-        <StudentLmsModal 
-          isOpen={isLmsModalOpen}
-          onClose={() => setIsLmsModalOpen(false)}
-        />
+              {/* 8. Integrated Feedback, Admission Inquiries & Campus Map */}
+              <ContactAndPPDB />
+            </main>
 
-        <PpdbModal 
-          isOpen={isPpdbModalOpen}
-          onClose={() => setIsPpdbModalOpen(false)}
-          preselectedMajorId={preselectedMajorId}
-        />
+            {/* 9. Global Institutional Footer */}
+            <Footer 
+              onOpenAdmin={() => setIsAdminModalOpen(true)}
+              onOpenLms={() => setIsLmsModalOpen(true)}
+              onOpenPpdb={() => setIsPpdbModalOpen(true)}
+            />
 
-        {/* No-Code Admin CMS Dashboard */}
-        <AdminCMSDashboard 
-          isOpen={isAdminModalOpen}
-          onClose={() => setIsAdminModalOpen(false)}
-        />
-      </div>
+            {/* Interactive Modals */}
+            <StudentLmsModal 
+              isOpen={isLmsModalOpen}
+              onClose={() => setIsLmsModalOpen(false)}
+            />
+
+            <PpdbModal 
+              isOpen={isPpdbModalOpen}
+              onClose={() => setIsPpdbModalOpen(false)}
+              preselectedMajorId={preselectedMajorId}
+            />
+
+            {/* No-Code Admin CMS Dashboard */}
+            <AdminCMSDashboard 
+              isOpen={isAdminModalOpen}
+              onClose={() => setIsAdminModalOpen(false)}
+            />
+          </div>
+        } />
+      </Routes>
     </ContentProvider>
   );
 }

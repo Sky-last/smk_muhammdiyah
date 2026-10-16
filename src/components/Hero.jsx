@@ -18,7 +18,8 @@ import {
   Briefcase,
   TrendingUp,
   Clock,
-  Compass
+  Compass,
+  Camera
 } from 'lucide-react';
 import { SCHOOL_INFO, LMS_DAILY_SCHEDULE } from '../data/schoolData';
 import { ASSETS } from '../data/assets';
@@ -159,10 +160,56 @@ export default function Hero({ onOpenLms, onOpenPpdb, onScrollToCurriculum }) {
     setCurrentSlideIndex(idx);
   };
 
-  const currentSlide = slides[currentSlideIndex];
+  // Authentic Photo Backgrounds for Beranda (Gedung Sekolah & Lab Praktikum)
+  const heroBackgrounds = [
+    {
+      id: 'gedung',
+      name: 'Gedung Sekolah',
+      subtitle: 'Kampus Utama SMK Muhammadiyah 8 Medan',
+      image: '/campus_hero.jpg',
+      tag: 'Kampus Vokasi'
+    },
+    {
+      id: 'lab-tkj',
+      name: 'Lab Jaringan TKJ',
+      subtitle: 'Laboratorium Cisco, Mikrotik & Cloud Computing',
+      image: '/lab_tkj.jpg',
+      tag: 'Lab Praktikum TKJ'
+    },
+    {
+      id: 'lab-akl',
+      name: 'Lab Praktikum AKL',
+      subtitle: 'Laboratorium Akuntansi Komputer & Bank Mini Syariah',
+      image: '/lab_akl.jpg',
+      tag: 'Lab Akuntansi & Bisnis'
+    }
+  ];
+
+  const [activeBgIndex, setActiveBgIndex] = useState(0);
+
+  // Auto-transition background photos every 6.5s
+  useEffect(() => {
+    const bgTimer = setInterval(() => {
+      setActiveBgIndex((prev) => (prev + 1) % heroBackgrounds.length);
+    }, 6500);
+    return () => clearInterval(bgTimer);
+  }, [heroBackgrounds.length]);
 
   return (
     <section id="beranda" className="hero-section">
+      {/* Authentic Dynamic Photo Background (Sekolah & Lab) */}
+      <div className="hero-photo-backdrop" aria-hidden="true">
+        {heroBackgrounds.map((bg, idx) => (
+          <div
+            key={bg.id}
+            className={`hero-bg-photo-slide ${idx === activeBgIndex ? 'active' : ''}`}
+            style={{ backgroundImage: `url(${bg.image})` }}
+          />
+        ))}
+        {/* Soft frosted glass overlay that protects readability while highlighting the authentic photo */}
+        <div className="hero-photo-gradient-overlay" />
+      </div>
+
       {/* Decorative Background Mesh */}
       <div className="hero-bg-glow"></div>
       <div className="hero-grid-pattern"></div>
@@ -262,6 +309,28 @@ export default function Hero({ onOpenLms, onOpenPpdb, onScrollToCurriculum }) {
                 </span>
                 <span className="metric-sub">TKJ, DKV, AKL, TBSM</span>
               </div>
+            </div>
+          </div>
+
+          {/* Quick Photo Background Switcher */}
+          <div className="hero-bg-switcher">
+            <span className="hero-bg-switcher-badge">
+              <Camera size={13} />
+              <span>Latar Foto Beranda:</span>
+            </span>
+            <div className="hero-bg-switcher-pills">
+              {heroBackgrounds.map((bg, idx) => (
+                <button
+                  key={bg.id}
+                  type="button"
+                  onClick={() => setActiveBgIndex(idx)}
+                  className={`hero-bg-pill ${idx === activeBgIndex ? 'active' : ''}`}
+                  title={bg.subtitle}
+                >
+                  <span className="hero-bg-pill-dot" />
+                  <span>{bg.name}</span>
+                </button>
+              ))}
             </div>
           </div>
 
