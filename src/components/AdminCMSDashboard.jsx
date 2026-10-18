@@ -30,7 +30,7 @@ import {
 import { useContent } from '../context/ContentContext';
 import './AdminCMSDashboard.css';
 
-export default function AdminCMSDashboard({ isOpen, onClose }) {
+export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const { 
     schoolInfo, 
     profileExtras, 
@@ -103,6 +103,9 @@ export default function AdminCMSDashboard({ isOpen, onClose }) {
     setIsAuthenticated(false);
     sessionStorage.removeItem('smk_mapan_admin_auth');
     setInputPin('');
+    if (onLogout) {
+      onLogout();
+    }
   };
 
   // Save Handlers
@@ -209,8 +212,8 @@ export default function AdminCMSDashboard({ isOpen, onClose }) {
   );
 
   return (
-    <div className="admin-cms-overlay" onClick={onClose}>
-      <div className="admin-cms-modal" onClick={(e) => e.stopPropagation()}>
+    <div className={`admin-cms-overlay ${isFullPage ? 'cms-fullpage-wrapper' : ''}`} onClick={onClose}>
+      <div className={`admin-cms-modal ${isFullPage ? 'cms-fullpage-modal' : ''}`} onClick={(e) => e.stopPropagation()}>
         
         {/* Top Header */}
         <div className="admin-cms-header">

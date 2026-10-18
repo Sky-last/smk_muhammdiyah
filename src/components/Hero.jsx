@@ -160,53 +160,20 @@ export default function Hero({ onOpenLms, onOpenPpdb, onScrollToCurriculum }) {
     setCurrentSlideIndex(idx);
   };
 
-  // Authentic Photo Backgrounds for Beranda (Gedung Sekolah & Lab Praktikum)
-  const heroBackgrounds = [
-    {
-      id: 'gedung',
-      name: 'Gedung Sekolah',
-      subtitle: 'Kampus Utama SMK Muhammadiyah 8 Medan',
-      image: '/campus_hero.jpg',
-      tag: 'Kampus Vokasi'
-    },
-    {
-      id: 'lab-tkj',
-      name: 'Lab Jaringan TKJ',
-      subtitle: 'Laboratorium Cisco, Mikrotik & Cloud Computing',
-      image: '/lab_tkj.jpg',
-      tag: 'Lab Praktikum TKJ'
-    },
-    {
-      id: 'lab-akl',
-      name: 'Lab Praktikum AKL',
-      subtitle: 'Laboratorium Akuntansi Komputer & Bank Mini Syariah',
-      image: '/lab_akl.jpg',
-      tag: 'Lab Akuntansi & Bisnis'
-    }
-  ];
-
-  const [activeBgIndex, setActiveBgIndex] = useState(0);
-
-  // Auto-transition background photos every 6.5s
-  useEffect(() => {
-    const bgTimer = setInterval(() => {
-      setActiveBgIndex((prev) => (prev + 1) % heroBackgrounds.length);
-    }, 6500);
-    return () => clearInterval(bgTimer);
-  }, [heroBackgrounds.length]);
+  const currentSlide = slides[currentSlideIndex] || slides[0];
 
   return (
     <section id="beranda" className="hero-section">
-      {/* Authentic Dynamic Photo Background (Sekolah & Lab) */}
+      {/* Authentic Dynamic Full-Bleed Photo Background (Gedung Sekolah & Lab) */}
       <div className="hero-photo-backdrop" aria-hidden="true">
-        {heroBackgrounds.map((bg, idx) => (
+        {slides.map((s, idx) => (
           <div
-            key={bg.id}
-            className={`hero-bg-photo-slide ${idx === activeBgIndex ? 'active' : ''}`}
-            style={{ backgroundImage: `url(${bg.image})` }}
+            key={s.id}
+            className={`hero-bg-photo-slide ${idx === currentSlideIndex ? 'active' : ''}`}
+            style={{ backgroundImage: `url(${s.image})` }}
           />
         ))}
-        {/* Soft frosted glass overlay that protects readability while highlighting the authentic photo */}
+        {/* Cinematic dark frosted glass overlay for pristine contrast and high prestige */}
         <div className="hero-photo-gradient-overlay" />
       </div>
 
@@ -311,126 +278,39 @@ export default function Hero({ onOpenLms, onOpenPpdb, onScrollToCurriculum }) {
               </div>
             </div>
           </div>
-
-          {/* Quick Photo Background Switcher */}
-          <div className="hero-bg-switcher">
-            <span className="hero-bg-switcher-badge">
-              <Camera size={13} />
-              <span>Latar Foto Beranda:</span>
-            </span>
-            <div className="hero-bg-switcher-pills">
-              {heroBackgrounds.map((bg, idx) => (
-                <button
-                  key={bg.id}
-                  type="button"
-                  onClick={() => setActiveBgIndex(idx)}
-                  className={`hero-bg-pill ${idx === activeBgIndex ? 'active' : ''}`}
-                  title={bg.subtitle}
-                >
-                  <span className="hero-bg-pill-dot" />
-                  <span>{bg.name}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Dynamic Quote Card Synchronized with Active Slide */}
-          <div className="original-quote-card interactive-quote-card">
-            <div className="quote-icon-badge">
-              <Quote size={18} />
-            </div>
-            <div className="quote-body">
-              <div className="quote-header-mini">
-                <span className="quote-category-tag">{currentSlide.tag}</span>
-                <span className="quote-slide-count">{currentSlideIndex + 1} / {slides.length}</span>
-              </div>
-              <p className="quote-text">
-                &ldquo;{currentSlide.quote}&rdquo;
-              </p>
-              <div className="quote-footer-mini">
-                <span className="quote-author">&mdash; {currentSlide.author}</span>
-                <button 
-                  className="quote-switch-btn" 
-                  onClick={handleNextSlide}
-                  title="Lihat kutipan dan foto berikutnya"
-                >
-                  <span>Kutipan Selanjutnya</span>
-                  <ChevronRight size={14} />
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
 
-        {/* Right Visual Column (Interactive Multi-Slide Carousel) */}
+        {/* Right Visual Column (Interactive Glassmorphism Showcase & Live Ticker) */}
         <div className="hero-visual">
           <div 
-            className="campus-image-frame interactive-carousel-frame"
+            className="hero-glass-feature-panel"
             onMouseEnter={() => setIsPlaying(false)}
             onMouseLeave={() => setIsPlaying(true)}
           >
-            {/* Slide Image with Smooth Fade-Scale Effect */}
-            <img 
-              key={currentSlide.id}
-              src={currentSlide.image} 
-              alt={currentSlide.title} 
-              className="campus-main-photo slide-fade-in"
-              loading="eager"
-            />
-            
-            {/* Gradient Overlays */}
-            <div className="campus-photo-overlay"></div>
-
-            {/* Top Interactive Banner on Slide */}
-            <div className="floating-badge top-right glass-effect">
-              <div className="badge-pulse-indicator"></div>
-              <div>
-                <span className="badge-sub">{currentSlide.badge}</span>
-                <p className="badge-main">{currentSlide.location}</p>
+            {/* Top Interactive Banner on Panel */}
+            <div className="glass-panel-top">
+              <div className="glass-location-badge">
+                <span className="badge-pulse-indicator" />
+                <div>
+                  <span className="badge-sub">{currentSlide.badge}</span>
+                  <p className="badge-main">{currentSlide.location}</p>
+                </div>
               </div>
-            </div>
-
-            {/* Linear Progress Bar (Auto-Slide Timer Indicator) */}
-            <div className="carousel-progress-track">
-              <div 
-                className="carousel-progress-bar"
-                style={{ width: `${progress}%` }}
-              ></div>
-            </div>
-
-            {/* Carousel Interactive Arrow Controls */}
-            <div className="carousel-nav-arrows">
+              
+              {/* Play/Pause Toggle Indicator */}
               <button 
-                onClick={handlePrevSlide}
-                className="carousel-arrow-btn prev-btn"
-                aria-label="Previous Slide"
-                title="Foto Sebelumnya"
+                className="carousel-pause-toggle glass-effect"
+                onClick={() => setIsPlaying(!isPlaying)}
+                title={isPlaying ? "Klik untuk jeda tayangan otomatis" : "Klik untuk putar otomatis"}
+                aria-label="Play or Pause Carousel"
               >
-                <ChevronLeft size={20} />
-              </button>
-              <button 
-                onClick={handleNextSlide}
-                className="carousel-arrow-btn next-btn"
-                aria-label="Next Slide"
-                title="Foto Selanjutnya"
-              >
-                <ChevronRight size={20} />
+                {isPlaying ? <Pause size={13} /> : <Play size={13} style={{ marginLeft: '2px' }} />}
+                <span>{isPlaying ? 'Auto-Slide' : 'Dijeda'}</span>
               </button>
             </div>
 
-            {/* Play/Pause Toggle Indicator */}
-            <button 
-              className="carousel-pause-toggle glass-effect"
-              onClick={() => setIsPlaying(!isPlaying)}
-              title={isPlaying ? "Klik untuk jeda tayangan otomatis" : "Klik untuk putar otomatis"}
-              aria-label="Play or Pause Carousel"
-            >
-              {isPlaying ? <Pause size={14} /> : <Play size={14} style={{ marginLeft: '2px' }} />}
-              <span>{isPlaying ? 'Auto-Slide Aktif' : 'Dijeda'}</span>
-            </button>
-
-            {/* Floating Bottom Badge: Live Synchronized LMS Ticker */}
-            <div className="floating-badge bottom-left glass-effect lms-preview-box">
+            {/* Live Synchronized LMS Ticker */}
+            <div className="glass-lms-card">
               <div className="lms-box-header">
                 <div className="lms-live-tag">
                   <span className="status-dot"></span>
@@ -445,6 +325,58 @@ export default function Hero({ onOpenLms, onOpenPpdb, onScrollToCurriculum }) {
                 <span className="teacher-name">{LMS_DAILY_SCHEDULE[0].teacher}</span>
                 <span className="room-badge">{LMS_DAILY_SCHEDULE[0].room}</span>
               </div>
+            </div>
+
+            {/* Dynamic Quote & Inspiration Card */}
+            <div className="glass-quote-card">
+              <div className="quote-header-mini">
+                <span className="quote-category-tag">{currentSlide.tag}</span>
+                <span className="quote-slide-count">{currentSlideIndex + 1} / {slides.length}</span>
+              </div>
+              <p className="quote-text">
+                &ldquo;{currentSlide.quote}&rdquo;
+              </p>
+              <div className="quote-footer-mini">
+                <span className="quote-author">&mdash; {currentSlide.author}</span>
+                <button 
+                  className="quote-switch-btn" 
+                  onClick={handleNextSlide}
+                  title="Lihat kutipan dan foto berikutnya"
+                >
+                  <span>Selanjutnya</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+
+            {/* Linear Progress Bar (Auto-Slide Timer Indicator) */}
+            <div className="carousel-progress-track">
+              <div 
+                className="carousel-progress-bar"
+                style={{ width: `${progress}%` }}
+              ></div>
+            </div>
+
+            {/* Carousel Interactive Arrow Controls */}
+            <div className="glass-panel-controls">
+              <button 
+                onClick={handlePrevSlide}
+                className="carousel-arrow-btn prev-btn"
+                aria-label="Previous Slide"
+                title="Latar Foto Sebelumnya"
+              >
+                <ChevronLeft size={18} />
+                <span>Foto Sebelumnya</span>
+              </button>
+              <button 
+                onClick={handleNextSlide}
+                className="carousel-arrow-btn next-btn"
+                aria-label="Next Slide"
+                title="Latar Foto Selanjutnya"
+              >
+                <span>Foto Berikutnya</span>
+                <ChevronRight size={18} />
+              </button>
             </div>
           </div>
 

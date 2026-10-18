@@ -28,6 +28,27 @@
   animation: cmsModalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Full-Page Mode (Direct /admin/dashboard Route) */
+.admin-cms-overlay.cms-fullpage-wrapper {
+  position: relative;
+  inset: auto;
+  min-height: 100vh;
+  width: 100%;
+  padding: 0;
+  background: #0f172a;
+  backdrop-filter: none;
+  z-index: 1;
+}
+
+.admin-cms-modal.cms-fullpage-modal {
+  max-width: 100%;
+  height: 100vh;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  animation: none;
+}
+
 @keyframes cmsModalPop {
   from {
     opacity: 0;

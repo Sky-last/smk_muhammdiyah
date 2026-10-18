@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Phone, 
   Clock, 
@@ -15,7 +16,8 @@ import {
   BookMarked,
   Users,
   Trophy,
-  MapPin
+  MapPin,
+  ShieldCheck
 } from 'lucide-react';
 import { SCHOOL_INFO } from '../data/schoolData';
 import { ASSETS } from '../data/assets';
@@ -101,6 +103,14 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
               <span className="status-dot"></span>
               PPDB 2026/2027 Gelombang I Dibuka
             </span>
+            <Link to="/login/siswa" className="top-bar-portal-btn" title="Login Portal Siswa LMS Mapan">
+              <BookOpen size={12} />
+              <span>Login Siswa</span>
+            </Link>
+            <Link to="/login/admin" className="top-bar-portal-btn admin-btn" title="Login Admin Portal & CMS">
+              <ShieldCheck size={12} />
+              <span>Admin Portal</span>
+            </Link>
             <a 
               href={`https://wa.me/${schoolInfo.hotlineRaw || schoolInfo.hotline?.replace(/[^0-9]/g, '')}`} 
               target="_blank" 
@@ -236,13 +246,14 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
             </ul>
 
             <div className="mobile-drawer-cta">
-              <button 
-                onClick={() => { setMobileMenuOpen(false); onOpenLms(); }}
-                className="btn btn-outline btn-block"
+              <Link 
+                to="/login/siswa"
+                onClick={() => setMobileMenuOpen(false)}
+                className="btn btn-outline btn-block text-center"
               >
                 <BookOpen size={16} className="text-orange" />
-                <span>Buka Portal Siswa (LMS Mapan)</span>
-              </button>
+                <span>Login Siswa (LMS Mapan 4.0)</span>
+              </Link>
 
               <button 
                 onClick={() => { setMobileMenuOpen(false); onOpenPpdb(); }}
@@ -252,13 +263,14 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
                 <span>Pendaftaran Siswa Baru (PPDB Online)</span>
               </button>
 
-              <button 
-                onClick={() => { setMobileMenuOpen(false); onOpenAdmin(); }}
+              <Link 
+                to="/login/admin"
+                onClick={() => setMobileMenuOpen(false)}
                 className="mobile-admin-link"
               >
-                <LogIn size={14} />
-                <span>Akses Admin Content Store</span>
-              </button>
+                <ShieldCheck size={14} />
+                <span>Portal Administrasi & CMS</span>
+              </Link>
             </div>
           </div>
         )}

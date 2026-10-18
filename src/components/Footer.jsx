@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Award, 
   MapPin, 
@@ -111,8 +112,13 @@ export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
               </li>
               <li>
                 <button onClick={onOpenLms} className="footer-action-link">
-                  <span>Portal Siswa & E-Learning</span>
+                  <span>Portal Siswa & E-Learning (Preview)</span>
                 </button>
+              </li>
+              <li>
+                <Link to="/login/siswa" className="footer-link">
+                  <span>Login Akun Siswa (LMS)</span>
+                </Link>
               </li>
               <li>
                 <a href="#showcase" className="footer-link">
@@ -154,15 +160,15 @@ export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
 
             {/* Admin Panel Gateway Button */}
             <div className="admin-gateway-box">
-              <button 
-                onClick={onOpenAdmin}
+              <Link 
+                to="/login/admin"
                 className="btn-admin-gateway"
-                title="Akses Panel CMS Kelola Konten Tanpa Koding"
+                title="Akses Portal Login Admin & CMS"
                 id="btn-footer-admin-gateway"
               >
                 <Lock size={13} />
                 <span>Panel Admin (Kelola Konten)</span>
-              </button>
+              </Link>
             </div>
           </div>
         </div>
