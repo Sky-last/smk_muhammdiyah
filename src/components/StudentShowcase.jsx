@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Sparkles, 
   Play, 
@@ -33,12 +34,8 @@ export default function StudentShowcase() {
     setLikedMap((prev) => ({ ...prev, [id]: true }));
   };
 
-  const filteredEpisodes = SHOWCASE_EPISODES.filter((item) => {
-    if (activeFilter === 'all') return true;
-    if (activeFilter === 'dkv' && item.id === 'ep1') return true;
-    if (activeFilter === 'tkj' && item.id === 'ep2') return true;
-    if (activeFilter === 'akl' && item.id === 'ep3') return true;
-    if (activeFilter === 'video' && item.id === 'ep4') return true;
+  const filteredEpisodes = SHOWCASE_EPISODES.slice(0, 1).filter((item) => {
+    if (activeFilter === 'all' || activeFilter === 'dkv') return true;
     return false;
   });
 
@@ -72,71 +69,108 @@ export default function StudentShowcase() {
             className={`filter-btn ${activeFilter === 'dkv' ? 'active' : ''}`}
             onClick={() => setActiveFilter('dkv')}
           >
-            🎨 DKV - Motion Graphic & 3D
+            DKV - Motion Graphic & 3D
           </button>
           <button 
             className={`filter-btn ${activeFilter === 'tkj' ? 'active' : ''}`}
             onClick={() => setActiveFilter('tkj')}
           >
-            💻 TKJ - Server & Jaringan
+            TKJ - Server & Jaringan
           </button>
           <button 
             className={`filter-btn ${activeFilter === 'akl' ? 'active' : ''}`}
             onClick={() => setActiveFilter('akl')}
           >
-            📊 AKL - Sistem Akuntansi
+            AKL - Sistem Akuntansi
           </button>
         </div>
 
         {/* Showcase Grid Cards */}
         <div className="showcase-cards-grid">
-          {filteredEpisodes.map((item) => (
-            <div 
-              key={item.id} 
-              className="showcase-card card-hover"
-              onClick={() => setActiveModalVideo(item)}
-            >
-              <div className="showcase-thumb-wrap">
-                <img src={item.image} alt={item.title} className="showcase-thumb-img" loading="lazy" />
-                <div className="showcase-thumb-overlay"></div>
-                <div className="showcase-play-badge">
-                  <Play size={20} className="fill-white" />
+          {filteredEpisodes.length > 0 ? (
+            filteredEpisodes.map((item) => (
+              <div 
+                key={item.id} 
+                className="showcase-card card-hover"
+                onClick={() => setActiveModalVideo(item)}
+              >
+                <div className="showcase-thumb-wrap">
+                  {item.id === 'ep1' ? (
+                    <video
+                      src={videoAnimasi}
+                      className="showcase-thumb-img"
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                      preload="metadata"
+                      style={{ objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <img src={item.image} alt={item.title} className="showcase-thumb-img" loading="lazy" />
+                  )}
+                  <div className="showcase-thumb-overlay"></div>
+                  <div className="showcase-play-badge">
+                    <Play size={20} className="fill-white" />
+                  </div>
+                  <span className="showcase-ep-tag">{item.epNumber}</span>
+                  <span className="showcase-duration-tag">{item.duration}</span>
                 </div>
-                <span className="showcase-ep-tag">{item.epNumber}</span>
-                <span className="showcase-duration-tag">{item.duration}</span>
-              </div>
 
-              <div className="showcase-content-wrap">
-                <div className="showcase-creator-row">
-                  <span className="creator-badge">{item.creator}</span>
-                  <button 
-                    className={`like-btn ${likedMap[item.id] ? 'liked' : ''}`}
-                    onClick={(e) => handleLike(item.id, e)}
-                    title="Apresiasi Karya Siswa"
-                  >
-                    <Heart size={14} className={likedMap[item.id] ? 'fill-rose' : ''} />
-                    <span>{likes[item.id]}</span>
-                  </button>
-                </div>
-
-                <h3 className="showcase-item-title">{item.title}</h3>
-                <p className="showcase-item-desc">{item.description}</p>
-
-                <div className="showcase-footer-row">
-                  <div className="software-pills">
-                    {item.software.slice(0, 2).map((s, idx) => (
-                      <span key={idx} className="soft-pill">{s}</span>
-                    ))}
+                <div className="showcase-content-wrap">
+                  <div className="showcase-creator-row">
+                    <span className="creator-badge">{item.creator}</span>
+                    <button 
+                      className={`like-btn ${likedMap[item.id] ? 'liked' : ''}`}
+                      onClick={(e) => handleLike(item.id, e)}
+                      title="Apresiasi Karya Siswa"
+                    >
+                      <Heart size={14} className={likedMap[item.id] ? 'fill-rose' : ''} />
+                      <span>{likes[item.id]}</span>
+                    </button>
                   </div>
 
-                  <span className="watch-link">
-                    <span>Tonton</span>
-                    <ExternalLink size={13} />
-                  </span>
+                  <h3 className="showcase-item-title">{item.title}</h3>
+                  <p className="showcase-item-desc">{item.description}</p>
+
+                  <div className="showcase-footer-row">
+                    <div className="software-pills">
+                      {item.software.slice(0, 2).map((s, idx) => (
+                        <span key={idx} className="soft-pill">{s}</span>
+                      ))}
+                    </div>
+
+                    <span className="watch-link">
+                      <span>Tonton</span>
+                      <ExternalLink size={13} />
+                    </span>
+                  </div>
                 </div>
               </div>
+            ))
+          ) : (
+            <div style={{
+              gridColumn: '1 / -1',
+              padding: '48px 24px',
+              textAlign: 'center',
+              background: '#ffffff',
+              borderRadius: 'var(--radius-lg)',
+              border: '1.5px dashed var(--border-light)',
+              maxWidth: '560px',
+              margin: '0 auto',
+              width: '100%'
+            }}>
+              <p style={{ color: 'var(--slate-600)', fontSize: '0.95rem', marginBottom: '14px', fontWeight: 600 }}>
+                Showreel video karya konsentrasi ini sedang dalam proses kurasi & produksi.
+              </p>
+              <button 
+                onClick={() => setActiveFilter('all')} 
+                className="btn btn-primary btn-sm"
+              >
+                Lihat Karya Tersedia (Ep. 01)
+              </button>
             </div>
-          ))}
+          )}
         </div>
 
         {/* Authentic School Activity Photo Gallery */}
@@ -212,9 +246,9 @@ export default function StudentShowcase() {
       </div>
 
       {/* Lightbox for Gallery Photo */}
-      {selectedGalleryImg && (
+      {selectedGalleryImg && createPortal(
         <div className="modal-overlay" onClick={() => setSelectedGalleryImg(null)}>
-          <div className="modal-dialog modal-dialog-wide" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '800px' }}>
+          <div className="modal-dialog modal-dialog-wide" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '800px', margin: 'auto' }}>
             <button className="modal-close-btn" onClick={() => setSelectedGalleryImg(null)}>
               <X size={20} />
             </button>
@@ -228,13 +262,14 @@ export default function StudentShowcase() {
               <p style={{ color: 'var(--slate-500)', fontSize: '0.875rem' }}>{selectedGalleryImg.category} &bull; Dokumentasi Resmi SMK Muhammadiyah 8 Medan</p>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Video Modal Player */}
-      {activeModalVideo && (
+      {activeModalVideo && createPortal(
         <div className="modal-overlay" onClick={() => setActiveModalVideo(null)}>
-          <div className="modal-dialog modal-dialog-wide" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog modal-dialog-wide" onClick={(e) => e.stopPropagation()} style={{ margin: 'auto' }}>
             <button className="modal-close-btn" onClick={() => setActiveModalVideo(null)}>
               <X size={20} />
             </button>
@@ -296,7 +331,8 @@ export default function StudentShowcase() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

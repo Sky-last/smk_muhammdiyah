@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Sparkles,
   Building2,
@@ -240,9 +241,9 @@ export default function CampusFacilities() {
       </div>
 
       {/* Zoom Lightbox */}
-      {zoomedFac && (
+      {zoomedFac && createPortal(
         <div className="fac-lightbox-overlay" onClick={() => setZoomedFac(null)}>
-          <div className="fac-lightbox-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="fac-lightbox-dialog" onClick={(e) => e.stopPropagation()} style={{ margin: 'auto' }}>
             <button className="fac-lightbox-close" onClick={() => setZoomedFac(null)}>
               <X size={20} />
             </button>
@@ -263,7 +264,8 @@ export default function CampusFacilities() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

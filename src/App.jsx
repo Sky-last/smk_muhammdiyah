@@ -16,6 +16,8 @@ import AdminCMSDashboard from './components/AdminCMSDashboard';
 import { ContentProvider } from './context/ContentContext';
 import LoginAdmin from './pages/LoginAdmin';
 import DashboardAdmin from './pages/DashboardAdmin';
+import LoginSiswa from './pages/LoginSiswa';
+import DashboardSiswa from './pages/DashboardSiswa';
 import './App.css';
 
 export default function App() {
@@ -62,11 +64,21 @@ export default function App() {
   return (
     <ContentProvider>
       <Routes>
-        {/* Route: Login Admin */}
+        {/* Route: Login Admin (Dedicated Routes) */}
+        <Route path="/admin" element={<LoginAdmin />} />
+        <Route path="/admin/login" element={<LoginAdmin />} />
+        <Route path="/login" element={<LoginAdmin />} />
         <Route path="/login/admin" element={<LoginAdmin />} />
 
         {/* Route: Dashboard Admin */}
         <Route path="/admin/dashboard" element={<DashboardAdmin />} />
+
+        {/* Route: E-Learning / LMS Siswa */}
+        <Route path="/elearning" element={<LoginSiswa />} />
+        <Route path="/lms" element={<LoginSiswa />} />
+        <Route path="/lms/login" element={<LoginSiswa />} />
+        <Route path="/login/siswa" element={<LoginSiswa />} />
+        <Route path="/lms/dashboard" element={<DashboardSiswa />} />
 
         {/* Route: Homepage (default) */}
         <Route path="/*" element={

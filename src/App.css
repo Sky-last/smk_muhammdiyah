@@ -1,5 +1,18 @@
 /* App level layout tweaks */
 
+.app-container {
+  padding-top: 95px; /* Offset for fixed navbar (top-bar ~37px + main-navbar ~58px) */
+  overflow-x: hidden;
+  width: 100%;
+}
+
+/* On mobile, top-bar is hidden so navbar is shorter (~58px) */
+@media (max-width: 840px) {
+  .app-container {
+    padding-top: 58px;
+  }
+}
+
 .site-main {
   display: flex;
   flex-direction: column;

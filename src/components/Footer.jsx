@@ -147,19 +147,6 @@ export default function Footer({ onOpenAdmin, onOpenPpdb }) {
                 <span>{SCHOOL_INFO.email}</span>
               </div>
             </div>
-
-            {/* Admin Panel Gateway Button */}
-            <div className="admin-gateway-box">
-              <Link
-                to="/login/admin"
-                className="btn-admin-gateway"
-                title="Akses Portal Login Admin & CMS"
-                id="btn-footer-admin-gateway"
-              >
-                <Lock size={13} />
-                <span>Panel Admin (Kelola Konten)</span>
-              </Link>
-            </div>
           </div>
         </div>
 

@@ -101,10 +101,6 @@ export default function Navbar({ onOpenPpdb, onOpenAdmin }) {
               <span className="status-dot"></span>
               PPDB 2026/2027 Gelombang I Dibuka
             </span>
-            <Link to="/login/admin" className="top-bar-portal-btn admin-btn" title="Login Admin Portal & CMS">
-              <ShieldCheck size={12} />
-              <span>Admin Portal</span>
-            </Link>
             <a 
               href={`https://wa.me/${schoolInfo.hotlineRaw || schoolInfo.hotline?.replace(/[^0-9]/g, '')}`} 
               target="_blank" 

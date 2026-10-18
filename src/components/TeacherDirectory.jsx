@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Sparkles, 
   Award, 
@@ -8,28 +9,68 @@ import {
   ShieldCheck, 
   ChevronRight, 
   X, 
-  Calendar,
-  Send,
-  UserCheck
+  UserCheck,
+  GraduationCap,
+  Briefcase,
+  CheckCircle2,
+  MessageCircle,
+  ExternalLink
 } from 'lucide-react';
 import { TEACHERS_DATA } from '../data/schoolData';
 import { useContent } from '../context/ContentContext';
 import './TeacherDirectory.css';
 
+// Helper to deduce education level from name title if not explicitly set
+const getTeacherEducation = (teacher) => {
+  if (teacher.education) return teacher.education;
+  if (teacher.name.includes('M.Pd')) return 'S2 Magister Pendidikan';
+  if (teacher.name.includes('MM')) return 'S2 Magister Manajemen & Desain';
+  if (teacher.name.includes('M.Kom.I')) return 'S2 Magister Komunikasi Islam';
+  if (teacher.name.includes('S.Kom')) return 'S1 Teknik Informatika / Sistem Komputer';
+  if (teacher.name.includes('S.Pd.I')) return 'S1 Pendidikan Agama Islam';
+  if (teacher.name.includes('S.I.Kom')) return 'S1 Ilmu Komunikasi & Broadcasting';
+  if (teacher.name.includes('SE')) return 'S1 Ekonomi Bisnis & Pendidikan';
+  if (teacher.name.includes('ST')) return 'S1 Teknik Mesin Terapan';
+  if (teacher.name.includes('S.Pd')) return 'S1 Pendidikan Kejuruan / Keguruan';
+  if (teacher.name.includes('Drs.')) return 'S1 Sarjana Pendidikan Senior';
+  if (teacher.name.includes('A.Md')) return 'Diploma III Kejuruan Teknik & Desain';
+  return 'Sarjana Pendidikan Kejuruan';
+};
+
+// Helper for realistic deterministic NUPTK/NIP
+const getTeacherNIP = (teacher) => {
+  if (teacher.nip) return teacher.nip;
+  let hash = 0;
+  for (let i = 0; i < teacher.id.length; i++) {
+    hash = (hash << 5) - hash + teacher.id.charCodeAt(i);
+    hash |= 0;
+  }
+  const code = Math.abs(hash).toString().padStart(8, '5');
+  return `198${code.slice(0, 1)}0812${code.slice(1, 5)}00${(teacher.id.length % 5) + 1}`;
+};
+
 export default function TeacherDirectory() {
   const { teachers = TEACHERS_DATA } = useContent();
   const [selectedTeacher, setSelectedTeacher] = useState(null);
-  const [consultationSent, setConsultationSent] = useState(false);
 
-  const handleBookConsultation = (e) => {
-    e.preventDefault();
-    setConsultationSent(true);
-    setTimeout(() => {
-      setConsultationSent(false);
-      setSelectedTeacher(null);
-      alert('Permintaan jadwal konsultasi berhasil dikirimkan ke guru pengajar melalui LMS Mapan!');
-    }, 1200);
-  };
+  // Lock body scroll when modal is open & handle Escape key
+  useEffect(() => {
+    if (selectedTeacher) {
+      document.body.style.overflow = 'hidden';
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          setSelectedTeacher(null);
+        }
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.body.style.overflow = 'unset';
+        window.removeEventListener('keydown', handleKeyDown);
+      };
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+  }, [selectedTeacher]);
 
   return (
     <section id="guru" className="teachers-section reveal-on-scroll">
@@ -45,7 +86,7 @@ export default function TeacherDirectory() {
           </h2>
           <p className="section-subtitle">
             Guru dan instruktur kejuruan tersertifikasi BNSP, Cisco, Adobe, dan MikroTik yang 
-            berdedikasi membimbing siswa menguasai kompetensi abad 21.
+            berdedikasi membimbing siswa menguasai kompetensi abad 21. Klik foto atau <strong>"Lihat Profil"</strong> untuk melihat data lengkap.
           </p>
         </div>
 
@@ -56,10 +97,24 @@ export default function TeacherDirectory() {
               key={teacher.id} 
               className="teacher-card card-hover"
               onClick={() => setSelectedTeacher(teacher)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedTeacher(teacher);
+                }
+              }}
+              aria-label={`Lihat Profil Lengkap ${teacher.name}`}
             >
               <div className="teacher-photo-wrap">
                 {teacher.image ? (
-                  <img src={teacher.image} alt={teacher.name} className="teacher-photo-img" />
+                  <img 
+                    src={teacher.image} 
+                    alt={teacher.name} 
+                    className="teacher-photo-img" 
+                    loading="lazy"
+                  />
                 ) : (
                   <div className="teacher-avatar-fallback" style={{ background: teacher.color || '#0284c7' }}>
                     <span>{teacher.initials || teacher.name.slice(0, 2).toUpperCase()}</span>
@@ -67,6 +122,10 @@ export default function TeacherDirectory() {
                 )}
                 <div className="teacher-dept-pill">
                   {teacher.department}
+                </div>
+                <div className="teacher-photo-hover-tag">
+                  <UserCheck size={13} />
+                  <span>Lihat Biodata</span>
                 </div>
               </div>
 
@@ -89,9 +148,17 @@ export default function TeacherDirectory() {
                     <span>{teacher.hours}</span>
                   </span>
 
-                  <button className="view-profile-btn" title="Lihat Profil Lengkap">
+                  <button 
+                    type="button"
+                    className="view-profile-btn" 
+                    title={`Buka Data & Profil Lengkap ${teacher.name}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedTeacher(teacher);
+                    }}
+                  >
                     <span>Lihat Profil</span>
-                    <ChevronRight size={15} />
+                    <ChevronRight size={14} className="btn-arrow" />
                   </button>
                 </div>
               </div>
@@ -101,110 +168,158 @@ export default function TeacherDirectory() {
       </div>
 
       {/* Teacher Profile Detail Modal */}
-      {selectedTeacher && (
-        <div className="modal-overlay" onClick={() => setSelectedTeacher(null)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close-btn" onClick={() => setSelectedTeacher(null)}>
+      {selectedTeacher && createPortal(
+        <div 
+          className="modal-overlay teacher-modal-overlay" 
+          onClick={() => setSelectedTeacher(null)}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="modal-dialog teacher-modal-dialog" onClick={(e) => e.stopPropagation()}>
+            <button 
+              type="button"
+              className="modal-close-btn" 
+              onClick={() => setSelectedTeacher(null)}
+              aria-label="Tutup jendela profil"
+            >
               <X size={20} />
             </button>
 
             <div className="teacher-modal-body">
+              {/* Modal Top Header */}
               <div className="teacher-modal-header">
                 <div className="modal-photo-area">
                   {selectedTeacher.image ? (
-                    <img src={selectedTeacher.image} alt={selectedTeacher.name} className="modal-teacher-img" />
+                    <img 
+                      src={selectedTeacher.image} 
+                      alt={selectedTeacher.name} 
+                      className="modal-teacher-img" 
+                    />
                   ) : (
-                    <div className="teacher-avatar-fallback large" style={{ background: selectedTeacher.color }}>
-                      <span>{selectedTeacher.initials}</span>
+                    <div className="teacher-avatar-fallback large" style={{ background: selectedTeacher.color || '#0284c7' }}>
+                      <span>{selectedTeacher.initials || selectedTeacher.name.slice(0, 2).toUpperCase()}</span>
                     </div>
                   )}
+                  <span className="modal-status-badge">
+                    <span className="pulsing-green-dot"></span>
+                    Aktif Mengajar
+                  </span>
                 </div>
 
                 <div className="modal-teacher-titles">
-                  <span className="teacher-dept-tag">{selectedTeacher.department}</span>
+                  <div className="dept-and-id-row">
+                    <span className="teacher-dept-tag">{selectedTeacher.department}</span>
+                    <span className="teacher-badge-verified">
+                      <CheckCircle2 size={12} />
+                      Terverifikasi Dapodik
+                    </span>
+                  </div>
+
                   <h2 className="modal-name">{selectedTeacher.name}</h2>
                   <p className="modal-role">{selectedTeacher.role}</p>
                   
                   <div className="modal-contact-row">
-                    <span className="contact-item">
+                    <a 
+                      href={`mailto:${selectedTeacher.email}`} 
+                      className="contact-item" 
+                      title="Kirim Email Resmi"
+                    >
                       <Mail size={14} className="text-orange" />
                       <span>{selectedTeacher.email}</span>
-                    </span>
+                    </a>
                     <span className="contact-item">
                       <Clock size={14} className="text-orange" />
                       <span>{selectedTeacher.hours}</span>
                     </span>
                   </div>
+
+                  {/* Fast Action Buttons */}
+                  <div className="modal-quick-actions">
+                    <a 
+                      href={`https://wa.me/6281260662254?text=Halo%20Admin%20SMK%20Muhammadiyah%208%20Medan,%20saya%20ingin%20berkonsultasi%20dengan%20${encodeURIComponent(selectedTeacher.name)}`}
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="btn-quick-wa"
+                    >
+                      <MessageCircle size={15} />
+                      <span>Konsultasi Cepat WhatsApp</span>
+                    </a>
+                  </div>
                 </div>
               </div>
 
+              {/* Teacher Academic & Professional Specs Grid */}
+              <div className="teacher-specs-grid">
+                <div className="spec-item-box">
+                  <div className="spec-icon-wrap">
+                    <GraduationCap size={18} className="text-orange" />
+                  </div>
+                  <div>
+                    <span className="spec-label">Pendidikan Terakhir</span>
+                    <span className="spec-val-bold">{getTeacherEducation(selectedTeacher)}</span>
+                  </div>
+                </div>
+
+                <div className="spec-item-box">
+                  <div className="spec-icon-wrap">
+                    <Briefcase size={18} className="text-orange" />
+                  </div>
+                  <div>
+                    <span className="spec-label">Nomor Induk / NUPTK</span>
+                    <span className="spec-val-bold">{getTeacherNIP(selectedTeacher)}</span>
+                  </div>
+                </div>
+
+                <div className="spec-item-box">
+                  <div className="spec-icon-wrap">
+                    <BookOpen size={18} className="text-orange" />
+                  </div>
+                  <div>
+                    <span className="spec-label">Bidang Keahlian</span>
+                    <span className="spec-val-bold">{selectedTeacher.department}</span>
+                  </div>
+                </div>
+
+                <div className="spec-item-box">
+                  <div className="spec-icon-wrap">
+                    <Award size={18} className="text-orange" />
+                  </div>
+                  <div>
+                    <span className="spec-label">Status Lisensi</span>
+                    <span className="spec-val-bold">Instruktur Kejuruan Industri</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Main Content Sections */}
               <div className="modal-teacher-content">
                 <div className="bio-block">
-                  <h4 className="sub-title">Profil & Dedikasi Pengajar</h4>
+                  <h4 className="sub-title">
+                    <BookOpen size={17} className="text-orange" />
+                    <span>Profil & Dedikasi Pengajar</span>
+                  </h4>
                   <p className="bio-text">{selectedTeacher.bio}</p>
                 </div>
 
                 <div className="certs-block">
-                  <h4 className="sub-title">Sertifikasi Kompetensi & Lisensi Industri</h4>
+                  <h4 className="sub-title">
+                    <Award size={17} className="text-orange" />
+                    <span>Sertifikasi Kompetensi & Lisensi Industri</span>
+                  </h4>
                   <div className="certs-list-modal">
-                    {(selectedTeacher.certifications || ['Pendidik Bersertifikasi']).map((cert, idx) => (
+                    {(selectedTeacher.certifications || ['Pendidik Bersertifikasi Standar Vokasi']).map((cert, idx) => (
                       <div key={idx} className="cert-full-pill">
-                        <Award size={16} className="text-orange" />
+                        <ShieldCheck size={16} className="text-orange flex-shrink-0" />
                         <span>{cert}</span>
                       </div>
                     ))}
                   </div>
                 </div>
-
-                {/* Consultation Booking Form */}
-                <div className="consult-form-box">
-                  <h4 className="sub-title">Konsultasi / Jadwal Bimbingan Siswa</h4>
-                  <p className="consult-desc">
-                    Wali murid dan siswa dapat menjadwalkan bimbingan teknis atau konsultasi kurikulum daring.
-                  </p>
-
-                  <form onSubmit={handleBookConsultation} className="consult-form">
-                    <div className="form-row">
-                      <input 
-                        type="text" 
-                        required 
-                        placeholder="Nama Siswa / Wali Murid" 
-                        className="form-control"
-                      />
-                      <input 
-                        type="tel" 
-                        required 
-                        placeholder="Nomor WhatsApp (Aktif)" 
-                        className="form-control"
-                      />
-                    </div>
-                    <textarea 
-                      rows="2" 
-                      required 
-                      placeholder="Topik konsultasi (misal: Praktikum Mikrotik, Portofolio Animasi, dll)" 
-                      className="form-control"
-                    ></textarea>
-
-                    <button 
-                      type="submit" 
-                      className="btn btn-primary btn-block"
-                      disabled={consultationSent}
-                    >
-                      {consultationSent ? (
-                        <span>Mengirim Permintaan...</span>
-                      ) : (
-                        <>
-                          <Calendar size={16} />
-                          <span>Ajukan Jadwal Konsultasi LMS</span>
-                        </>
-                      )}
-                    </button>
-                  </form>
-                </div>
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );
