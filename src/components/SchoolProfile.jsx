@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
-import { 
-  Building2, 
-  Target, 
-  Compass, 
-  Award, 
-  CheckCircle2, 
-  Sparkles, 
-  GraduationCap, 
-  Quote, 
-  HeartHandshake, 
-  Leaf, 
-  Cpu, 
-  Briefcase, 
+import {
+  Building2,
+  Target,
+  Compass,
+  Award,
+  CheckCircle2,
+  Sparkles,
+  GraduationCap,
+  Quote,
+  HeartHandshake,
+  Leaf,
+  Cpu,
+  Briefcase,
   ShieldCheck,
   ChevronRight,
   ExternalLink
@@ -92,7 +92,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
   return (
     <section id="profil" className="school-profile-section reveal-on-scroll">
       <div className="container">
-        
+
         {/* Section Header */}
         <div className="section-head text-center">
           <div className="badge-pill mb-3">
@@ -103,7 +103,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
             Mengenal Lebih Dekat <span className="text-gradient">SMK Muhammadiyah 8 Medan</span>
           </h2>
           <p className="section-subtitle">
-            Lembaga pendidikan kejuruan berprestasi dengan Akreditasi "A", mencetak generasi muda berakhlak mulia, 
+            Lembaga pendidikan kejuruan berprestasi dengan Akreditasi "A", mencetak generasi muda berakhlak mulia,
             terampil berteknologi, dan siap kerja maupun wirausaha.
           </p>
         </div>
@@ -111,7 +111,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
         {/* Tab Navigation */}
         <div className="profile-tabs-wrapper">
           <div className="profile-tabs" role="tablist">
-            <button 
+            <button
               className={`profile-tab-btn ${activeTab === 'sambutan' ? 'active' : ''}`}
               onClick={() => setActiveTab('sambutan')}
               role="tab"
@@ -121,7 +121,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
               <span>Sambutan Kepala Sekolah</span>
             </button>
 
-            <button 
+            <button
               className={`profile-tab-btn ${activeTab === 'visimisi' ? 'active' : ''}`}
               onClick={() => setActiveTab('visimisi')}
               role="tab"
@@ -131,7 +131,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
               <span>Visi, Misi & Tujuan</span>
             </button>
 
-            <button 
+            <button
               className={`profile-tab-btn ${activeTab === 'mapan' ? 'active' : ''}`}
               onClick={() => setActiveTab('mapan')}
               role="tab"
@@ -141,7 +141,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
               <span>Nilai Karakter MAPAN</span>
             </button>
 
-            <button 
+            <button
               className={`profile-tab-btn ${activeTab === 'identitas' ? 'active' : ''}`}
               onClick={() => setActiveTab('identitas')}
               role="tab"
@@ -157,14 +157,14 @@ export default function SchoolProfile({ onOpenPpdb }) {
         {activeTab === 'sambutan' && (
           <div className="profile-tab-content active-panel animate-fade-in">
             <div className="principal-grid">
-              
+
               {/* Photo & Card Side */}
               <div className="principal-card-col">
                 <div className="principal-photo-card">
                   <div className="photo-backdrop"></div>
-                  <img 
-                    src={principal.image} 
-                    alt={principal.name} 
+                  <img
+                    src={principal.image}
+                    alt={principal.name}
                     className="principal-portrait-img"
                   />
                   <div className="principal-floating-badge">
@@ -206,7 +206,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
                   ) : (
                     <>
                       <p>
-                        Sebagai Kepala Sekolah, saya dengan penuh rasa bangga menyambut seluruh calon peserta didik, 
+                        Sebagai Kepala Sekolah, saya dengan penuh rasa bangga menyambut seluruh calon peserta didik,
                         orang tua, dan mitra industri ke ekosistem pendidikan <strong>{schoolInfo.name}</strong>.
                       </p>
                       <p>
@@ -217,8 +217,8 @@ export default function SchoolProfile({ onOpenPpdb }) {
                 </div>
 
                 <div className="principal-footer-action">
-                  <button 
-                    onClick={onOpenPpdb} 
+                  <button
+                    onClick={onOpenPpdb}
                     className="btn btn-primary"
                   >
                     <span>Daftar PPDB Online Sekarang</span>
@@ -284,8 +284,8 @@ export default function SchoolProfile({ onOpenPpdb }) {
                 <div>
                   <h4>Tujuan Institusional Kami</h4>
                   <p>
-                    Menjembatani kesenjangan antara teori akademis dan kebutuhan riil industri modern, 
-                    membentuk lulusan yang tidak hanya pencari kerja (job seeker), melainkan juga 
+                    Menjembatani kesenjangan antara teori akademis dan kebutuhan riil industri modern,
+                    membentuk lulusan yang tidak hanya pencari kerja (job seeker), melainkan juga
                     pencipta lapangan kerja (job creator) yang tangguh dan berintegritas.
                   </p>
                 </div>
@@ -301,7 +301,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
               <span className="badge-pill">Filosofi Karakter</span>
               <h3 className="subsection-title">Nilai Utama Budaya Sekolah "MAPAN"</h3>
               <p className="mapan-subtitle">
-                Setiap peserta didik SMK Muhammadiyah 8 Medan dibina dengan lima prinsip inti yang menjadi 
+                Setiap peserta didik SMK Muhammadiyah 8 Medan dibina dengan lima prinsip inti yang menjadi
                 kompas moral dan profesionalisme mereka.
               </p>
             </div>
@@ -330,7 +330,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
         {activeTab === 'identitas' && (
           <div className="profile-tab-content active-panel animate-fade-in">
             <div className="identity-grid">
-              
+
               {/* Data Table Side */}
               <div className="identity-table-col">
                 <div className="identity-card-head">
@@ -357,9 +357,9 @@ export default function SchoolProfile({ onOpenPpdb }) {
               {/* Campus Highlights Side */}
               <div className="identity-highlights-col">
                 <div className="campus-img-card">
-                  <img 
-                    src={ASSETS.facilities?.gedungUtama || ASSETS.facilities?.gedungKelas} 
-                    alt="Gedung SMK Muhammadiyah 8 Medan" 
+                  <img
+                    src={ASSETS.facilities?.gedungUtama || ASSETS.facilities?.gedungKelas}
+                    alt="Gedung SMK Muhammadiyah 8 Medan"
                     className="campus-preview-img"
                   />
                   <div className="campus-img-caption">
@@ -385,10 +385,10 @@ export default function SchoolProfile({ onOpenPpdb }) {
 
                 <div className="identity-cta-box mt-4">
                   <p>Ingin berkunjung atau konsultasi langsung dengan tim humas sekolah?</p>
-                  <a 
-                    href="https://wa.me/6281370806663" 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
+                  <a
+                    href="https://wa.me/6281370806663"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="btn btn-outline btn-block"
                   >
                     <span>Hubungi Humas via WhatsApp (0813-7080-6663)</span>

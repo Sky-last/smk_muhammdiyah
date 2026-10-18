@@ -42,7 +42,7 @@ export default function AdminGatewayModal({ isOpen, onClose }) {
               </div>
               <div className="t-meta">
                 <span className="t-val">842</span>
-                <span className="t-lbl">Siswa Aktif LMS</span>
+                <span className="t-lbl">Siswa Aktif</span>
               </div>
             </div>
 
@@ -82,7 +82,7 @@ export default function AdminGatewayModal({ isOpen, onClose }) {
             <div className="server-item">
               <div className="s-name-col">
                 <span className="status-dot"></span>
-                <strong>LMS Moodle Engine (Docker Pod #1)</strong>
+                <strong>Server Web Utama (Docker Pod #1)</strong>
               </div>
               <span className="s-status text-green">Optimal (0.4ms)</span>
             </div>
@@ -90,9 +90,9 @@ export default function AdminGatewayModal({ isOpen, onClose }) {
             <div className="server-item">
               <div className="s-name-col">
                 <span className="status-dot"></span>
-                <strong>CBT Anti-Cheat & Auto-Grade Service</strong>
+                <strong>Sistem Database & Cloud Backup</strong>
               </div>
-              <span className="s-status text-green">Online & Siap Ujian</span>
+              <span className="s-status text-green">Online & Sinkron</span>
             </div>
 
             <div className="server-item">

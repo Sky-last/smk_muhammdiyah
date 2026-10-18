@@ -1,13 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { 
-  Award, 
-  MapPin, 
-  Phone, 
-  Mail, 
-  Lock, 
-  Heart, 
-  ArrowUp, 
+import {
+  Award,
+  MapPin,
+  Phone,
+  Mail,
+  Lock,
+  Heart,
+  ArrowUp,
   ExternalLink,
   ShieldCheck,
   CheckCircle2
@@ -17,7 +17,7 @@ import { ASSETS } from '../data/assets';
 import { useContent } from '../context/ContentContext';
 import './Footer.css';
 
-export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
+export default function Footer({ onOpenAdmin, onOpenPpdb }) {
   const { schoolInfo = SCHOOL_INFO } = useContent();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -34,9 +34,9 @@ export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
           {/* Column 1: School Identity */}
           <div className="footer-col col-brand">
             <div className="footer-brand-header">
-              <img 
-                src={ASSETS.logos.official} 
-                alt="Logo SMK Muhammadiyah 8 Medan" 
+              <img
+                src={ASSETS.logos.official}
+                alt="Logo SMK Muhammadiyah 8 Medan"
                 className="footer-logo"
                 width="44"
                 height="44"
@@ -48,8 +48,8 @@ export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
             </div>
 
             <p className="footer-mission-text">
-              Sekolah Menengah Kejuruan berpredikat <strong>SMK Pusat Keunggulan</strong> dengan 
-              akreditasi &ldquo;A&rdquo; BAN-SM. Berkomitmen mencetak lulusan berkarakter Islami, 
+              Sekolah Menengah Kejuruan berpredikat <strong>SMK Pusat Keunggulan</strong> dengan
+              akreditasi &ldquo;A&rdquo; BAN-SM. Berkomitmen mencetak lulusan berkarakter Islami,
               terampil secara teknologi, dan terserap optimal di industri era AI & 4.0.
             </p>
 
@@ -84,17 +84,17 @@ export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
                 </li>
               ))}
               <li>
-                <a href="#lms-ecosystem" className="footer-link">
+                <a href="#fasilitas" className="footer-link">
                   <span>Cloud Networking Lab (Cisco)</span>
                 </a>
               </li>
               <li>
-                <a href="#lms-ecosystem" className="footer-link">
+                <a href="#fasilitas" className="footer-link">
                   <span>Motion & 3D Render Studio</span>
                 </a>
               </li>
               <li>
-                <a href="#lms-ecosystem" className="footer-link">
+                <a href="#fasilitas" className="footer-link">
                   <span>Mini Bank Syariah & Tax Center</span>
                 </a>
               </li>
@@ -106,23 +106,13 @@ export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
             <h4 className="footer-col-title">Layanan & Akses</h4>
             <ul className="footer-links-list">
               <li>
-                <button onClick={onOpenPpdb} className="footer-action-link">
-                  <span>Formulir PPDB Online 2026</span>
-                </button>
+                <a href="#jurusan" className="footer-link">
+                  <span>Informasi Program Keahlian</span>
+                </a>
               </li>
               <li>
-                <button onClick={onOpenLms} className="footer-action-link">
-                  <span>Portal Siswa & E-Learning (Preview)</span>
-                </button>
-              </li>
-              <li>
-                <Link to="/login/siswa" className="footer-link">
-                  <span>Login Akun Siswa (LMS)</span>
-                </Link>
-              </li>
-              <li>
-                <a href="#showcase" className="footer-link">
-                  <span>Showreel Portofolio Siswa</span>
+                <a href="#fasilitas" className="footer-link">
+                  <span>Fasilitas & Lab Komputer</span>
                 </a>
               </li>
               <li>
@@ -160,7 +150,7 @@ export default function Footer({ onOpenAdmin, onOpenLms, onOpenPpdb }) {
 
             {/* Admin Panel Gateway Button */}
             <div className="admin-gateway-box">
-              <Link 
+              <Link
                 to="/login/admin"
                 className="btn-admin-gateway"
                 title="Akses Portal Login Admin & CMS"

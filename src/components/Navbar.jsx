@@ -24,7 +24,7 @@ import { ASSETS } from '../data/assets';
 import { useContent } from '../context/ContentContext';
 import './Navbar.css';
 
-export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
+export default function Navbar({ onOpenPpdb, onOpenAdmin }) {
   const { schoolInfo = SCHOOL_INFO } = useContent();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -66,12 +66,10 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
       href: '#jurusan',
       dropdown: [
         { icon: GraduationCap, label: 'Program Keahlian', href: '#jurusan' },
-        { icon: BookOpen, label: 'Kurikulum & SPP', href: '#jurusan' },
         { icon: Trophy, label: 'Ekstrakurikuler', href: '#eskul' },
         { icon: Users, label: 'Direktori Guru', href: '#guru' },
       ]
     },
-    { name: 'LMS Mapan', href: '#lms-ecosystem', badge: '4.0' },
     { name: 'Galeri', href: '#showcase' },
     { name: 'Fasilitas', href: '#fasilitas' },
     { name: 'Kontak', href: '#kontak' },
@@ -103,10 +101,6 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
               <span className="status-dot"></span>
               PPDB 2026/2027 Gelombang I Dibuka
             </span>
-            <Link to="/login/siswa" className="top-bar-portal-btn" title="Login Portal Siswa LMS Mapan">
-              <BookOpen size={12} />
-              <span>Login Siswa</span>
-            </Link>
             <Link to="/login/admin" className="top-bar-portal-btn admin-btn" title="Login Admin Portal & CMS">
               <ShieldCheck size={12} />
               <span>Admin Portal</span>
@@ -191,16 +185,6 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
           {/* Desktop Right CTA Action Buttons */}
           <div className="navbar-actions desktop-actions">
             <button 
-              onClick={onOpenLms}
-              className="btn btn-outline btn-sm btn-lms-trigger"
-              title="Akses Portal Siswa & E-Learning Mapan"
-              id="btn-nav-lms"
-            >
-              <BookOpen size={16} className="text-orange" />
-              <span>Portal LMS</span>
-            </button>
-
-            <button 
               onClick={onOpenPpdb}
               className="btn btn-primary btn-sm btn-ppdb-trigger"
               title="Daftar Siswa Baru Secara Online"
@@ -227,7 +211,7 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
           <div className="mobile-drawer">
             <div className="mobile-info-pill">
               <Sparkles size={14} className="text-orange" />
-              <span>SMK Pusat Keunggulan & E-Learning Terpadu</span>
+              <span>SMK Pusat Keunggulan Medan</span>
             </div>
 
             <ul className="mobile-nav-list">
@@ -246,15 +230,6 @@ export default function Navbar({ onOpenLms, onOpenPpdb, onOpenAdmin }) {
             </ul>
 
             <div className="mobile-drawer-cta">
-              <Link 
-                to="/login/siswa"
-                onClick={() => setMobileMenuOpen(false)}
-                className="btn btn-outline btn-block text-center"
-              >
-                <BookOpen size={16} className="text-orange" />
-                <span>Login Siswa (LMS Mapan 4.0)</span>
-              </Link>
-
               <button 
                 onClick={() => { setMobileMenuOpen(false); onOpenPpdb(); }}
                 className="btn btn-primary btn-block"

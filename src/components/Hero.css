@@ -18,12 +18,13 @@
 
 .hero-bg-photo-slide {
   position: absolute;
-  inset: -20px;
+  inset: 0;
   background-size: cover;
-  background-position: center center;
+  background-position: center 35%;
   opacity: 0;
-  transform: scale(1.06);
-  transition: opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1), transform 8s ease-out;
+  transform: scale(1.04);
+  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), transform 8s ease-out;
+  filter: brightness(1.05) contrast(1.08);
 }
 
 .hero-bg-photo-slide.active {
@@ -31,34 +32,31 @@
   transform: scale(1);
 }
 
-/* Cinematic dark glassmorphism gradient overlay:
-   Provides high contrast for crisp white text and radiant orange badges,
-   while letting the authentic school and campus lab photos shine clearly across the entire screen */
+/* Clearer background photo presentation with text-protecting side scrim */
 .hero-photo-gradient-overlay {
   position: absolute;
   inset: 0;
   background: 
-    radial-gradient(circle at 75% 25%, rgba(255, 107, 0, 0.15) 0%, transparent 55%),
     linear-gradient(90deg, 
-      rgba(15, 23, 42, 0.94) 0%, 
-      rgba(15, 23, 42, 0.88) 45%, 
-      rgba(15, 23, 42, 0.72) 75%, 
-      rgba(15, 23, 42, 0.60) 100%),
+      rgba(15, 23, 42, 0.88) 0%, 
+      rgba(15, 23, 42, 0.72) 32%, 
+      rgba(15, 23, 42, 0.35) 60%, 
+      rgba(15, 23, 42, 0.15) 100%),
     linear-gradient(180deg, 
-      rgba(15, 23, 42, 0.45) 0%, 
-      rgba(15, 23, 42, 0.92) 100%);
-  backdrop-filter: blur(1px);
-  -webkit-backdrop-filter: blur(1px);
+      rgba(15, 23, 42, 0.25) 0%, 
+      transparent 40%, 
+      rgba(15, 23, 42, 0.45) 100%);
+  pointer-events: none;
 }
 
 .hero-bg-glow {
   position: absolute;
-  top: -120px;
-  right: -80px;
-  width: 580px;
-  height: 580px;
+  top: -100px;
+  right: -50px;
+  width: 450px;
+  height: 450px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 107, 0, 0.15) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 107, 0, 0.12) 0%, transparent 70%);
   pointer-events: none;
   z-index: 1;
 }
@@ -66,7 +64,7 @@
 .hero-grid-pattern {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
   background-size: 28px 28px;
   pointer-events: none;
   z-index: 1;
@@ -158,16 +156,21 @@
 .hero-container {
   position: relative;
   z-index: 2;
-  display: grid;
-  grid-template-columns: 1.15fr 0.95fr;
-  gap: 48px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  max-width: 1440px;
+  width: 100%;
+  margin-left: 0;
+  margin-right: auto;
+  padding-left: clamp(24px, 4.5vw, 64px);
+  padding-right: 24px;
 }
 
 /* Left Content */
 .hero-content {
   display: flex;
   flex-direction: column;
+  max-width: 680px;
 }
 
 .hero-badge {
@@ -175,15 +178,15 @@
   align-items: center;
   gap: 8px;
   padding: 6px 16px;
-  background: rgba(255, 107, 0, 0.18);
-  border: 1px solid rgba(255, 107, 0, 0.45);
+  background: rgba(255, 107, 0, 0.22);
+  border: 1px solid rgba(255, 107, 0, 0.55);
   border-radius: var(--radius-full);
   color: #ffaa55;
   font-size: 0.8125rem;
   font-weight: 700;
   margin-bottom: 20px;
   width: fit-content;
-  box-shadow: 0 4px 16px rgba(255, 107, 0, 0.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   backdrop-filter: blur(8px);
 }
 
@@ -200,7 +203,7 @@
   line-height: 1.15;
   margin-bottom: 18px;
   letter-spacing: -0.03em;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85), 0 1px 4px rgba(0, 0, 0, 0.95);
 }
 
 .hero-title-highlight {
@@ -213,11 +216,11 @@
 
 .hero-subtitle {
   font-size: clamp(1rem, 1.3vw, 1.125rem);
-  color: #cbd5e1;
+  color: #f1f5f9;
   line-height: 1.65;
   margin-bottom: 28px;
-  max-width: 580px;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  max-width: 680px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.95);
 }
 
 /* CTA Group */
@@ -226,7 +229,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 32px;
+  margin-bottom: 0;
 }
 
 .hero-cta-group .btn-outline {

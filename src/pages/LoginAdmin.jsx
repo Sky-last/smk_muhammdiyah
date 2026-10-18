@@ -189,13 +189,6 @@ export default function LoginAdmin() {
                 <strong>Demo akun:</strong> Username <code>admin</code> &bull; Password <code>mapan@admin</code>
               </p>
             </div>
-
-            <p className="login-admin-link">
-              Siswa?{' '}
-              <Link to="/login/siswa" className="login-link admin-link">
-                Login LMS Siswa di sini
-              </Link>
-            </p>
           </div>
         </div>
       </div>
