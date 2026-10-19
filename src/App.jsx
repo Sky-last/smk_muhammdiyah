@@ -20,6 +20,7 @@ import DashboardAdmin from './pages/DashboardAdmin';
 import LoginSiswa from './pages/LoginSiswa';
 import DashboardSiswa from './pages/DashboardSiswa';
 import DashboardGuru from './pages/DashboardGuru';
+import AnalyticsTracker from './components/AnalyticsTracker';
 import './App.css';
 // import { useState, useEffect } from 'react'
 // import { supabase } from './utils/supabase'
@@ -67,6 +68,7 @@ export default function App() {
 
   return (
     <ContentProvider>
+      <AnalyticsTracker />
       <Routes>
         {/* Route: Login Admin (Dedicated Routes) */}
         <Route path="/admin" element={<LoginAdmin />} />

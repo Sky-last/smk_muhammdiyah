@@ -26,11 +26,13 @@ import {
   Search, 
   Sparkles,
   HelpCircle,
-  CalendarCheck
+  CalendarCheck,
+  BarChart3
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import AdminExamSettings from './AdminExamSettings';
 import AdminAttendance from './AdminAttendance';
+import AdminAnalytics from './AdminAnalytics';
 import './AdminCMSDashboard.css';
 
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
@@ -332,6 +334,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </li>
                 <li>
                   <button 
+                    className={`cms-nav-item ${activeTab === 'statistik' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('statistik')}
+                  >
+                    <BarChart3 size={17} />
+                    <span>Statistik Kunjungan</span>
+                  </button>
+                </li>
+                <li>
+                  <button 
                     className={`cms-nav-item ${activeTab === 'school' ? 'active' : ''}`}
                     onClick={() => setActiveTab('school')}
                   >
@@ -519,6 +530,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
                 </div>
+              )}
+
+              {activeTab === 'statistik' && (
+                <AdminAnalytics />
               )}
 
               
