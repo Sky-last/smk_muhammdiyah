@@ -25,9 +25,9 @@ export default function SchoolProfile({ onOpenPpdb }) {
   const { schoolInfo, profileExtras } = useContent();
 
   const principal = {
-    name: schoolInfo.principal || 'Luliadi, M.Pd',
+    name: schoolInfo.principal || 'Sulastri, S.Pd.I',
     role: `Kepala ${schoolInfo.shortName || schoolInfo.name || 'SMK Muhammadiyah 8 Medan'}`,
-    image: schoolInfo.principalPhoto || ASSETS.teachers?.pakLuli
+    image: schoolInfo.principalPhoto || ASSETS.teachers?.umiSulastri
   };
 
   const missions = [

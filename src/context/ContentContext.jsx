@@ -201,11 +201,23 @@ export function ContentProvider({ children }) {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
+        const loadedSchoolInfo = { ...SCHOOL_INFO, ...(parsed.schoolInfo || {}) };
+        if (loadedSchoolInfo.principal === 'Luliadi, M.Pd') {
+          loadedSchoolInfo.principal = SCHOOL_INFO.principal;
+          loadedSchoolInfo.principalPhoto = SCHOOL_INFO.principalPhoto;
+        }
+
+        // If saved teachers still has Luliadi as principal, update with new TEACHERS_DATA
+        let loadedTeachers = parsed.teachers || TEACHERS_DATA;
+        if (loadedTeachers.length > 0 && loadedTeachers[0]?.name === 'Luliadi, M.Pd' && loadedTeachers[0]?.role === 'Kepala Sekolah') {
+          loadedTeachers = TEACHERS_DATA;
+        }
+
         return {
-          schoolInfo: { ...SCHOOL_INFO, ...(parsed.schoolInfo || {}) },
+          schoolInfo: loadedSchoolInfo,
           profileExtras: { ...DEFAULT_PROFILE_EXTRAS, ...(parsed.profileExtras || {}) },
           majors: parsed.majors || MAJORS_DATA,
-          teachers: parsed.teachers || TEACHERS_DATA,
+          teachers: loadedTeachers,
           eskul: parsed.eskul || DEFAULT_ESKUL,
           facilities: parsed.facilities || DEFAULT_FACILITIES,
           showcase: parsed.showcase || SHOWCASE_EPISODES

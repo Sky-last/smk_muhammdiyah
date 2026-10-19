@@ -13,8 +13,8 @@ export const SCHOOL_INFO = {
   email: "smkmd08medan@gmail.com",
   address: "Jl. Abdul Hakim No.2, Tanjung Sari, Kec. Medan Selayang, Kota Medan, Sumatera Utara 20132",
   operatingHours: "Senin – Sabtu: 07.30 – 16.00 WIB",
-  principal: "Luliadi, M.Pd",
-  principalPhoto: ASSETS.teachers.pakLuli,
+  principal: "Sulastri, S.Pd.I",
+  principalPhoto: ASSETS.teachers.umiSulastri,
   quote: {
     text: "Kegagalan adalah pelajaran, bukan akhir dari perjalananmu. Terus maju, dan kamu akan meraih kesuksesan.",
     author: "Keluarga Besar SMK Muhammadiyah 8 Medan"
@@ -185,26 +185,26 @@ export const MAJORS_DATA = [
 
 export const TEACHERS_DATA = [
   {
-    id: "luli",
-    name: "Luliadi, M.Pd",
-    role: "Kepala Sekolah",
-    department: "Pimpinan Sekolah",
-    image: ASSETS.teachers.pakLuli,
-    certifications: ["Kepala Sekolah Penggerak", "Asesor Pendidikan Vokasi", "Magister Pendidikan"],
-    bio: "Memimpin SMK Muhammadiyah 8 Medan menuju predikat SMK Pusat Keunggulan dengan fokus kurikulum berbasis industri 4.0 dan nilai-nilai Islami.",
-    hours: "Senin – Jumat (07.30 – 16.00 WIB)",
-    email: "luliadi@smkmuh8medan.sch.id"
-  },
-  {
     id: "sulastri",
     name: "Sulastri, S.Pd.I",
-    role: "Wakil Kepala Bidang Kurikulum",
-    department: "Kurikulum & Akademik",
+    role: "Kepala Sekolah",
+    department: "Pimpinan Sekolah",
     image: ASSETS.teachers.umiSulastri,
-    certifications: ["Penyusun Kurikulum Merdeka Vokasi", "Pelatih Pembelajaran Aktif"],
-    bio: "Bertanggung jawab menyinkronkan kurikulum sekolah dengan kebutuhan industri serta penguatan karakter Al-Islam dan Kemuhammadiyahan.",
-    hours: "Senin – Kamis (08.00 – 15.30 WIB)",
+    certifications: ["Kepala Sekolah Penggerak", "Penyusun Kurikulum Merdeka Vokasi", "Pelatih Pembelajaran Aktif"],
+    bio: "Memimpin SMK Muhammadiyah 8 Medan menuju predikat SMK Pusat Keunggulan dengan fokus kurikulum berbasis industri 4.0, penguatan karakter Al-Islam, dan kemandirian vokasi siswa.",
+    hours: "Senin – Jumat (07.30 – 16.00 WIB)",
     email: "sulastri@smkmuh8medan.sch.id"
+  },
+  {
+    id: "luli",
+    name: "Luliadi, M.Pd",
+    role: "Wakil Kepala Sekolah & Pengajar Senior",
+    department: "Pimpinan Sekolah",
+    image: ASSETS.teachers.pakLuli,
+    certifications: ["Asesor Pendidikan Vokasi", "Magister Pendidikan", "Pendidik Profesional"],
+    bio: "Mendampingi tata kelola dan pengembangan akademik sekolah menuju standar keunggulan vokasi nasional.",
+    hours: "Senin – Jumat (07.30 – 16.00 WIB)",
+    email: "luliadi@smkmuh8medan.sch.id"
   },
   {
     id: "antoni",
