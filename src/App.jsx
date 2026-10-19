@@ -15,10 +15,14 @@ import PpdbModal from './components/PpdbModal';
 import AdminCMSDashboard from './components/AdminCMSDashboard';
 import { ContentProvider } from './context/ContentContext';
 import LoginAdmin from './pages/LoginAdmin';
+import LoginGuru from './pages/LoginGuru';
 import DashboardAdmin from './pages/DashboardAdmin';
 import LoginSiswa from './pages/LoginSiswa';
 import DashboardSiswa from './pages/DashboardSiswa';
+import DashboardGuru from './pages/DashboardGuru';
 import './App.css';
+// import { useState, useEffect } from 'react'
+// import { supabase } from './utils/supabase'
 
 export default function App() {
   const [isPpdbModalOpen, setIsPpdbModalOpen] = useState(false);
@@ -73,11 +77,19 @@ export default function App() {
         {/* Route: Dashboard Admin */}
         <Route path="/admin/dashboard" element={<DashboardAdmin />} />
 
+        {/* Route: Login Guru */}
+        <Route path="/login/guru" element={<LoginGuru />} />
+
+        {/* Route: Dashboard Guru */}
+        <Route path="/guru/dashboard" element={<DashboardGuru />} />
+
         {/* Route: E-Learning / LMS Siswa */}
         <Route path="/elearning" element={<LoginSiswa />} />
         <Route path="/lms" element={<LoginSiswa />} />
         <Route path="/lms/login" element={<LoginSiswa />} />
         <Route path="/login/siswa" element={<LoginSiswa />} />
+
+        {/* Route: Dashboard Siswa LMS */}
         <Route path="/lms/dashboard" element={<DashboardSiswa />} />
 
         {/* Route: Homepage (default) */}

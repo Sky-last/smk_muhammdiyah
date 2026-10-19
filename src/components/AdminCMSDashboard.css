@@ -1,6 +1,4 @@
-/* ==========================================================================
-   Admin CMS Dashboard Styling - SMK Muhammadiyah 8 Medan (Studio v2.0)
-   ========================================================================== */
+
 
 .admin-cms-overlay {
   position: fixed;
@@ -28,7 +26,7 @@
   animation: cmsModalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Full-Page Mode (Direct /admin/dashboard Route) */
+
 .admin-cms-overlay.cms-fullpage-wrapper {
   position: relative;
   inset: auto;
@@ -60,7 +58,7 @@
   }
 }
 
-/* Header */
+
 .admin-cms-header {
   display: flex;
   align-items: center;
@@ -173,7 +171,7 @@
   color: #ffffff;
 }
 
-/* Toast */
+
 .cms-toast-notification {
   position: absolute;
   top: 80px;
@@ -197,7 +195,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Login Gate */
+
 .admin-login-gate {
   flex: 1;
   display: flex;
@@ -292,7 +290,7 @@
   color: #0f172a;
 }
 
-/* Layout */
+
 .admin-cms-layout {
   flex: 1;
   display: grid;
@@ -300,7 +298,7 @@
   overflow: hidden;
 }
 
-/* Sidebar */
+
 .cms-sidebar {
   background: #f8fafc;
   border-right: 1px solid #e2e8f0;
@@ -403,7 +401,7 @@
   color: #ef4444;
 }
 
-/* Main Content Panel */
+
 .cms-main-content {
   background: #ffffff;
   padding: 32px 40px;
@@ -450,7 +448,7 @@
   font-weight: 700;
 }
 
-/* Stats Grid */
+
 .cms-stats-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -496,7 +494,7 @@
   font-weight: 600;
 }
 
-/* Card */
+
 .cms-info-card {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -527,7 +525,7 @@
   gap: 12px;
 }
 
-/* Forms */
+
 .cms-form-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -583,7 +581,7 @@
   color: #0f172a;
 }
 
-/* Major Selector */
+
 .majors-edit-selector {
   display: flex;
   gap: 8px;
@@ -615,7 +613,7 @@
   border-color: var(--primary);
 }
 
-/* Search Box */
+
 .cms-search-box {
   display: flex;
   align-items: center;
@@ -635,7 +633,7 @@
   font-size: 0.9rem;
 }
 
-/* Table */
+
 .cms-table-wrapper {
   overflow-x: auto;
   border: 1px solid #e2e8f0;
@@ -726,7 +724,7 @@
   font-weight: 600;
 }
 
-/* Messages Stream */
+
 .messages-stream {
   display: flex;
   flex-direction: column;
@@ -795,7 +793,7 @@
   gap: 8px;
 }
 
-/* Guide Cards */
+
 .guide-content-cards {
   display: flex;
   flex-direction: column;
@@ -837,7 +835,7 @@
   margin: 0;
 }
 
-/* Responsive */
+
 @media (max-width: 900px) {
   .admin-cms-layout {
     grid-template-columns: 1fr;

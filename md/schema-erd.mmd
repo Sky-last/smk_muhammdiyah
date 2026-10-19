@@ -1,0 +1,211 @@
+erDiagram
+    PROFILES {
+        uuid id PK "FK → auth.users"
+        text nama
+        text role "admin|guru|siswa"
+        text foto_url
+    }
+    MAJORS {
+        uuid id PK
+        text kode "TKJ|DKV|AKL"
+        text nama
+        int biaya_pendaftaran
+        int spp_bulanan
+        jsonb materi
+        text deskripsi
+    }
+    TEACHERS {
+        uuid id PK
+        text nama
+        text gelar
+        text jabatan
+        text sertifikasi
+        text foto_url
+    }
+    SITE_SETTINGS {
+        text key PK
+        jsonb value
+    }
+    ANNOUNCEMENTS {
+        uuid id PK
+        text judul
+        text isi
+        text target_role
+        timestamptz published_at
+    }
+    VIDEOS {
+        uuid id PK
+        text judul
+        int episode_no
+        text kategori "showreel|modul|dokumenter"
+        text video_url
+    }
+    LAB_MODULES {
+        uuid id PK
+        uuid major_id FK
+        text judul
+        text embed_url
+    }
+    SUGGESTIONS {
+        uuid id PK
+        text nama
+        text pesan
+        text status
+    }
+    PPDB_REGISTRATIONS {
+        uuid id PK
+        text nama_lengkap
+        text nisn
+        uuid major_id FK
+        text gelombang
+        text status
+    }
+    CLASSES {
+        uuid id PK
+        uuid major_id FK
+        int tingkat "10|11|12"
+        text nama
+        text tahun_ajaran
+    }
+    SUBJECTS {
+        uuid id PK
+        uuid major_id FK
+        text kode
+        text nama
+    }
+    SCHEDULES {
+        uuid id PK
+        uuid class_id FK
+        uuid subject_id FK
+        uuid teacher_id FK
+        text hari
+        time jam_mulai
+        time jam_selesai
+    }
+    STUDENTS {
+        uuid id PK
+        uuid profile_id FK
+        text nis
+        text nama
+        uuid class_id FK
+    }
+    EXAMS {
+        uuid id PK
+        uuid subject_id FK
+        uuid teacher_id FK
+        text judul
+        int durasi_menit
+    }
+    QUESTIONS {
+        uuid id PK
+        uuid exam_id FK
+        text tipe "pg|essay"
+        text pertanyaan
+        jsonb opsi
+        text kunci_jawaban
+        int bobot
+    }
+    ATTEMPTS {
+        uuid id PK
+        uuid exam_id FK
+        uuid student_id FK
+        text token
+        numeric nilai_akhir
+        text status
+    }
+    ANSWERS {
+        uuid id PK
+        uuid attempt_id FK
+        uuid question_id FK
+        text jawaban
+        boolean benar
+        numeric skor
+    }
+    MATERIALS {
+        uuid id PK
+        uuid teacher_id FK
+        uuid subject_id FK
+        uuid class_id FK
+        text judul
+        text tipe "file|link|teks|video"
+        text file_url
+    }
+    ASSIGNMENTS {
+        uuid id PK
+        uuid teacher_id FK
+        uuid subject_id FK
+        uuid class_id FK
+        text judul
+        timestamptz deadline
+    }
+    SUBMISSIONS {
+        uuid id PK
+        uuid assignment_id FK
+        uuid student_id FK
+        text file_url
+        numeric nilai
+        text status
+    }
+    GRADES {
+        uuid id PK
+        uuid student_id FK
+        uuid subject_id FK
+        int semester "1-6"
+        numeric nilai_teori
+        numeric nilai_praktik
+        numeric nilai_akhir
+        text status_kompetensi
+    }
+    ATTENDANCE {
+        uuid id PK
+        uuid student_id FK
+        uuid class_id FK
+        date tanggal
+        text status
+        text metode
+    }
+    ESKUL {
+        uuid id PK
+        text nama
+        text kategori
+        text jadwal
+        text pembina
+    }
+    FACILITIES {
+        uuid id PK
+        text judul
+        text kategori
+        text badge
+    }
+
+    MAJORS ||--o{ CLASSES : "memiliki"
+    MAJORS ||--o{ SUBJECTS : "memiliki"
+    MAJORS ||--o{ LAB_MODULES : "memiliki"
+    MAJORS ||--o{ PPDB_REGISTRATIONS : "dipilih pendaftar"
+    CLASSES ||--o{ SCHEDULES : "memiliki"
+    CLASSES ||--o{ STUDENTS : "berisi"
+    SUBJECTS ||--o{ SCHEDULES : "dijadwalkan"
+    SUBJECTS ||--o{ EXAMS : "diujikan"
+    TEACHERS ||--o{ SCHEDULES : "mengajar"
+    TEACHERS ||--o{ EXAMS : "membuat"
+    PROFILES ||--o| STUDENTS : "terhubung"
+    STUDENTS ||--o{ ATTEMPTS : "mengerjakan"
+    EXAMS ||--o{ QUESTIONS : "berisi"
+    EXAMS ||--o{ ATTEMPTS : "diikuti"
+    QUESTIONS ||--o{ ANSWERS : "dijawab"
+    ATTEMPTS ||--o{ ANSWERS : "berisi"
+    PROFILES ||--o| TEACHERS : "akun guru"
+    TEACHERS ||--o{ MATERIALS : "upload"
+    TEACHERS ||--o{ ASSIGNMENTS : "membuat"
+    SUBJECTS ||--o{ MATERIALS : "memiliki"
+    SUBJECTS ||--o{ ASSIGNMENTS : "memiliki"
+    CLASSES ||--o{ MATERIALS : "menerima"
+    CLASSES ||--o{ ASSIGNMENTS : "menerima"
+    ASSIGNMENTS ||--o{ SUBMISSIONS : "dikumpulkan"
+    STUDENTS ||--o{ SUBMISSIONS : "mengumpulkan"
+    STUDENTS ||--o{ GRADES : "memiliki"
+    SUBJECTS ||--o{ GRADES : "dinilai"
+    STUDENTS ||--o{ ATTENDANCE : "dicatat"
+    CLASSES ||--o{ ATTENDANCE : "memiliki"
+    SCHEDULES ||--o{ ATTENDANCE : "sesi"
+    TEACHERS ||--o{ CLASSES : "wali kelas"

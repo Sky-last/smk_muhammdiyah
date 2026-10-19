@@ -1,0 +1,69 @@
+
+.pgn-root {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.pgn-info {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.pgn-info strong {
+  font-weight: 800;
+  color: #475569;
+}
+
+.pgn-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pgn-btn {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.pgn-btn:hover:not(:disabled):not(.is-active) {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.pgn-btn.is-active {
+  border-color: #0f766e;
+  background: #0f766e;
+  color: #fff;
+  cursor: default;
+}
+
+.pgn-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pgn-gap {
+  padding: 0 3px;
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 700;
+}

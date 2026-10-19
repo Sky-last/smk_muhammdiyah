@@ -1,0 +1,271 @@
+
+
+.eqm-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .eqm-grid { grid-template-columns: 1fr; }
+}
+
+.eqm-pane {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  padding: 16px;
+}
+
+.eqm-pane.is-form {
+  background: #fffbf7;
+  border-color: #fed7aa;
+}
+
+.eqm-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed #e5e7eb;
+}
+
+.eqm-pane-head h4 {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #0f172a;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.eqm-pane-head span {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.eqm-empty {
+  margin: 0;
+  padding: 24px 14px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: #94a3b8;
+  border: 1px dashed #e5e7eb;
+  border-radius: 10px;
+  background: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.eqm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.eqm-item {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.eqm-item-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.eqm-num {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eqm-question {
+  flex: 1;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #0f172a;
+}
+
+.eqm-del {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #b91c1c;
+  cursor: pointer;
+}
+
+.eqm-del:hover { background: #fee2e2; }
+.eqm-del:disabled { opacity: 0.55; cursor: wait; }
+
+.eqm-options {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.eqm-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border: 1px solid #f1f5f9;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 0.75rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.eqm-option b {
+  flex: 0 0 16px;
+  color: #94a3b8;
+  font-weight: 800;
+}
+
+.eqm-option.is-key {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+  font-weight: 700;
+}
+
+.eqm-option.is-key b { color: #047857; }
+
+.eqm-item-foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 7px;
+  border-top: 1px dashed #f1f5f9;
+  font-size: 0.6875rem;
+  color: #64748b;
+}
+
+.eqm-item-foot b { color: #0f172a; }
+
+.eqm-type {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  font-weight: 700;
+  color: #475569;
+}
+
+
+.eqm-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.eqm-label {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #64748b;
+}
+
+.eqm-input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #fff;
+  font-size: 0.8125rem;
+  color: #111827;
+  font-family: inherit;
+  outline: none;
+  resize: vertical;
+}
+
+.eqm-input:focus {
+  border-color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.eqm-option-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.eqm-option-letter {
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.eqm-option-letter.is-key {
+  background: #047857;
+  color: #fff;
+}
+
+.eqm-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.eqm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.eqm-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.eqm-submit {
+  justify-content: center;
+  margin-top: 4px;
+}

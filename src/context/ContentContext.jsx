@@ -1,444 +1,401 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  SCHOOL_INFO, 
-  MAJORS_DATA, 
-  TEACHERS_DATA, 
-  SHOWCASE_EPISODES 
-} from '../data/schoolData';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabase';
 import { ASSETS } from '../data/assets';
+import { SCHOOL_INFO, MAJORS_DATA, TEACHERS_DATA, SHOWCASE_EPISODES } from '../data/schoolData';
 
-// Default initial Extracurricular data
-const DEFAULT_ESKUL = [
-  {
-    id: 'tapak-suci',
-    name: 'Tapak Suci Putera Muhammadiyah',
-    category: 'Olahraga & Bela Diri',
-    color: '#e55a00',
-    colorSoft: '#fff7ed',
-    description: 'Seni bela diri resmi Muhammadiyah yang memadukan teknik fisik tangguh dan penanaman mental spiritual Islami. Rutin menyumbang medali emas di kejuaraan daerah dan nasional.',
-    schedule: 'Selasa & Kamis, 15.30 – 17.00 WIB',
-    coach: 'Bpk. Suparman, S.Pd (Pendekar Muda)',
-    achievements: 'Juara 1 Kejurda Pelajar Medan 2024, Juara Umum Porsemuh 2023, 14 Medali Emas Antar Perguruan',
-    members: 48,
-    maxMembers: 60,
-  },
-  {
-    id: 'paskibra',
-    name: 'PASKIBRA Satuan Mapan',
-    category: 'Kedisiplinan & Kepemimpinan',
-    color: '#0284c7',
-    colorSoft: '#f0f9ff',
-    description: 'Pasukan Pengibar Bendera yang melatih kedisiplinan tingkat tinggi, ketahanan mental, baris-berbaris presisi, dan jiwa nasionalisme yang kokoh.',
-    schedule: 'Sabtu, 07.30 – 11.00 WIB',
-    coach: 'Bpk. Rizky Ananda, S.Pd',
-    achievements: 'Juara 1 LKBB Tingkat Kota Medan 2024, Tim Inti Pengibar Bendera HUT RI Medan Selayang',
-    members: 35,
-    maxMembers: 40,
-  },
-  {
-    id: 'multimedia',
-    name: 'Klub Multimedia & Sinematografi',
-    category: 'Teknologi & Industri Kreatif',
-    color: '#7c3aed',
-    colorSoft: '#f5f3ff',
-    description: 'Wadah eksplorasi siswa DKV dan TKJ dalam produksi sinematografi, liputan podcast, pembuatan film pendek, desain grafis, dan animasi 3D komersial.',
-    schedule: 'Rabu, 14.30 – 16.30 WIB',
-    coach: 'Ibu Nuri Andayani, S.Sn',
-    achievements: 'Juara 2 Festival Film Pendek Vokasi Sumut 2024, Best Cinematography Pelajar Medan',
-    members: 32,
-    maxMembers: 35,
-  },
-  {
-    id: 'rohis',
-    name: 'Ikatan Pelajar Muhammadiyah & ROHIS',
-    category: 'Keagamaan & Sosial',
-    color: '#059669',
-    colorSoft: '#ecfdf5',
-    description: 'Penguatan karakter dakwah Islam berkemajuan, kajian fiqih kontemporer, tahsin Al-Qur\'an, mentoring kepribadian, serta bakti sosial kemasyarakatan.',
-    schedule: 'Jumat, 13.30 – 15.00 WIB',
-    coach: 'Ust. M. Fauzul Azhim, S.Pd.I',
-    achievements: 'Pelopor Gerakan Shalat Berjamaah Disiplin, Juara 1 Syahril Quran Pelajar Medan 2023',
-    members: 55,
-    maxMembers: 70,
-  },
-  {
-    id: 'band',
-    name: 'Seni Musik & Akustik Mapan',
-    category: 'Seni & Budaya',
-    color: '#db2777',
-    colorSoft: '#fdf2f8',
-    description: 'Mengembangkan bakat musikalitas siswa melalui aransemen lagu daerah, nasyid modern, musik akustik, hingga ensemble perkusi untuk berbagai event sekolah.',
-    schedule: 'Senin & Kamis, 15.30 – 17.00 WIB',
-    coach: 'Bpk. Fajar Ramadhan, S.Sn',
-    achievements: 'Pemenang Festival Akustik Pelajar Medan 2023, Pengisi Acara Wisuda Vokasi',
-    members: 20,
-    maxMembers: 25,
-  },
-  {
-    id: 'olimpiade',
-    name: 'Klub Sains & Olimpiade IT',
-    category: 'Akademik & Teknologi',
-    color: '#d97706',
-    colorSoft: '#fffbeb',
-    description: 'Persiapan intensif siswa berprestasi menuju kompetisi LKS (Lomba Kompetensi Siswa) Nasional bidang IT Network Systems Administration dan Graphic Design Technology.',
-    schedule: 'Selasa & Sabtu, 14.00 – 16.00 WIB',
-    coach: 'Bpk. Antoni Siregar, S.Kom, M.Kom',
-    achievements: 'Finalis LKS Nasional Bidang IT Network Cabang Sumut, Medali Perak Olimpiade Sains Terapan',
-    members: 18,
-    maxMembers: 20,
-  }
-];
-
-// Default initial Facilities data
-const DEFAULT_FACILITIES = [
-  {
-    id: 'f1',
-    title: 'Laboratorium Desain Komunikasi Visual (DKV)',
-    category: 'lab',
-    image: ASSETS.facilities.labDkv,
-    specs: 'Lab Komputer Grafis Core-i7, Drawing Tablet Wacom, Green Screen, Soundproof Studio, AC',
-    description: 'Ruang praktikum terintegrasi dengan jaringan workstation berkecepatan tinggi dan software industri untuk render 3D animasi, desain vektor, dan audio video editing.',
-    tags: ['Adobe Creative Cloud', 'Blender 3D', 'Core-i7 Workstation', 'Green Screen'],
-    badge: 'Lab DKV'
-  },
-  {
-    id: 'f2',
-    title: 'Gedung Utama Kampus SMK Muhammadiyah 8 Medan',
-    category: 'campus',
-    image: ASSETS.facilities.gedungUtama,
-    specs: 'Gedung Permanen 3 Lantai, Smart Classroom, Ruang Administrasi Terpadu, WiFi Fiber Optic',
-    description: 'Lingkungan kampus vokasi yang asri dan modern dengan ruang kelas representatif dan aman untuk menunjang aktivitas belajar mengajar harian.',
-    tags: ['Smart Classroom', 'WiFi Fiber 500Mbps', 'CCTV 24 Jam', 'Ruang Kelas Ber-AC'],
-    badge: 'Kampus Utama'
-  },
-  {
-    id: 'f3',
-    title: 'Gedung Ruang Teori & Pembelajaran Digital',
-    category: 'campus',
-    image: ASSETS.facilities.gedungKelas,
-    specs: 'Proyektor Interaktif di Setiap Kelas, Kursi Ergonomis, Sirkulasi Udara Alami & Asri',
-    description: 'Ruang kelas teori yang nyaman dan kondusif berstandar nasional, dilengkapi multimedia projector untuk pemaparan materi pembelajaran kurikulum merdeka.',
-    tags: ['Proyektor Digital', 'Sound System Kelas', 'Papan Smart Board'],
-    badge: 'Ruang Kelas'
-  },
-  {
-    id: 'f4',
-    title: 'Masjid & Pusat Pendidikan Karakter Islami',
-    category: 'worship',
-    image: ASSETS.facilities.mesjid,
-    specs: 'Kapasitas 500 Jamaah, Karpet Lembut, Sound Akustik Jernih, Tempat Wudhu Terpisah',
-    description: 'Pusat pembinaan spiritual dan akhlak mulia seluruh warga sekolah. Digunakan untuk shalat zhuhur berjamaah, tahfiz, dan kajian Al-Islam Kemuhammadiyahan.',
-    tags: ['Shalat Berjamaah', 'Tempat Wudhu Luas', 'Kajian Rutin', 'Kapasitas 500 Siswa'],
-    badge: 'Pusat Ibadah'
-  },
-  {
-    id: 'f5',
-    title: 'Lapangan Olahraga Multifungsi (Basket, Futsal & Voli)',
-    category: 'sports',
-    image: ASSETS.facilities.lapBasket,
-    specs: 'Lapangan Standar Perbasi, Ring Basket Hidrolik, Garis Lapangan Presisi, Lampu Sorot LED',
-    description: 'Fasilitas olahraga outdoor multifungsi untuk kegiatan Penjaskes, latihan ekstrakurikuler Tapak Suci, basket, futsal, serta upacara bendera mingguan.',
-    tags: ['Standar Perbasi', 'Ring Hidrolik', 'Futsal & Basket', 'Upacara Bendera'],
-    badge: 'Olahraga'
-  },
-  {
-    id: 'f6',
-    title: 'Ruang Praktikum Interaktif & Diskusi Kelompok',
-    category: 'campus',
-    image: ASSETS.facilities.belajar,
-    specs: 'Meja Modular Fleksibel, Display Monitor Diskusi, Koneksi LAN High-Speed',
-    description: 'Ruang kolaboratif untuk pengerjaan project-based learning (PjBL), simulasi bisnis mini bank, diskusi kelompok, dan presentasi karya inovasi siswa.',
-    tags: ['Kolaborasi Tim', 'Project-Based Learning', 'Presentasi Karya'],
-    badge: 'Ruang Diskusi'
-  },
-  {
-    id: 'f7',
-    title: 'Area Kampus Hijau & Ruang Sosialisasi Siswa',
-    category: 'campus',
-    image: ASSETS.facilities.fotoSekolah,
-    specs: 'Taman Asri Rindang, Gazebo Literasi, Area Parkir Siswa dan Guru yang Aman',
-    description: 'Konsep Green School yang menghadirkan pepohonan rindang dan area santai terbuka untuk interaksi sosial positif siswa di sela jam istirahat.',
-    tags: ['Green Campus', 'Gazebo Literasi', 'Parkir Aman', 'Kantin Sehat'],
-    badge: 'Eco Campus'
-  },
-  {
-    id: 'f8',
-    title: 'Aula Serbaguna Kegiatan Siswa & MPLS',
-    category: 'campus',
-    image: ASSETS.facilities.mpls,
-    specs: 'Kapasitas 400 Kursi, Stage Pertunjukan, Audio Mixer 24-Channel, Layar Lebar',
-    description: 'Ruang pertemuan akbar untuk Masa Pengenalan Lingkungan Sekolah (MPLS), seminar industri, wisuda kelulusan, dan pameran karya gelar vokasi tahunan.',
-    tags: ['Kapasitas 400+', 'Panggung Seni', 'Seminar Industri', 'Gelar Vokasi'],
-    badge: 'Aula Utama'
-  }
-];
-
-// Initial Profile and Visi Misi details
-const DEFAULT_PROFILE_EXTRAS = {
-  visi: "Mewujudkan Pendidikan Vokasi yang Bermutu, Menghasilkan Sumber Daya Manusia yang Berakhlak Mulia, Memiliki Karakter Wirausaha, Sesuai dengan IMTAQ & IPTEK Menuju Daya Saing Global.",
-  misi: [
-    "Memberikan pembelajaran secara optimal dalam penanaman akidah, ibadah, dan akhlak karimah berlandaskan nilai Al-Qur'an dan As-Sunnah.",
-    "Menyelenggarakan ekosistem belajar digital, lab modern, simulasi jaringan, dan integrasi kecerdasan digital menuju era Industri 4.0.",
-    "Meningkatkan kompetensi guru dan siswa melalui sertifikasi industri berstandar BNSP, sinkronisasi kurikulum, dan teaching factory nyata.",
-    "Mencetak lulusan yang sigap, tanggap, berjiwa entrepreneurship, mandiri, dan berdaya saing tinggi di pasar kerja global.",
-    "Mewujudkan lingkungan kampus vokasi yang hijau, nyaman, ramah anak, dan kondusif untuk eksplorasi kreativitas."
-  ],
-  tujuan: "Menjembatani kesenjangan antara teori akademis dan kebutuhan riil industri modern, membentuk lulusan yang tidak hanya pencari kerja (job seeker), melainkan juga pencipta lapangan kerja (job creator) yang tangguh dan berintegritas.",
-  principalSpeech: `Sebagai Kepala Sekolah, saya dengan penuh rasa bangga menyambut seluruh calon peserta didik, orang tua, dan mitra industri ke ekosistem pendidikan SMK Muhammadiyah 8 Medan (MAPAN). Sekolah kami memiliki tekad dan komitmen kuat untuk menghadirkan pendidikan vokasi berkualitas tinggi yang tidak hanya mengasah kompetensi teknis (hard skills), namun juga membentuk integritas moral dan karakter akhlakul karimah (soft skills).\n\nDi SMK Muhammadiyah 8 Medan, siswa adalah pusat dari segala inovasi pembelajaran. Melalui kurikulum berbasis industri, fasilitas laboratorium komputer mutakhir, bengkel sepeda motor resmi, studio multimedia DKV, serta pembelajaran nilai-nilai Al-Islam dan Kemuhammadiyahan, kami memastikan setiap lulusan siap bersaing dan langsung terserap di dunia usaha dunia industri (DUDI) atau melanjutkan kuliah.\n\nMari bersama-sama kita wujudkan masa depan yang gemilang. Jadilah bagian dari keluarga besar SMK Muhammadiyah 8 Medan — Siap Kerja, Santun, Mandiri, dan Kreatif!`,
-  pin: 'admin123'
+const majorImages = {
+  TKJ: ASSETS.majors.tkj,
+  DKV: ASSETS.majors.dkv,
+  AKL: ASSETS.majors.akl,
+  TBSM: ASSETS.majors.tsm,
 };
 
-const STORAGE_KEY = 'smk_mapan_cms_content_v1';
-const PPDB_STORAGE_KEY = 'smk_mapan_ppdb_submissions_v1';
-const CONTACT_STORAGE_KEY = 'smk_mapan_contact_messages_v1';
+const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+const mapMajor = (m) => ({
+  id: m.kode.toLowerCase(),
+  code: m.kode,
+  name: m.nama,
+  tagline: m.tagline,
+  color: m.warna,
+  colorSoft: m.warna_soft,
+  icon: m.ikon,
+  registrationFee: m.biaya_pendaftaran,
+  monthlySpp: m.spp_bulanan,
+  registrationFormatted: rupiah(m.biaya_pendaftaran),
+  sppFormatted: rupiah(m.spp_bulanan) + ' / bulan',
+  image: majorImages[m.kode],
+  facilityImage: m.foto_url || majorImages[m.kode],
+  description: m.deskripsi,
+  curriculum: m.kurikulum || [],
+  facilities: m.fasilitas || [],
+  careers: m.karir || [],
+  certifications: m.sertifikasi || [],
+});
+
+const mapTeacher = (t) => ({
+  id: t.id,
+  name: t.nama,
+  role: t.jabatan,
+  department: t.department,
+  image: t.foto_url,
+  certifications: t.sertifikasi || [],
+  bio: t.bio,
+  hours: t.jam_kerja,
+  email: t.email,
+});
+
+const mapEskul = (e) => ({
+  id: e.id,
+  name: e.nama,
+  category: e.kategori,
+  color: e.warna,
+  colorSoft: e.warna_soft,
+  description: e.deskripsi,
+  schedule: e.jadwal,
+  coach: e.pembina,
+  achievements: e.prestasi,
+  members: e.jumlah_anggota,
+  maxMembers: e.max_anggota,
+});
+
+const mapFacility = (f) => ({
+  id: f.id,
+  title: f.judul,
+  category: f.kategori,
+  image: f.image_url,
+  specs: f.specs,
+  description: f.deskripsi,
+  tags: f.tags || [],
+  badge: f.badge,
+});
+
+const mapVideo = (v) => ({
+  id: v.id,
+  epNumber: v.episode_no ? `Ep. ${String(v.episode_no).padStart(2, '0')}` : '',
+  title: v.judul,
+  creator: v.kreator,
+  duration: v.durasi_text,
+  description: v.deskripsi,
+  software: v.software || [],
+  image: v.thumbnail_url,
+});
+
+const mapPpdb = (p) => ({
+  id: p.id,
+  date: p.created_at,
+  fullName: p.nama_lengkap,
+  nisn: p.nisn,
+  phone: p.no_hp,
+  schoolOrigin: p.asal_sekolah,
+  major: p.majors?.kode?.toLowerCase(),
+  majorName: p.majors?.nama,
+  status:
+    p.status === 'baru' ? 'Baru Masuk'
+    : p.status === 'menunggu_verifikasi' ? 'Menunggu Verifikasi'
+    : p.status === 'diterima' ? 'Diterima'
+    : 'Ditolak',
+  _rawStatus: p.status,
+});
+
+const mapMessage = (s) => ({
+  id: s.id,
+  date: s.created_at,
+  name: s.nama,
+  email: s.email,
+  phone: s.no_hp,
+  category: s.kategori,
+  message: s.pesan,
+});
 
 const ContentContext = createContext(null);
 
 export function ContentProvider({ children }) {
-  // Load saved content or fallback to defaults
-  const [content, setContent] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        const loadedSchoolInfo = { ...SCHOOL_INFO, ...(parsed.schoolInfo || {}) };
-        if (loadedSchoolInfo.principal === 'Luliadi, M.Pd') {
-          loadedSchoolInfo.principal = SCHOOL_INFO.principal;
-          loadedSchoolInfo.principalPhoto = SCHOOL_INFO.principalPhoto;
-        }
+  const [content, setContent] = useState({
+    schoolInfo: SCHOOL_INFO,
+    profileExtras: { visi: '', misi: [], tujuan: '' },
+    majors: MAJORS_DATA,
+    teachers: TEACHERS_DATA,
+    eskul: [],
+    facilities: [],
+    showcase: SHOWCASE_EPISODES,
+  });
+  const [ppdbSubmissions, setPpdbSubmissions] = useState([]);
+  const [contactMessages, setContactMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-        // If saved teachers still has Luliadi as principal, update with new TEACHERS_DATA
-        let loadedTeachers = parsed.teachers || TEACHERS_DATA;
-        if (loadedTeachers.length > 0 && loadedTeachers[0]?.name === 'Luliadi, M.Pd' && loadedTeachers[0]?.role === 'Kepala Sekolah') {
-          loadedTeachers = TEACHERS_DATA;
-        }
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
 
-        return {
-          schoolInfo: loadedSchoolInfo,
-          profileExtras: { ...DEFAULT_PROFILE_EXTRAS, ...(parsed.profileExtras || {}) },
-          majors: parsed.majors || MAJORS_DATA,
-          teachers: loadedTeachers,
-          eskul: parsed.eskul || DEFAULT_ESKUL,
-          facilities: parsed.facilities || DEFAULT_FACILITIES,
-          showcase: parsed.showcase || SHOWCASE_EPISODES
-        };
+    const [
+      settingsRes,
+      majorsRes,
+      teachersRes,
+      eskulRes,
+      facilitiesRes,
+      videosRes,
+    ] = await Promise.all([
+      supabase.from('site_settings').select('key, value'),
+      supabase.from('majors').select('*').eq('is_active', true).order('kode'),
+      supabase.from('teachers').select('*').eq('is_active', true).order('sort_order'),
+      supabase.from('eskul').select('*').eq('is_active', true).order('nama'),
+      supabase.from('facilities').select('*').eq('is_active', true).order('sort_order'),
+      supabase.from('videos').select('*').eq('is_published', true).eq('kategori', 'showreel').order('sort_order'),
+    ]);
+
+    const settings = {};
+    (settingsRes.data || []).forEach((r) => { settings[r.key] = r.value; });
+
+    const schoolInfo = {
+      ...SCHOOL_INFO,
+      hotline: settings.topbar?.hotline || SCHOOL_INFO.hotline,
+      npsn: settings.topbar?.npsn || SCHOOL_INFO.npsn,
+      address: settings.kontak?.alamat || SCHOOL_INFO.address,
+      operatingHours: settings.kontak?.jam_pelayanan || SCHOOL_INFO.operatingHours,
+      principal: (settings.profil?.kepala_sekolah && settings.profil.kepala_sekolah !== 'Luliadi, M.Pd')
+        ? settings.profil.kepala_sekolah
+        : SCHOOL_INFO.principal,
+      principalPhoto: SCHOOL_INFO.principalPhoto,
+    };
+
+    const rawTeachers = (teachersRes.data || []).map(mapTeacher);
+    const mappedTeachers = rawTeachers.map((t) => {
+      if (t.name.includes('Sulastri')) {
+        return { ...t, role: 'Kepala Sekolah', image: t.image || ASSETS.teachers.umiSulastri };
       }
-    } catch (e) {
-      console.warn('Gagal memuat konten tersimpan dari localStorage, menggunakan data default.', e);
+      if (t.name.includes('Luliadi') && t.role === 'Kepala Sekolah') {
+        return { ...t, role: 'Wakil Kepala Sekolah & Pengajar Senior' };
+      }
+      return t;
+    });
+    if (mappedTeachers.length > 0) {
+      mappedTeachers.sort((a, b) => (a.role === 'Kepala Sekolah' ? -1 : b.role === 'Kepala Sekolah' ? 1 : 0));
     }
 
-    return {
-      schoolInfo: SCHOOL_INFO,
-      profileExtras: DEFAULT_PROFILE_EXTRAS,
-      majors: MAJORS_DATA,
-      teachers: TEACHERS_DATA,
-      eskul: DEFAULT_ESKUL,
-      facilities: DEFAULT_FACILITIES,
-      showcase: SHOWCASE_EPISODES
-    };
-  });
-
-  // PPDB Submissions state
-  const [ppdbSubmissions, setPpdbSubmissions] = useState(() => {
-    try {
-      const saved = localStorage.getItem(PPDB_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [
-        {
-          id: 'ppdb-1',
-          date: '2026-10-14 09:20',
-          fullName: 'Ahmad Fadhil Lubis',
-          nisn: '0081234567',
-          phone: '081260449911',
-          schoolOrigin: 'SMP Negeri 1 Medan',
-          major: 'tkj',
-          majorName: 'Teknik Komputer dan Jaringan',
-          status: 'Diterima'
-        },
-        {
-          id: 'ppdb-2',
-          date: '2026-10-15 11:45',
-          fullName: 'Sarah Anindya Putri',
-          nisn: '0089876543',
-          phone: '085270112233',
-          schoolOrigin: 'MTs Muhammadiyah 1 Medan',
-          major: 'dkv',
-          majorName: 'Desain Komunikasi Visual',
-          status: 'Menunggu Verifikasi'
-        }
-      ];
-    } catch {
-      return [];
-    }
-  });
-
-  // Contact Messages state
-  const [contactMessages, setContactMessages] = useState(() => {
-    try {
-      const saved = localStorage.getItem(CONTACT_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : [
-        {
-          id: 'msg-1',
-          date: '2026-10-15 14:10',
-          name: 'Ibu Ratna Dewi',
-          email: 'ratna.dewi@gmail.com',
-          phone: '081399887766',
-          category: 'Informasi Biaya & Beasiswa',
-          message: 'Selamat siang, apakah masih ada kuota beasiswa prestasi untuk pendaftaran jurusan DKV gelombang 1?'
-        }
-      ];
-    } catch {
-      return [];
-    }
-  });
-
-  // Save content to localStorage on changes
-  const saveContent = (newContent) => {
-    setContent(newContent);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(newContent));
-    } catch (e) {
-      console.error('Gagal menyimpan ke localStorage:', e);
-    }
-  };
-
-  // Specific content update functions
-  const updateSchoolInfo = (info) => {
-    saveContent({ ...content, schoolInfo: { ...content.schoolInfo, ...info } });
-  };
-
-  const updateProfileExtras = (extras) => {
-    saveContent({ ...content, profileExtras: { ...content.profileExtras, ...extras } });
-  };
-
-  const updateMajors = (majors) => {
-    saveContent({ ...content, majors });
-  };
-
-  const updateTeachers = (teachers) => {
-    saveContent({ ...content, teachers });
-  };
-
-  const updateEskul = (eskul) => {
-    saveContent({ ...content, eskul });
-  };
-
-  const updateFacilities = (facilities) => {
-    saveContent({ ...content, facilities });
-  };
-
-  // Submissions handlers
-  const addPpdbSubmission = (sub) => {
-    const newSub = {
-      id: 'ppdb-' + Date.now(),
-      date: new Date().toLocaleString('id-ID'),
-      status: 'Baru Masuk',
-      ...sub
-    };
-    const updated = [newSub, ...ppdbSubmissions];
-    setPpdbSubmissions(updated);
-    try {
-      localStorage.setItem(PPDB_STORAGE_KEY, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const deletePpdbSubmission = (id) => {
-    const updated = ppdbSubmissions.filter(s => s.id !== id);
-    setPpdbSubmissions(updated);
-    localStorage.setItem(PPDB_STORAGE_KEY, JSON.stringify(updated));
-  };
-
-  const addContactMessage = (msg) => {
-    const newMsg = {
-      id: 'msg-' + Date.now(),
-      date: new Date().toLocaleString('id-ID'),
-      ...msg
-    };
-    const updated = [newMsg, ...contactMessages];
-    setContactMessages(updated);
-    try {
-      localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(updated));
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const deleteContactMessage = (id) => {
-    const updated = contactMessages.filter(m => m.id !== id);
-    setContactMessages(updated);
-    localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(updated));
-  };
-
-  // Export content to JSON file
-  const exportContentJson = () => {
-    const dataToExport = {
-      meta: {
-        exportedAt: new Date().toISOString(),
-        appName: 'SMK Muhammadiyah 8 Medan CMS',
-        version: '2.0.0'
+    setContent({
+      schoolInfo,
+      profileExtras: {
+        visi: settings.profil?.visi || '',
+        misi: settings.profil?.misi || [],
+        tujuan: settings.profil?.tujuan || '',
       },
-      content,
-      ppdbSubmissions,
-      contactMessages
-    };
+      majors: (majorsRes.data && majorsRes.data.length > 0) ? majorsRes.data.map(mapMajor) : MAJORS_DATA,
+      teachers: (mappedTeachers && mappedTeachers.length > 0) ? mappedTeachers : TEACHERS_DATA,
+      eskul: (eskulRes.data || []).map(mapEskul),
+      facilities: (facilitiesRes.data || []).map(mapFacility),
+      showcase: (videosRes.data && videosRes.data.length > 0) ? videosRes.data.map(mapVideo) : SHOWCASE_EPISODES,
+    });
 
-    const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json' });
+    const ppdbRes = await supabase
+      .from('ppdb_registrations')
+      .select('*, majors(kode, nama)')
+      .order('created_at', { ascending: false });
+    if (!ppdbRes.error) setPpdbSubmissions((ppdbRes.data || []).map(mapPpdb));
+
+    const msgRes = await supabase
+      .from('suggestions')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (!msgRes.error) setContactMessages((msgRes.data || []).map(mapMessage));
+
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { fetchAll(); }, [fetchAll]);
+
+  // PPDB & pesan masuk hanya bisa dibaca admin (RLS), jadi saat app dibuka
+  // dalam keadaan anonim hasilnya kosong. Muat ulang tiap sesi berubah.
+  useEffect(() => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') fetchAll();
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [fetchAll]);
+
+  const updateSiteSetting = async (key, patch) => {
+    const { data: cur } = await supabase.from('site_settings').select('value').eq('key', key).single();
+    const merged = { ...(cur?.value || {}), ...patch };
+    const { error } = await supabase.from('site_settings').upsert({ key, value: merged });
+    if (error) throw error;
+    await fetchAll();
+  };
+
+  const updateSchoolInfo = async (info) => {
+    if (info.hotline || info.npsn) {
+      await updateSiteSetting('topbar', {
+        ...(info.hotline ? { hotline: info.hotline } : {}),
+        ...(info.npsn ? { npsn: info.npsn } : {}),
+      });
+    }
+    if (info.address || info.operatingHours) {
+      await updateSiteSetting('kontak', {
+        ...(info.address ? { alamat: info.address } : {}),
+        ...(info.operatingHours ? { jam_pelayanan: info.operatingHours } : {}),
+      });
+    }
+  };
+
+  const updateProfileExtras = async (extras) => {
+    const patch = {};
+    if (extras.visi !== undefined) patch.visi = extras.visi;
+    if (extras.misi !== undefined) patch.misi = extras.misi;
+    if (extras.tujuan !== undefined) patch.tujuan = extras.tujuan;
+    if (extras.principal) patch.kepala_sekolah = extras.principal;
+    await updateSiteSetting('profil', patch);
+  };
+
+  const updateMajors = async (majors) => {
+    for (const m of majors) {
+      const { error } = await supabase.from('majors').update({
+        nama: m.name,
+        tagline: m.tagline,
+        biaya_pendaftaran: m.registrationFee,
+        spp_bulanan: m.monthlySpp,
+        deskripsi: m.description,
+        kurikulum: m.curriculum,
+        fasilitas: m.facilities,
+        karir: m.careers,
+        sertifikasi: m.certifications,
+        warna: m.color,
+        warna_soft: m.colorSoft,
+      }).eq('kode', m.code);
+      if (error) throw error;
+    }
+    await fetchAll();
+  };
+
+  const updateTeachers = async (teachers) => {
+    for (const t of teachers) {
+      const { error } = await supabase.from('teachers').update({
+        nama: t.name,
+        jabatan: t.role,
+        department: t.department,
+        bio: t.bio,
+        sertifikasi: t.certifications,
+        jam_kerja: t.hours,
+        email: t.email,
+        foto_url: typeof t.image === 'string' && t.image.startsWith('http') ? t.image : undefined,
+      }).eq('id', t.id);
+      if (error) throw error;
+    }
+    await fetchAll();
+  };
+
+  const updateEskul = async (list) => {
+    for (const e of list) {
+      const { error } = await supabase.from('eskul').update({
+        nama: e.name,
+        kategori: e.category,
+        warna: e.color,
+        warna_soft: e.colorSoft,
+        deskripsi: e.description,
+        jadwal: e.schedule,
+        pembina: e.coach,
+        prestasi: e.achievements,
+        jumlah_anggota: e.members,
+        max_anggota: e.maxMembers,
+      }).eq('id', e.id);
+      if (error) throw error;
+    }
+    await fetchAll();
+  };
+
+  const updateFacilities = async (list) => {
+    for (const f of list) {
+      const { error } = await supabase.from('facilities').update({
+        judul: f.title,
+        kategori: f.category,
+        specs: f.specs,
+        deskripsi: f.description,
+        tags: f.tags,
+        badge: f.badge,
+      }).eq('id', f.id);
+      if (error) throw error;
+    }
+    await fetchAll();
+  };
+
+  const addPpdbSubmission = async (sub) => {
+    let majorId = null;
+    if (sub.major) {
+      const { data } = await supabase.from('majors').select('id')
+        .eq('kode', String(sub.major).toUpperCase()).single();
+      majorId = data?.id || null;
+    }
+    const { error } = await supabase.from('ppdb_registrations').insert({
+      nama_lengkap: sub.fullName,
+      nisn: sub.nisn,
+      asal_sekolah: sub.schoolOrigin,
+      no_hp: sub.phone,
+      email: sub.email || null,
+      major_id: majorId,
+      status: 'baru',
+    });
+    if (error) throw error;
+  };
+
+  const deletePpdbSubmission = async () => {
+    console.warn('[ppdb] hapus via dashboard Supabase (admin).');
+  };
+
+  const addContactMessage = async (msg) => {
+    const { error } = await supabase.from('suggestions').insert({
+      nama: msg.name,
+      email: msg.email || null,
+      no_hp: msg.phone || null,
+      kategori: msg.category || null,
+      pesan: msg.message,
+      status: 'baru',
+    });
+    if (error) throw error;
+  };
+
+  const deleteContactMessage = async () => {
+    console.warn('[saran] hapus via dashboard Supabase (admin).');
+  };
+
+  const importContentJson = async (jsonString) => {
+    try {
+      const parsed = JSON.parse(jsonString);
+      const c = parsed.content || parsed;
+      if (c.schoolInfo) await updateSchoolInfo(c.schoolInfo);
+      if (c.profileExtras) await updateProfileExtras(c.profileExtras);
+      if (c.majors) await updateMajors(c.majors);
+      if (c.teachers) await updateTeachers(c.teachers);
+      if (c.eskul) await updateEskul(c.eskul);
+      if (c.facilities) await updateFacilities(c.facilities);
+      await fetchAll();
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  };
+
+  const resetToDefaults = async () => {
+    alert('Reset data hanya bisa lewat Supabase: jalankan ulang file supabase_all_in_one.sql di SQL Editor, lalu refresh halaman ini.');
+    await fetchAll();
+    return true;
+  };
+
+  const exportContentJson = () => {
+    const blob = new Blob(
+      [JSON.stringify({ content, ppdbSubmissions, contactMessages }, null, 2)],
+      { type: 'application/json' }
+    );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `konten-smk-muhammadiyah-8-medan-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `konten-smk-mapan-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
-  // Import content from JSON string
-  const importContentJson = (jsonString) => {
-    try {
-      const parsed = JSON.parse(jsonString);
-      if (parsed.content) {
-        saveContent(parsed.content);
-        if (parsed.ppdbSubmissions) {
-          setPpdbSubmissions(parsed.ppdbSubmissions);
-          localStorage.setItem(PPDB_STORAGE_KEY, JSON.stringify(parsed.ppdbSubmissions));
-        }
-        if (parsed.contactMessages) {
-          setContactMessages(parsed.contactMessages);
-          localStorage.setItem(CONTACT_STORAGE_KEY, JSON.stringify(parsed.contactMessages));
-        }
-        return { success: true };
-      } else {
-        // Direct content structure
-        saveContent(parsed);
-        return { success: true };
-      }
-    } catch (err) {
-      console.error('Import error:', err);
-      return { success: false, error: err.message };
-    }
-  };
-
-  // Reset to original codebase defaults
-  const resetToDefaults = () => {
-    const defaultData = {
-      schoolInfo: SCHOOL_INFO,
-      profileExtras: DEFAULT_PROFILE_EXTRAS,
-      majors: MAJORS_DATA,
-      teachers: TEACHERS_DATA,
-      eskul: DEFAULT_ESKUL,
-      facilities: DEFAULT_FACILITIES,
-      showcase: SHOWCASE_EPISODES
-    };
-    saveContent(defaultData);
-    localStorage.removeItem(STORAGE_KEY);
-    return true;
-  };
-
   return (
     <ContentContext.Provider value={{
       content,
+      loading,
       schoolInfo: content.schoolInfo,
       profileExtras: content.profileExtras,
       majors: content.majors,
@@ -454,14 +411,14 @@ export function ContentProvider({ children }) {
       updateTeachers,
       updateEskul,
       updateFacilities,
-      saveContent,
       addPpdbSubmission,
       deletePpdbSubmission,
       addContactMessage,
       deleteContactMessage,
       exportContentJson,
       importContentJson,
-      resetToDefaults
+      resetToDefaults,
+      refresh: fetchAll,
     }}>
       {children}
     </ContentContext.Provider>

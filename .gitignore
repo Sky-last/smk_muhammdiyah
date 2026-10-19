@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Env & scratch files
+.env
+.env.local
+.tmp-block.txt
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

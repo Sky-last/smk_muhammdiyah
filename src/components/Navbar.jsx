@@ -22,14 +22,28 @@ import {
 import { SCHOOL_INFO } from '../data/schoolData';
 import { ASSETS } from '../data/assets';
 import { useContent } from '../context/ContentContext';
+import { useAuth } from '../hooks/useAuth';
 import './Navbar.css';
 
 export default function Navbar({ onOpenPpdb, onOpenAdmin }) {
   const { schoolInfo = SCHOOL_INFO } = useContent();
+  const { user, profile } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
   const dropdownTimerRef = useRef(null);
+
+  // Jika sesi login masih aktif, tamu diarahkan langsung ke dashboard-nya
+  // tanpa perlu login ulang. Sesi tetap tersimpan walau kembali ke Beranda.
+  const dashboardTarget = !user
+    ? null
+    : profile?.role === 'guru'
+      ? { path: '/guru/dashboard', label: 'Dashboard Guru' }
+      : profile?.role === 'admin'
+        ? { path: '/admin/dashboard', label: 'Dashboard Admin' }
+        : profile?.role === 'siswa'
+          ? { path: '/lms/dashboard', label: 'Dashboard Siswa' }
+          : null;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -101,6 +115,21 @@ export default function Navbar({ onOpenPpdb, onOpenAdmin }) {
               <span className="status-dot"></span>
               PPDB 2026/2027 Gelombang I Dibuka
             </span>
+            {dashboardTarget ? (
+              <Link
+                to={dashboardTarget.path}
+                className="top-bar-portal-btn admin-btn"
+                title="Lanjutkan ke dashboard tanpa login ulang"
+              >
+                <GraduationCap size={12} />
+                <span>{dashboardTarget.label}</span>
+              </Link>
+            ) : (
+              <Link to="/login/siswa" className="top-bar-portal-btn" title="Login Portal Siswa LMS Mapan">
+                <BookOpen size={12} />
+                <span>Login Siswa</span>
+              </Link>
+            )}
             <a 
               href={`https://wa.me/${schoolInfo.hotlineRaw || schoolInfo.hotline?.replace(/[^0-9]/g, '')}`} 
               target="_blank" 
@@ -226,6 +255,25 @@ export default function Navbar({ onOpenPpdb, onOpenAdmin }) {
             </ul>
 
             <div className="mobile-drawer-cta">
+              {dashboardTarget ? (
+                <Link
+                  to={dashboardTarget.path}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="btn btn-outline btn-block text-center"
+                >
+                  <GraduationCap size={16} className="text-orange" />
+                  <span>Buka {dashboardTarget.label}</span>
+                </Link>
+              ) : (
+                <Link
+                  to="/login/siswa"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="btn btn-outline btn-block text-center"
+                >
+                  <BookOpen size={16} className="text-orange" />
+                  <span>Login Siswa (LMS Mapan 4.0)</span>
+                </Link>
+              )}
               <button 
                 onClick={() => { setMobileMenuOpen(false); onOpenPpdb(); }}
                 className="btn btn-primary btn-block"
@@ -234,14 +282,16 @@ export default function Navbar({ onOpenPpdb, onOpenAdmin }) {
                 <span>Pendaftaran Siswa Baru (PPDB Online)</span>
               </button>
 
-              <Link 
-                to="/login/admin"
-                onClick={() => setMobileMenuOpen(false)}
-                className="mobile-admin-link"
-              >
-                <ShieldCheck size={14} />
-                <span>Portal Administrasi & CMS</span>
-              </Link>
+              {!dashboardTarget && (
+                <Link 
+                  to="/login/admin"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="mobile-admin-link"
+                >
+                  <ShieldCheck size={14} />
+                  <span>Portal Administrasi & CMS</span>
+                </Link>
+              )}
             </div>
           </div>
         )}

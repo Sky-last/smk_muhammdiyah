@@ -1,20 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Monitor, BookOpen, Eye, EyeOff, ArrowLeft,
   ShieldCheck, LogIn, User, Lock, Wifi, Award, Clock
 } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 import './LoginSiswa.css';
 
 export default function LoginSiswa() {
   const navigate = useNavigate();
+  const { signInSiswa, user, profile, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [nisn, setNisn] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  
+  useEffect(() => {
+    if (authLoading) return;
+    if (user && profile?.role === 'siswa') navigate('/lms/dashboard', { replace: true });
+  }, [user, profile, authLoading, navigate]);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -24,21 +32,14 @@ export default function LoginSiswa() {
     }
 
     setLoading(true);
-    setTimeout(() => {
+    try {
+      await signInSiswa(nisn, password);
+      navigate('/lms/dashboard');
+    } catch (err) {
+      setError(err.message || 'NISN atau kata sandi salah. Coba lagi.');
+    } finally {
       setLoading(false);
-      if (nisn === '0068192341' && password === 'mapan2026') {
-        sessionStorage.setItem('smk_lms_auth', 'true');
-        sessionStorage.setItem('smk_lms_user', JSON.stringify({
-          name: 'Rian Pratama',
-          nisn,
-          kelas: 'XII TKJ 1',
-          major: 'Teknik Komputer dan Jaringan'
-        }));
-        navigate('/lms/dashboard');
-      } else {
-        setError('NISN atau kata sandi salah. Coba lagi.');
-      }
-    }, 1200);
+    }
   };
 
   const stats = [
@@ -63,7 +64,7 @@ export default function LoginSiswa() {
       </Link>
 
       <div className="login-container">
-        {/* Left Panel */}
+        
         <div className="login-left-panel">
           <div className="login-brand">
             <div className="login-logo-box">
@@ -109,7 +110,7 @@ export default function LoginSiswa() {
           </div>
         </div>
 
-        {/* Right Panel — Form */}
+        
         <div className="login-right-panel">
           <div className="login-form-card">
             <div className="login-form-header">
