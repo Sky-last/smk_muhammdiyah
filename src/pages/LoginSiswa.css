@@ -1,7 +1,4 @@
-/* ============================================================
-   LOGIN PAGE — SHARED BASE STYLES (Siswa & Admin)
-   SMK Muhammadiyah 8 Medan — LMS MAPAN 4.0
-   ============================================================ */
+
 
 .login-page-root {
   min-height: 100vh;
@@ -15,7 +12,7 @@
   font-family: 'Inter', 'Outfit', sans-serif;
 }
 
-/* === Background Decoration === */
+
 .login-bg-decoration {
   position: fixed;
   inset: 0;
@@ -73,7 +70,7 @@
   100% { opacity: 0.45; transform: scale(1.15); }
 }
 
-/* === Back Button === */
+
 .login-back-btn {
   position: fixed;
   top: 20px;
@@ -101,7 +98,7 @@
   transform: translateX(-2px);
 }
 
-/* === Main Container === */
+
 .login-container {
   position: relative;
   z-index: 10;
@@ -124,7 +121,7 @@
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* === Left Panel === */
+
 .login-left-panel {
   background: linear-gradient(145deg, rgba(255,107,0,0.15) 0%, rgba(14,165,233,0.08) 100%);
   border-right: 1px solid rgba(255,255,255,0.08);
@@ -134,7 +131,7 @@
   gap: 36px;
 }
 
-/* Admin variant */
+
 .login-left-panel.admin-variant {
   background: linear-gradient(145deg, rgba(139,92,246,0.15) 0%, rgba(14,165,233,0.08) 100%);
 }
@@ -268,7 +265,7 @@
   border: 1px solid rgba(16, 185, 129, 0.25);
 }
 
-/* === Right Panel === */
+
 .login-right-panel {
   background: rgba(255,255,255,0.04);
   padding: 48px 40px;
@@ -525,7 +522,7 @@
   color: #c4b5fd;
 }
 
-/* === Responsive === */
+
 @media (max-width: 768px) {
   .login-container {
     grid-template-columns: 1fr;

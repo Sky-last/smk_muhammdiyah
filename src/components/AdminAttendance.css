@@ -1,0 +1,307 @@
+
+.adm-att {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.adm-att-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.adm-att-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 150px;
+}
+
+.adm-att-field.is-search { min-width: 220px; flex: 1; }
+
+.adm-att-field label {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+.adm-att-field select,
+.adm-att-field input[type="date"] {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  outline: none;
+}
+
+.adm-att-field select:focus,
+.adm-att-field input:focus {
+  border-color: #99f6e4;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+}
+
+.adm-att-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.adm-att-search svg {
+  position: absolute;
+  left: 11px;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.adm-att-search input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 33px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #0f172a;
+  outline: none;
+}
+
+.adm-att-search input:focus {
+  border-color: #99f6e4;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.12);
+}
+
+.adm-att-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.adm-att-export:hover:not(:disabled) { background: #f8fafc; }
+.adm-att-export:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.adm-att-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+
+.adm-att-stats {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(5, 1fr);
+  gap: 10px;
+}
+
+.adm-att-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.adm-att-stat.is-main {
+  border-color: #99f6e4;
+  background: linear-gradient(135deg, #f0fdfa, #ecfdf5);
+}
+
+.adm-att-stat > span {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.adm-att-stat strong {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.1;
+}
+
+.adm-att-stat small {
+  font-size: 0.625rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.adm-att-stat.is-main strong { color: #0f766e; }
+.adm-att-stat.is-hadir strong { color: #059669; }
+.adm-att-stat.is-terlambat strong { color: #b45309; }
+.adm-att-stat.is-izin strong { color: #1d4ed8; }
+.adm-att-stat.is-sakit strong { color: #6d28d9; }
+.adm-att-stat.is-alpa strong { color: #b91c1c; }
+
+
+.adm-att-table-wrap {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  overflow: auto;
+}
+
+.adm-att-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.adm-att-table th {
+  position: sticky;
+  top: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 0.625rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.adm-att-table th.is-num { text-align: center; width: 42px; }
+
+.adm-att-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.adm-att-table tbody tr:last-child td { border-bottom: none; }
+.adm-att-table tbody tr:hover td { background: #fafcff; }
+
+.adm-att-table td.is-num {
+  text-align: center;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.adm-att-table td.is-hadir { color: #059669; }
+.adm-att-table td.is-terlambat { color: #b45309; }
+.adm-att-table td.is-izin { color: #1d4ed8; }
+.adm-att-table td.is-sakit { color: #6d28d9; }
+.adm-att-table td.is-alpa { color: #b91c1c; }
+
+.adm-att-who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 140px;
+}
+
+.adm-att-who strong {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.adm-att-who span {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.adm-att-kelas { white-space: nowrap; font-weight: 600; color: #64748b; }
+
+.adm-att-bar {
+  display: inline-block;
+  width: 92px;
+  height: 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.adm-att-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #34d399, #059669);
+}
+
+.adm-att-pct {
+  margin-left: 8px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #0f766e;
+}
+
+.adm-att-loading,
+.adm-att-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 46px 20px;
+  border: 1px dashed #e2e8f0;
+  border-radius: 14px;
+  background: #fcfdff;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.adm-att-loading { flex-direction: row; }
+
+.adm-att-empty strong {
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.adm-att-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+@media (max-width: 1100px) {
+  .adm-att-stats { grid-template-columns: repeat(3, 1fr); }
+  .adm-att-stat.is-main { grid-column: span 3; }
+}
+
+@media (max-width: 640px) {
+  .adm-att-field { min-width: 100%; }
+  .adm-att-stats { grid-template-columns: repeat(2, 1fr); }
+  .adm-att-stat.is-main { grid-column: span 2; }
+}

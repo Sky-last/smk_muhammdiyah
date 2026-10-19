@@ -25,9 +25,12 @@ import {
   Phone, 
   Search, 
   Sparkles,
-  HelpCircle
+  HelpCircle,
+  CalendarCheck
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
+import AdminExamSettings from './AdminExamSettings';
+import AdminAttendance from './AdminAttendance';
 import './AdminCMSDashboard.css';
 
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
@@ -53,18 +56,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     resetToDefaults
   } = useContent();
 
-  // Authentication State
+  
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return sessionStorage.getItem('smk_mapan_admin_auth') === 'true';
   });
   const [inputPin, setInputPin] = useState('');
   const [pinError, setPinError] = useState('');
 
-  // Active Tab
+  
   const [activeTab, setActiveTab] = useState('overview');
   const [statusNotification, setStatusNotification] = useState('');
 
-  // Editable Working States
+  
   const [editSchool, setEditSchool] = useState({ ...schoolInfo });
   const [editProfile, setEditProfile] = useState({ ...profileExtras });
   const [editMajors, setEditMajors] = useState([...majors]);
@@ -72,7 +75,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [editEskul, setEditEskul] = useState([...eskul]);
   const [editFacilities, setEditFacilities] = useState([...facilities]);
 
-  // Modals / Selection states
+  
   const [selectedMajorIndex, setSelectedMajorIndex] = useState(0);
   const [teacherSearch, setTeacherSearch] = useState('');
   const [selectedTeacherIndex, setSelectedTeacherIndex] = useState(null);
@@ -86,7 +89,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     setTimeout(() => setStatusNotification(''), 3500);
   };
 
-  // Handle PIN verification
+  
   const handleLogin = (e) => {
     e.preventDefault();
     const correctPin = profileExtras.pin || 'admin123';
@@ -100,6 +103,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleLogout = () => {
+    const ok = window.confirm('Keluar dari panel admin? Sesi login Anda akan diakhiri.');
+    if (!ok) return;
     setIsAuthenticated(false);
     sessionStorage.removeItem('smk_mapan_admin_auth');
     setInputPin('');
@@ -108,7 +113,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  // Save Handlers
+  
   const handleSaveSchoolInfo = () => {
     updateSchoolInfo(editSchool);
     updateProfileExtras(editProfile);
@@ -135,7 +140,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     showNotification('Data Fasilitas Kampus berhasil disimpan!');
   };
 
-  // File Import Handler
+  
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -153,7 +158,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     reader.readAsText(file);
   };
 
-  // Export PPDB to CSV
+  
   const handleExportPpdbCsv = () => {
     if (ppdbSubmissions.length === 0) {
       alert('Belum ada data pendaftar.');
@@ -180,7 +185,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     document.body.removeChild(link);
   };
 
-  // Add Item Helpers
+  
   const handleAddTeacher = () => {
     const newT = {
       id: 'guru-' + Date.now(),
@@ -205,7 +210,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  // Filtered teachers list
+  
   const filteredTeachers = editTeachers.filter(t => 
     t.name.toLowerCase().includes(teacherSearch.toLowerCase()) || 
     t.role.toLowerCase().includes(teacherSearch.toLowerCase())
@@ -215,7 +220,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     <div className={`admin-cms-overlay ${isFullPage ? 'cms-fullpage-wrapper' : ''}`} onClick={onClose}>
       <div className={`admin-cms-modal ${isFullPage ? 'cms-fullpage-modal' : ''}`} onClick={(e) => e.stopPropagation()}>
         
-        {/* Top Header */}
+        
         <div className="admin-cms-header">
           <div className="admin-cms-brand">
             <div className="cms-badge-icon">
@@ -267,7 +272,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
           </div>
         </div>
 
-        {/* Status Notification Toast */}
+        
         {statusNotification && (
           <div className="cms-toast-notification">
             <CheckCircle2 size={18} />
@@ -275,7 +280,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
           </div>
         )}
 
-        {/* Gate: If Not Authenticated */}
+        
         {!isAuthenticated ? (
           <div className="admin-login-gate">
             <div className="login-card">
@@ -309,10 +314,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
             </div>
           </div>
         ) : (
-          /* Main CMS Body with Sidebar & Panels */
+          
           <div className="admin-cms-layout">
             
-            {/* Sidebar Navigation */}
+            
             <aside className="cms-sidebar">
               <div className="sidebar-group-title">MENU UTAMA</div>
               <ul className="cms-nav-list">
@@ -396,6 +401,24 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </li>
                 <li>
                   <button 
+                    className={`cms-nav-item ${activeTab === 'presensi' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('presensi')}
+                  >
+                    <CalendarCheck size={17} />
+                    <span>Presensi</span>
+                  </button>
+                </li>
+                <li>
+                  <button 
+                    className={`cms-nav-item ${activeTab === 'ujian' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('ujian')}
+                  >
+                    <ShieldCheck size={17} />
+                    <span>Pengaturan Ujian</span>
+                  </button>
+                </li>
+                <li>
+                  <button 
                     className={`cms-nav-item ${activeTab === 'hosting-guide' ? 'active' : ''}`}
                     onClick={() => setActiveTab('hosting-guide')}
                   >
@@ -405,7 +428,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </li>
               </ul>
 
-              {/* Reset to Factory Defaults */}
+              
               <div className="cms-sidebar-footer">
                 <button 
                   onClick={() => {
@@ -423,10 +446,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
               </div>
             </aside>
 
-            {/* CMS Content Panel */}
+            
             <main className="cms-main-content">
 
-              {/* TAB 1: OVERVIEW */}
+              
               {activeTab === 'overview' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -470,7 +493,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  {/* Storage Status & Backup Box */}
+                  
                   <div className="cms-info-card mt-4">
                     <div className="card-header-with-badge">
                       <h4>Status Penyimpanan & Cloud Sync</h4>
@@ -498,7 +521,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 2: IDENTITAS & PROFIL SEKOLAH */}
+              
               {activeTab === 'school' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -607,7 +630,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  {/* Visi, Misi & Sambutan Kepala Sekolah */}
+                  
                   <div className="cms-sub-section mt-5">
                     <h4>Visi & Sambutan Kepala Sekolah</h4>
 
@@ -660,7 +683,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 3: JURUSAN & BIAYA SPP */}
+              
               {activeTab === 'majors' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -674,7 +697,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </button>
                   </div>
 
-                  {/* Major Selector Tabs */}
+                  
                   <div className="majors-edit-selector">
                     {editMajors.map((m, idx) => (
                       <button 
@@ -773,7 +796,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 4: DIREKTORI GURU */}
+              
               {activeTab === 'teachers' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -793,7 +816,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  {/* Search Bar */}
+                  
                   <div className="cms-search-box mt-3">
                     <Search size={16} />
                     <input 
@@ -804,7 +827,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     />
                   </div>
 
-                  {/* Teachers Table */}
+                  
                   <div className="cms-table-wrapper mt-3">
                     <table className="cms-data-table">
                       <thead>
@@ -898,7 +921,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 5: EKSTRAKURIKULER */}
+              
               {activeTab === 'eskul' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -1013,7 +1036,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 6: FASILITAS KAMPUS */}
+              
               {activeTab === 'facilities' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -1116,7 +1139,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 7: PENDAFTAR PPDB */}
+              
               {activeTab === 'ppdb' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -1187,7 +1210,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 8: PESAN MASUK */}
+              
               {activeTab === 'messages' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -1249,7 +1272,31 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* TAB 9: PANDUAN HOSTING */}
+              
+              {activeTab === 'presensi' && (
+                <div className="cms-panel animate-fade-in">
+                  <div className="panel-title-strip">
+                    <div>
+                      <h3>Rekap Presensi Siswa</h3>
+                      <p>Pantau kehadiran seluruh kelas pada rentang tanggal tertentu.</p>
+                    </div>
+                  </div>
+                  <AdminAttendance />
+                </div>
+              )}
+
+              {activeTab === 'ujian' && (
+                <div className="cms-panel animate-fade-in">
+                  <div className="panel-title-strip">
+                    <div>
+                      <h3>Pengaturan Ujian (CBT)</h3>
+                      <p>Aktifkan fitur ujian dan setujui ujian dari guru sebelum tampil ke siswa.</p>
+                    </div>
+                  </div>
+                  <AdminExamSettings />
+                </div>
+              )}
+
               {activeTab === 'hosting-guide' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">

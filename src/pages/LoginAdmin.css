@@ -1,7 +1,7 @@
-/* LoginAdmin.css — imports shared styles + admin-specific overrides */
+
 @import './LoginSiswa.css';
 
-/* Admin-specific orb colors */
+
 .login-orb-admin-1 {
   width: 500px;
   height: 500px;
@@ -30,7 +30,7 @@
   animation: orb-pulse 8s ease-in-out infinite alternate;
 }
 
-/* Admin security notice */
+
 .admin-security-notice {
   display: flex;
   align-items: flex-start;
@@ -54,7 +54,7 @@
   margin: 0;
 }
 
-/* Admin badge variant */
+
 .login-badge.admin-badge {
   background: rgba(139,92,246,0.15);
   color: #c4b5fd;

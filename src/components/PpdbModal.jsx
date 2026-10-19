@@ -3,7 +3,8 @@ import confetti from 'canvas-confetti';
 import { 
   X, 
   UserCheck, 
-  CheckCircle2, 
+  CheckCircle2,
+  FileCheck2,
   ArrowRight, 
   ArrowLeft, 
   Download, 
@@ -20,7 +21,6 @@ import './PpdbModal.css';
 
 export default function PpdbModal({ isOpen, onClose, preselectedMajorId }) {
   const { majors = MAJORS_DATA, addPpdbSubmission } = useContent();
-  if (!isOpen) return null;
 
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
@@ -35,6 +35,8 @@ export default function PpdbModal({ isOpen, onClose, preselectedMajorId }) {
     uploadedRapor: 'Rapor_Semester_1-5_Terverifikasi.pdf'
   });
   const [registrationCode, setRegistrationCode] = useState('');
+
+  if (!isOpen) return null;
 
   const selectedMajor = majors.find((m) => m.id === formData.majorId) || majors[0] || MAJORS_DATA[0];
 

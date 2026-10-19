@@ -1,7 +1,4 @@
-/* ==========================================================================
-   Dashboard Siswa (LMS Mapan 4.0) Styling
-   SMK Muhammadiyah 8 Medan
-   ========================================================================== */
+
 
 .dashboard-siswa-root {
   min-height: 100vh;
@@ -12,7 +9,7 @@
   flex-direction: column;
 }
 
-/* Top Navbar */
+
 .siswa-top-navbar {
   position: sticky;
   top: 0;
@@ -92,7 +89,7 @@
   font-weight: 600;
 }
 
-/* User Profile Actions */
+
 .siswa-nav-user-actions {
   display: flex;
   align-items: center;
@@ -159,7 +156,7 @@
   border-color: #ef4444;
 }
 
-/* Main Container */
+
 .siswa-main-container {
   max-width: 1280px;
   margin: 0 auto;
@@ -168,7 +165,7 @@
   width: 100%;
 }
 
-/* Toast */
+
 .siswa-toast-notice {
   position: fixed;
   bottom: 24px;
@@ -204,7 +201,7 @@
   }
 }
 
-/* Hero Welcome Banner */
+
 .siswa-hero-banner {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   border-radius: 20px;
@@ -294,7 +291,7 @@
   font-family: monospace;
 }
 
-/* KPI Grid */
+
 .siswa-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -364,7 +361,7 @@
 .text-orange { color: #ff6b00; }
 .text-purple { color: #a855f7; }
 
-/* Content Card with Tabs */
+
 .siswa-content-card {
   background: #ffffff;
   border-radius: 20px;
@@ -414,7 +411,7 @@
   padding: 32px;
 }
 
-/* Presensi & Jadwal Tab */
+
 .attendance-action-banner {
   background: #f8fafc;
   border: 1.5px solid #e2e8f0;
@@ -492,7 +489,7 @@
   font-weight: 700;
 }
 
-/* Section Title Strip */
+
 .section-title-strip {
   display: flex;
   align-items: center;
@@ -514,7 +511,7 @@
   font-weight: 600;
 }
 
-/* Timeline Cards */
+
 .timeline-cards-list {
   display: flex;
   flex-direction: column;
@@ -596,7 +593,7 @@
   color: #cbd5e1;
 }
 
-/* Tasks Tab */
+
 .tasks-layout-grid {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
@@ -663,7 +660,7 @@
   padding-top: 8px;
 }
 
-/* Dropzone Panel */
+
 .dropzone-styled-box {
   background: #f8fafc;
   border: 2px dashed #cbd5e1;
@@ -742,7 +739,7 @@
   background: #059669;
 }
 
-/* Transkrip Nilai Tab */
+
 .transcript-header-banner {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   color: #ffffff;
@@ -844,7 +841,7 @@
   display: inline-block;
 }
 
-/* E-Library Tab */
+
 .library-cards-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -926,7 +923,7 @@
   border-color: #ff6b00;
 }
 
-/* Responsive adjustments */
+
 @media (max-width: 992px) {
   .siswa-kpi-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -955,4 +952,429 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+
+
+.guru-empty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 0.8125rem;
+  color: #6b7280;
+  border: 1px dashed #e5e7eb;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.guru-materi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guru-materi-row {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.guru-materi-icon {
+  flex: 0 0 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.guru-materi-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.guru-materi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.guru-materi-head strong {
+  font-size: 0.875rem;
+  color: #111827;
+}
+
+.guru-materi-meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.guru-materi-desc {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.guru-materi-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ea580c;
+  text-decoration: none;
+}
+
+.guru-materi-link:hover {
+  text-decoration: underline;
+}
+
+.guru-pill {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.guru-pill.is-live {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.guru-pill.is-draft {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+
+
+.siswa-mapel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.siswa-mapel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+  padding: 18px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.siswa-mapel-card:hover {
+  transform: translateY(-3px);
+  border-color: #ea580c;
+  box-shadow: 0 10px 24px rgba(234, 88, 12, 0.12);
+}
+
+.siswa-mapel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #9ca3af;
+}
+
+.siswa-mapel-code {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ea580c;
+  background: #fff7ed;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.siswa-mapel-name {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.siswa-mapel-teacher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.siswa-mapel-teacher svg {
+  color: #10b981;
+  flex: 0 0 auto;
+}
+
+.siswa-mapel-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 10px;
+  border-top: 1px dashed #e5e7eb;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.siswa-mapel-stats span {
+  background: #f1f5f9;
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+
+
+
+.siswa-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
+  flex-wrap: wrap;
+}
+
+.siswa-back-mapel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fff;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.siswa-back-mapel:hover {
+  border-color: #ea580c;
+  color: #ea580c;
+  background: #fff7ed;
+}
+
+.siswa-detail-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.siswa-detail-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .siswa-mapel-grid {
+    grid-template-columns: 1fr;
+  }
+  .guru-materi-row {
+    padding: 14px;
+  }
+}
+
+
+
+.siswa-collect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid #ea580c;
+  border-radius: 9px;
+  background: #fff7ed;
+  color: #c2410c;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.siswa-collect-btn:hover {
+  background: #ffedd5;
+}
+
+.siswa-submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px dashed #fdba74;
+  border-radius: 12px;
+  background: #fffbf7;
+}
+
+.siswa-file-drop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px dashed #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  color: #4b5563;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.siswa-file-drop:hover {
+  border-color: #ea580c;
+  color: #ea580c;
+}
+
+.siswa-submit-input {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  font-size: 0.75rem;
+  font-family: inherit;
+  color: #111827;
+  background: #fff;
+  outline: none;
+  resize: vertical;
+}
+
+.siswa-submit-input:focus {
+  border-color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+}
+
+.siswa-submit-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.siswa-submit-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.siswa-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 9px;
+  background: #ea580c;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.siswa-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.siswa-cancel-btn {
+  padding: 9px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fff;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.siswa-cancel-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+
+.siswa-exam-terminated-note,
+.siswa-exam-session-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.siswa-exam-terminated-note {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.siswa-exam-terminated-note svg,
+.siswa-exam-session-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.siswa-exam-session-note {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+}
+
+.siswa-exam-session-note.is-upcoming {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #b45309;
+}
+
+.siswa-exam-session-note.is-ended {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.siswa-exam-session-note.is-unscheduled {
+  border-color: #e2e8f0;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.siswa-exam-session-note.is-override {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  color: #1d4ed8;
 }

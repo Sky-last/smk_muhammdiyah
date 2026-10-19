@@ -1,20 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   ShieldCheck, Eye, EyeOff, ArrowLeft, LogIn,
   User, Lock, Server, Users, Database, Activity, KeyRound
 } from 'lucide-react';
+import { useAuth, emailForUsername } from '../hooks/useAuth';
+import { supabase } from '../lib/supabase';
 import './LoginAdmin.css';
 
 export default function LoginAdmin() {
   const navigate = useNavigate();
+  const { signInEmail, user, profile, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  
+  useEffect(() => {
+    if (authLoading) return;
+    if (user && profile?.role === 'admin') navigate('/admin/dashboard', { replace: true });
+  }, [user, profile, authLoading, navigate]);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -24,15 +33,27 @@ export default function LoginAdmin() {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      if (username === 'admin' && password === 'mapan@admin') {
-        sessionStorage.setItem('smk_mapan_admin_auth', 'true');
-        navigate('/admin/dashboard');
-      } else {
-        setError('Kredensial tidak valid. Hubungi IT Administrator.');
+    try {
+      await signInEmail(emailForUsername(username), password);
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', user.id)
+        .single();
+
+      if (prof?.role !== 'admin') {
+        await supabase.auth.signOut();
+        setError('Akun ini tidak memiliki akses admin.');
+        return;
       }
-    }, 1200);
+
+      navigate('/admin/dashboard');
+    } catch (err) {
+      setError('Kredensial tidak valid. Hubungi IT Administrator.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const serverStats = [
@@ -57,7 +78,7 @@ export default function LoginAdmin() {
       </Link>
 
       <div className="login-container">
-        {/* Left Panel */}
+        
         <div className="login-left-panel admin-variant">
           <div className="login-brand">
             <div className="login-logo-box admin-logo">
@@ -108,7 +129,7 @@ export default function LoginAdmin() {
           </div>
         </div>
 
-        {/* Right Panel — Form */}
+        
         <div className="login-right-panel">
           <div className="login-form-card">
             <div className="login-form-header">
@@ -194,6 +215,13 @@ export default function LoginAdmin() {
               Siswa?{' '}
               <Link to="/login/siswa" className="login-link admin-link">
                 Login LMS Siswa di sini
+              </Link>
+            </p>
+
+            <p className="login-admin-link">
+              Guru?{' '}
+              <Link to="/login/guru" className="login-link admin-link">
+                Login Portal Guru di sini
               </Link>
             </p>
           </div>

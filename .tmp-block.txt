@@ -1,0 +1,86 @@
+                <div className="guru-card-grid is-three">
+                  {tugasSlice.map((a) => {
+                    const subs = submissionsFor(a.id);
+                    const graded = subs.filter((s) => s.status === 'dinilai').length;
+                    const waiting = subs.filter((s) => s.status === 'dikumpulkan').length;
+                    const pct = subs.length ? Math.round((graded / subs.length) * 100) : 0;
+
+                    return (
+                      <article key={a.id} className="guru-task-card">
+                        <div className="guru-task-top">
+                          <span className="guru-item-icon"><ClipboardList size={17} /></span>
+                          <div className="guru-task-heading">
+                            <strong>{a.judul}</strong>
+                            <span>{a.subjects?.nama || 'Tanpa mapel'} &bull; {a.classes?.nama || '-'}</span>
+                          </div>
+                          <span className={`guru-status ${a.is_published ? 'is-live' : 'is-draft'}`}>
+                            {a.is_published ? 'Publik' : 'Draft'}
+                          </span>
+                        </div>
+
+                        <div className="guru-item-tags">
+                          <span className="guru-tag is-soft">
+                            <Clock size={11} /> {a.deadline ? formatTanggal(a.deadline) : 'Tanpa deadline'}
+                          </span>
+                        </div>
+
+                        {a.deskripsi && <p className="guru-item-desc">{a.deskripsi}</p>}
+
+                        <div className="guru-progress-row">
+                          <div className="guru-progress-meta">
+                            <span><strong>{subs.length}</strong> kumpul</span>
+                            <span className="is-ok">{graded} dinilai</span>
+                            <span className={waiting ? 'is-warn' : ''}>{waiting} menunggu</span>
+                          </div>
+                          <div className="guru-progress-bar">
+                            <span style={{ width: `${pct}%` }} />
+                          </div>
+                        </div>
+
+                        <div className="guru-task-foot">
+                          <button
+                            type="button"
+                            className="guru-primary-btn"
+                            onClick={() => setSubsModal(a)}
+                          >
+                            <ClipboardCheck size={14} />
+                            {subs.length ? `Nilai (${subs.length})` : 'Belum ada jawaban'}
+                          </button>
+                          <div className="guru-item-actions">
+                            <button
+                              type="button"
+                              className="guru-icon-btn"
+                              title={a.is_published ? 'Jadikan draft' : 'Publikasikan'}
+                              onClick={() => handleTogglePublishAssignment(a)}
+                              disabled={busyAssignment === a.id}
+                            >
+                              {a.is_published ? <EyeOff size={14} /> : <Eye size={14} />}
+                            </button>
+                            <button type="button" className="guru-icon-btn" title="Edit tugas" onClick={() => openAssignmentModal(a)}>
+                              <Pencil size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="guru-icon-btn is-danger"
+                              title="Hapus tugas"
+                              onClick={() => handleDeleteAssignment(a)}
+                              disabled={busyAssignment === a.id}
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                <Pagination
+                  page={tugasPage}
+                  pageCount={tugasPageCount}
+                  onChange={setPageTugas}
+                  total={filteredAssignments.length}
+                  pageSize={PAGE_SIZE}
+                  label="tugas"
+                />
+              )}

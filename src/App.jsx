@@ -17,9 +17,13 @@ import AdminCMSDashboard from './components/AdminCMSDashboard';
 import { ContentProvider } from './context/ContentContext';
 import LoginSiswa from './pages/LoginSiswa';
 import LoginAdmin from './pages/LoginAdmin';
+import LoginGuru from './pages/LoginGuru';
 import DashboardAdmin from './pages/DashboardAdmin';
 import DashboardSiswa from './pages/DashboardSiswa';
+import DashboardGuru from './pages/DashboardGuru';
 import './App.css';
+// import { useState, useEffect } from 'react'
+// import { supabase } from './utils/supabase'
 
 export default function App() {
   const [isLmsModalOpen, setIsLmsModalOpen] = useState(false);
@@ -72,8 +76,14 @@ export default function App() {
         {/* Route: Login Admin */}
         <Route path="/login/admin" element={<LoginAdmin />} />
 
+        {/* Route: Login Guru */}
+        <Route path="/login/guru" element={<LoginGuru />} />
+
         {/* Route: Dashboard Admin */}
         <Route path="/admin/dashboard" element={<DashboardAdmin />} />
+
+        {/* Route: Dashboard Guru */}
+        <Route path="/guru/dashboard" element={<DashboardGuru />} />
 
         {/* Route: Dashboard Siswa LMS */}
         <Route path="/lms/dashboard" element={<DashboardSiswa />} />
