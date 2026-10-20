@@ -3,6 +3,8 @@
    PRD v2.0 Clean Light Mode Architecture with Vocational Brand Tokens
    ===================================================================== */
 
+@layer legacy, theme, base, components, utilities;
+
 :root {
   /* Canvas & Neutral Surfaces */
   --bg-canvas: #ffffff;
@@ -81,6 +83,7 @@
 }
 
 /* Base Styles */
+@layer base {
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -98,6 +101,12 @@ html {
   max-width: 100vw;
 }
 
+html.dark {
+  --bg-canvas: #0b0f19;
+  background-color: #0b0f19;
+  color: #f1f5f9;
+}
+
 body {
   min-height: 100vh;
   line-height: 1.6;
@@ -105,6 +114,10 @@ body {
   max-width: 100vw;
   background-color: var(--bg-canvas);
   position: relative;
+}
+
+html.dark body {
+  background-color: #0b0f19;
 }
 
 img, svg, video {
@@ -129,6 +142,7 @@ button, input, select, textarea {
 button {
   cursor: pointer;
   background: none;
+}
 }
 
 /* Layout Utilities */
@@ -163,11 +177,13 @@ button {
 }
 
 /* Typography Hierarchy */
+@layer base {
 h1, h2, h3, h4, h5, h6 {
   color: var(--slate-900);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.02em;
+}
 }
 
 .section-header {

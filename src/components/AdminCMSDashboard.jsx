@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   X, 
   Lock, 
@@ -27,13 +27,46 @@ import {
   Sparkles,
   HelpCircle,
   CalendarCheck,
-  BarChart3
+  BarChart3,
+  MapPin,
+  Clock,
+  Quote,
+  BookOpen,
+  Award,
+  Filter,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import AdminExamSettings from './AdminExamSettings';
 import AdminAttendance from './AdminAttendance';
 import AdminAnalytics from './AdminAnalytics';
+import { ASSETS } from '../data/assets';
+import { SCHOOL_INFO } from '../data/schoolData';
+import '../styles/portal-shell.css';
 import './AdminCMSDashboard.css';
+import { useTheme } from '../hooks/useTheme';
+import { useHeaderScroll } from '../hooks/useHeaderScroll';
+import AnimatedThemeToggler from './AnimatedThemeToggler';
+import GlassConfirmModal from './ui/GlassConfirmModal';
+import MobileBottomNav from './MobileBottomNav';
+import { Skeleton, DashboardSkeleton } from './ui/Skeleton';
+
+// Daftar tab untuk tab-bar pill di mobile (meniru bottom-nav referensi).
+const CMS_TABS = [
+  { key: 'overview', label: 'Ringkasan', icon: Layers },
+  { key: 'statistik', label: 'Statistik', icon: BarChart3 },
+  { key: 'school', label: 'Profil', icon: Building2 },
+  { key: 'majors', label: 'Jurusan', icon: GraduationCap },
+  { key: 'teachers', label: 'Guru', icon: Users },
+  { key: 'eskul', label: 'Eskul', icon: Trophy },
+  { key: 'facilities', label: 'Fasilitas', icon: Building2 },
+  { key: 'ppdb', label: 'PPDB', icon: UserPlus },
+  { key: 'messages', label: 'Pesan', icon: Mail },
+  { key: 'presensi', label: 'Presensi', icon: CalendarCheck },
+  { key: 'ujian', label: 'Ujian', icon: ShieldCheck },
+  { key: 'hosting-guide', label: 'Hosting', icon: HelpCircle },
+];
 
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const { 
@@ -57,6 +90,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     importContentJson,
     resetToDefaults
   } = useContent();
+  const { theme, setTheme } = useTheme();
+  const isHeaderHidden = useHeaderScroll();
 
   
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -69,6 +104,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [activeTab, setActiveTab] = useState('overview');
   const [statusNotification, setStatusNotification] = useState('');
 
+  // State untuk Glass Confirmation Modal
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: '',
+    message: '',
+    confirmText: 'Ya, Lanjutkan',
+    cancelText: 'Batal',
+    tone: 'danger',
+    extraDetails: null,
+    onConfirm: null,
+    loading: false,
+  });
+
   
   const [editSchool, setEditSchool] = useState({ ...schoolInfo });
   const [editProfile, setEditProfile] = useState({ ...profileExtras });
@@ -80,9 +128,66 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   
   const [selectedMajorIndex, setSelectedMajorIndex] = useState(0);
   const [teacherSearch, setTeacherSearch] = useState('');
+  const [teacherDeptFilter, setTeacherDeptFilter] = useState('ALL');
+  const [teacherPage, setTeacherPage] = useState(1);
+  const TEACHERS_PER_PAGE = 10;
   const [selectedTeacherIndex, setSelectedTeacherIndex] = useState(null);
   const [selectedEskulIndex, setSelectedEskulIndex] = useState(0);
   const [selectedFacIndex, setSelectedFacIndex] = useState(0);
+
+
+  const adminBentoItems = useMemo(() => [
+    {
+      id: 'majors',
+      icon: GraduationCap,
+      iconColor: '#3b82f6',
+      glowColor: '59, 130, 246',
+      label: 'Kompetensi',
+      title: 'Program Keahlian',
+      value: editMajors.length,
+      note: 'Jurusan Aktif',
+      description: 'Manajemen jurusan, kurikulum, dan biaya SPP',
+      onClick: () => setActiveTab('majors')
+    },
+    {
+      id: 'teachers',
+      icon: Users,
+      iconColor: '#a855f7',
+      glowColor: '168, 85, 247',
+      label: 'SDM Sekolah',
+      title: 'Guru & Tenaga Kependidikan',
+      value: editTeachers.length,
+      note: 'Terdaftar Aktif',
+      badge: `${editTeachers.length} Pengajar`,
+      description: 'Direktori pendidik, mata pelajaran, dan jadwal',
+      onClick: () => setActiveTab('teachers')
+    },
+    {
+      id: 'ppdb',
+      icon: UserPlus,
+      iconColor: '#f97316',
+      glowColor: '249, 115, 22',
+      label: 'Penerimaan',
+      title: 'Pendaftar PPDB',
+      value: ppdbSubmissions.length,
+      note: 'Calon Siswa Baru',
+      badge: ppdbSubmissions.length > 0 ? `${ppdbSubmissions.length} Berkas` : undefined,
+      description: 'Verifikasi berkas dan seleksi masuk siswa baru',
+      onClick: () => setActiveTab('ppdb')
+    },
+    {
+      id: 'facilities',
+      icon: Building2,
+      iconColor: '#10b981',
+      glowColor: '16, 185, 129',
+      label: 'Sarpras',
+      title: 'Fasilitas Kampus',
+      value: editFacilities.length,
+      note: 'Sarana & Prasarana',
+      description: 'Laboratorium, bengkel praktek, dan sarana ibadah',
+      onClick: () => setActiveTab('facilities')
+    }
+  ], [editMajors.length, editTeachers.length, ppdbSubmissions.length, editFacilities.length]);
 
   if (!isOpen) return null;
 
@@ -105,14 +210,25 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleLogout = () => {
-    const ok = window.confirm('Keluar dari panel admin? Sesi login Anda akan diakhiri.');
-    if (!ok) return;
-    setIsAuthenticated(false);
-    sessionStorage.removeItem('smk_mapan_admin_auth');
-    setInputPin('');
-    if (onLogout) {
-      onLogout();
-    }
+    setConfirmState({
+      open: true,
+      tone: 'logout',
+      title: 'Keluar dari Panel Admin?',
+      message: 'Sesi pengelolaan CMS Anda akan diakhiri. Anda perlu memasukkan PIN kembali untuk mengelola konten.',
+      confirmText: 'Keluar Sekarang',
+      cancelText: 'Tetap di Sini',
+      loading: false,
+      extraDetails: null,
+      onConfirm: () => {
+        setIsAuthenticated(false);
+        sessionStorage.removeItem('smk_mapan_admin_auth');
+        setInputPin('');
+        setConfirmState((prev) => ({ ...prev, open: false }));
+        if (onLogout) {
+          onLogout();
+        }
+      },
+    });
   };
 
   
@@ -205,34 +321,158 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleDeleteTeacher = (idx) => {
-    if (confirm('Hapus guru ini dari daftar?')) {
-      const updated = editTeachers.filter((_, i) => i !== idx);
-      setEditTeachers(updated);
-      setSelectedTeacherIndex(null);
-    }
+    const target = editTeachers[idx];
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Guru dari Daftar?',
+      message: `Apakah Anda yakin ingin menghapus "${target?.name || 'guru ini'}" dari direktori?`,
+      confirmText: 'Hapus Guru',
+      cancelText: 'Batal',
+      loading: false,
+      extraDetails: null,
+      onConfirm: () => {
+        const updated = editTeachers.filter((_, i) => i !== idx);
+        setEditTeachers(updated);
+        setSelectedTeacherIndex(null);
+        setConfirmState((prev) => ({ ...prev, open: false }));
+        showNotification('Data guru berhasil dihapus.');
+      },
+    });
   };
 
   
-  const filteredTeachers = editTeachers.filter(t => 
-    t.name.toLowerCase().includes(teacherSearch.toLowerCase()) || 
-    t.role.toLowerCase().includes(teacherSearch.toLowerCase())
+  const handleAddEskul = () => {
+    const newEskul = {
+      id: 'eskul-' + Date.now(),
+      name: 'Eskul Baru',
+      category: 'Olahraga & Seni',
+      schedule: 'Sabtu, 14:00 - 16:00 WIB',
+      coach: 'Pembina Baru, S.Pd',
+      achievements: ['Prestasi Tingkat Kota'],
+      description: 'Kegiatan ekstrakurikuler pembinaan minat, bakat, dan karakter siswa.'
+    };
+    const updated = [...editEskul, newEskul];
+    setEditEskul(updated);
+    setSelectedEskulIndex(updated.length - 1);
+    showNotification('Ekstrakurikuler baru berhasil ditambahkan!');
+  };
+
+  const handleDeleteEskul = (idx) => {
+    if (editEskul.length <= 1) {
+      showNotification('Minimal harus ada 1 kegiatan ekstrakurikuler.');
+      return;
+    }
+    const target = editEskul[idx];
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Ekstrakurikuler?',
+      message: `Hapus kegiatan ekstrakurikuler "${target?.name || 'ini'}"?`,
+      confirmText: 'Hapus Eskul',
+      cancelText: 'Batal',
+      loading: false,
+      extraDetails: null,
+      onConfirm: () => {
+        const updated = editEskul.filter((_, i) => i !== idx);
+        setEditEskul(updated);
+        setSelectedEskulIndex(Math.max(0, idx - 1));
+        setConfirmState((prev) => ({ ...prev, open: false }));
+        showNotification('Ekstrakurikuler berhasil dihapus.');
+      },
+    });
+  };
+
+  const handleAddFacility = () => {
+    const newFac = {
+      id: 'fac-' + Date.now(),
+      title: 'Fasilitas Kampus Baru',
+      badge: 'Fasilitas Baru',
+      category: 'campus',
+      specs: 'AC, Proyektor Smart, Kapasitas 36 Siswa',
+      description: 'Fasilitas modern penunjang proses belajar mengajar terstandar.'
+    };
+    const updated = [...editFacilities, newFac];
+    setEditFacilities(updated);
+    setSelectedFacIndex(updated.length - 1);
+    showNotification('Fasilitas baru berhasil ditambahkan!');
+  };
+
+  const handleDeleteFacility = (idx) => {
+    if (editFacilities.length <= 1) {
+      showNotification('Minimal harus ada 1 data fasilitas kampus.');
+      return;
+    }
+    const target = editFacilities[idx];
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Fasilitas Kampus?',
+      message: `Hapus data fasilitas "${target?.title || target?.badge || 'ini'}"?`,
+      confirmText: 'Hapus Fasilitas',
+      cancelText: 'Batal',
+      loading: false,
+      extraDetails: null,
+      onConfirm: () => {
+        const updated = editFacilities.filter((_, i) => i !== idx);
+        setEditFacilities(updated);
+        setSelectedFacIndex(Math.max(0, idx - 1));
+        setConfirmState((prev) => ({ ...prev, open: false }));
+        showNotification('Fasilitas berhasil dihapus.');
+      },
+    });
+  };
+
+  
+  const filteredTeachers = editTeachers.filter(t => {
+    const s = teacherSearch.toLowerCase();
+    const matchSearch = (t.name || '').toLowerCase().includes(s) || 
+      (t.role || '').toLowerCase().includes(s) ||
+      (t.department || '').toLowerCase().includes(s);
+    
+    if (!matchSearch) return false;
+    if (teacherDeptFilter === 'ALL') return true;
+    return (t.department || '').toUpperCase().includes(teacherDeptFilter);
+  });
+
+  const totalTeacherPages = Math.ceil(filteredTeachers.length / TEACHERS_PER_PAGE) || 1;
+  const currentTeacherPage = Math.min(Math.max(1, teacherPage), totalTeacherPages);
+  const startTeacherIdx = (currentTeacherPage - 1) * TEACHERS_PER_PAGE;
+  const endTeacherIdx = Math.min(startTeacherIdx + TEACHERS_PER_PAGE, filteredTeachers.length);
+  const paginatedTeachers = filteredTeachers.slice(startTeacherIdx, endTeacherIdx);
+
+
+
+  const mobileTabBar = (
+    <MobileBottomNav
+      items={CMS_TABS.map((t) => ({
+        id: t.key,
+        label: t.label,
+        icon: t.icon,
+        active: activeTab === t.key,
+        onClick: () => setActiveTab(t.key),
+      }))}
+      maxPerSlide={4}
+      label="Navigasi panel admin"
+    />
   );
 
   return (
-    <div className={`admin-cms-overlay ${isFullPage ? 'cms-fullpage-wrapper' : ''}`} onClick={onClose}>
+    <div className={`dashboard-shell admin-cms-overlay ${isFullPage ? 'cms-fullpage-wrapper' : ''} ${isHeaderHidden ? 'ps-header-hidden' : ''}`} onClick={onClose}>
       <div className={`admin-cms-modal ${isFullPage ? 'cms-fullpage-modal' : ''}`} onClick={(e) => e.stopPropagation()}>
         
         
         <div className="admin-cms-header">
+          <div className="cms-traffic-lights" aria-hidden>
+            <span className="tl tl-red" />
+            <span className="tl tl-yellow" />
+            <span className="tl tl-green" />
+          </div>
           <div className="admin-cms-brand">
-            <div className="cms-badge-icon">
-              <ShieldCheck size={20} />
-            </div>
+            <img src={ASSETS.logos.official} alt="Logo SMK" className="cms-brand-logo" />
             <div>
-              <h2 className="cms-title">
-                MAPAN Content Studio <span className="cms-version-tag">v2.0 (No-Code CMS)</span>
-              </h2>
-              <span className="cms-sub">Panel Kelola Seluruh Konten & Informasi Sekolah Secara Langsung</span>
+              <h2 className="cms-title">ADMIN STUDIO CMS</h2>
+              <span className="cms-sub">{SCHOOL_INFO.shortName || 'SMK Muhammadiyah 8 Medan'} &bull; Control Panel</span>
             </div>
           </div>
 
@@ -267,6 +507,14 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </button>
               </>
             )}
+
+            <AnimatedThemeToggler
+              theme={theme}
+              onThemeChange={setTheme}
+              className="cms-theme-toggle"
+              aria-label="Ganti tema"
+              title="Ganti tema terang/gelap"
+            />
 
             <button onClick={onClose} className="cms-close-btn" aria-label="Tutup Panel">
               <X size={20} />
@@ -320,213 +568,247 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
           <div className="admin-cms-layout">
             
             
-            <aside className="cms-sidebar">
-              <div className="sidebar-group-title">MENU UTAMA</div>
-              <ul className="cms-nav-list">
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'overview' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('overview')}
-                  >
-                    <Layers size={17} />
-                    <span>Ringkasan & Status</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'statistik' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('statistik')}
-                  >
-                    <BarChart3 size={17} />
-                    <span>Statistik Kunjungan</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'school' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('school')}
-                  >
-                    <Building2 size={17} />
-                    <span>Identitas & Profil</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'majors' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('majors')}
-                  >
-                    <GraduationCap size={17} />
-                    <span>Jurusan & Biaya SPP</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'teachers' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('teachers')}
-                  >
-                    <Users size={17} />
-                    <span>Direktori Guru ({editTeachers.length})</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'eskul' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('eskul')}
-                  >
-                    <Trophy size={17} />
-                    <span>Ekstrakurikuler ({editEskul.length})</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'facilities' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('facilities')}
-                  >
-                    <Building2 size={17} />
-                    <span>Fasilitas Kampus ({editFacilities.length})</span>
-                  </button>
-                </li>
-              </ul>
+            {/* SIDEBAR CMS */}
+            <aside className="cms-sidebar ps-sidebar">
+              <nav className="cms-nav-list">
+                {CMS_TABS.map((t) => {
+                  const Icon = t.icon;
+                  let badgeCount = null;
+                  if (t.key === 'teachers') badgeCount = editTeachers.length;
+                  if (t.key === 'eskul') badgeCount = editEskul.length;
+                  if (t.key === 'facilities') badgeCount = editFacilities.length;
+                  if (t.key === 'ppdb' && ppdbSubmissions.length > 0) badgeCount = ppdbSubmissions.length;
+                  if (t.key === 'messages' && contactMessages.length > 0) badgeCount = contactMessages.length;
 
-              <div className="sidebar-group-title">LAYANAN & DATA MASUK</div>
-              <ul className="cms-nav-list">
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'ppdb' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('ppdb')}
-                  >
-                    <UserPlus size={17} />
-                    <span>Pendaftar PPDB</span>
-                    <span className="cms-count-badge">{ppdbSubmissions.length}</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'messages' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('messages')}
-                  >
-                    <Mail size={17} />
-                    <span>Pesan Masuk</span>
-                    <span className="cms-count-badge">{contactMessages.length}</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'presensi' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('presensi')}
-                  >
-                    <CalendarCheck size={17} />
-                    <span>Presensi</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'ujian' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('ujian')}
-                  >
-                    <ShieldCheck size={17} />
-                    <span>Pengaturan Ujian</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    className={`cms-nav-item ${activeTab === 'hosting-guide' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('hosting-guide')}
-                  >
-                    <HelpCircle size={17} />
-                    <span>Panduan Hosting</span>
-                  </button>
-                </li>
-              </ul>
-
-              
-              <div className="cms-sidebar-footer">
+                  return (
+                    <button
+                      key={t.key}
+                      className={`cms-nav-item ${activeTab === t.key ? 'active' : ''}`}
+                      onClick={() => setActiveTab(t.key)}
+                    >
+                      <Icon size={21} />
+                      <span>{t.label} {badgeCount !== null ? `(${badgeCount})` : ''}</span>
+                      {badgeCount !== null && (t.key === 'ppdb' || t.key === 'messages') && (
+                        <span className="cms-count-badge">{badgeCount}</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+              {/* Sidebar Footer */}
+              <div className="cms-sidebar-footer ps-sidebar-footer">
                 <button 
                   onClick={() => {
-                    if (confirm('Kembalikan semua data ke pengaturan awal bawaan kode? Perubahan Anda akan direset.')) {
-                      resetToDefaults();
-                      window.location.reload();
-                    }
+                    setConfirmState({
+                      open: true,
+                      tone: 'danger',
+                      title: 'Reset ke Pengaturan Awal?',
+                      message: 'PERHATIAN: Seluruh perubahan data profil, guru, eskul, dan fasilitas akan dikembalikan ke data default bawaan kode.',
+                      extraDetails: 'Tindakan ini tidak dapat dibatalkan. Halaman akan dimuat ulang setelah reset berhasil.',
+                      confirmText: 'Reset Data Default',
+                      cancelText: 'Batal',
+                      loading: false,
+                      onConfirm: () => {
+                        setConfirmState((prev) => ({ ...prev, loading: true }));
+                        resetToDefaults();
+                        window.location.reload();
+                      },
+                    });
                   }}
                   className="btn-reset-factory"
                   title="Kembalikan semua teks dan foto ke kondisi asli"
                 >
-                  <RotateCcw size={14} />
+                  <RotateCcw size={19} />
                   <span>Reset Data Default</span>
                 </button>
               </div>
             </aside>
 
-            
+            {/* Area Konten Utama */}
             <main className="cms-main-content">
 
-              
+              {/* OVERVIEW TAB */}
               {activeTab === 'overview' && (
                 <div className="cms-panel animate-fade-in">
+                  
+                  {/* Title Strip standar persis semua menu lain */}
                   <div className="panel-title-strip">
                     <div>
-                      <h3>Ringkasan Konten & Manajemen Live</h3>
-                      <p>Sistem siap digunakan saat website sudah di-hosting tanpa perlu mengedit file kodingan lagi.</p>
+                      <h3>Ringkasan & Status Sistem</h3>
+                      <p>Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas kampus, pendaftaran PPDB, dan status ujian.</p>
                     </div>
-                  </div>
-
-                  <div className="cms-stats-grid">
-                    <div className="cms-stat-box">
-                      <div className="stat-icon-wrap bg-blue"><GraduationCap size={22} /></div>
-                      <div className="stat-data">
-                        <span className="stat-number">{editMajors.length}</span>
-                        <span className="stat-name">Program Keahlian</span>
-                      </div>
-                    </div>
-
-                    <div className="cms-stat-box">
-                      <div className="stat-icon-wrap bg-purple"><Users size={22} /></div>
-                      <div className="stat-data">
-                        <span className="stat-number">{editTeachers.length}</span>
-                        <span className="stat-name">Guru & Tenaga Didik</span>
-                      </div>
-                    </div>
-
-                    <div className="cms-stat-box">
-                      <div className="stat-icon-wrap bg-orange"><Trophy size={22} /></div>
-                      <div className="stat-data">
-                        <span className="stat-number">{editEskul.length}</span>
-                        <span className="stat-name">Ekstrakurikuler</span>
-                      </div>
-                    </div>
-
-                    <div className="cms-stat-box">
-                      <div className="stat-icon-wrap bg-green"><UserPlus size={22} /></div>
-                      <div className="stat-data">
-                        <span className="stat-number">{ppdbSubmissions.length}</span>
-                        <span className="stat-name">Pendaftar PPDB Online</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  
-                  <div className="cms-info-card mt-4">
-                    <div className="card-header-with-badge">
-                      <h4>Status Penyimpanan & Cloud Sync</h4>
-                      <span className="badge-live-storage">
-                        <CheckCircle2 size={13} /> Browser Storage Aktif
-                      </span>
-                    </div>
-                    <p className="mt-2 text-muted">
-                      Semua pembaruan yang Anda buat pada dashboard ini tersimpan langsung di browser (localStorage). 
-                      Ketika website di-hosting di <strong>Vercel, Netlify, cPanel, atau GitHub Pages</strong>, admin sekolah dapat 
-                      mengubah informasi kapan saja secara instan.
-                    </p>
-
-                    <div className="quick-backup-strip mt-3">
-                      <button onClick={exportContentJson} className="btn btn-primary">
+                    <div className="header-action-btns">
+                      <button onClick={exportContentJson} className="btn btn-primary btn-save">
                         <Download size={16} />
-                        <span>Unduh Backup Konten Saat Ini (.json)</span>
+                        <span>Unduh Backup (.json)</span>
                       </button>
-                      <button onClick={() => setActiveTab('school')} className="btn btn-outline">
-                        <Edit3 size={16} />
-                        <span>Mulai Edit Konten Sekolah</span>
-                      </button>
+                    </div>
+                  </div>
+                  
+                  {/* Hero banner ringkasan */}
+                  <section className="siswa-hero-banner">
+                    <div className="siswa-hero-text">
+                      <div className="siswa-live-tag">
+                        <span className="pulse-dot" />
+                        <span>PANEL KONTROL CMS &bull; ADMIN STUDIO</span>
+                      </div>
+                      <h1 className="siswa-hero-title">
+                        Assalamu'alaikum, <span className="text-orange">Administrator</span>
+                      </h1>
+                      <p className="siswa-hero-desc">
+                        Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas kampus,
+                        pendaftaran PPDB, dan status ujian dalam satu sistem kontrol terpadu.
+                      </p>
+                    </div>
+                    <div className="siswa-hero-badge">
+                      <ShieldCheck size={28} className="text-orange" />
+                      <div>
+                        <span className="badge-title">Super Administrator</span>
+                        <span className="badge-nisn">{SCHOOL_INFO.shortName || 'SMK Muhammadiyah 8 Medan'}</span>
+                      </div>
+                    </div>
+                  </section>
+
+                  <div className="admin-kpi-grid">
+                    {adminBentoItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="admin-kpi-card"
+                          onClick={item.onClick}
+                        >
+                          <span className="admin-kpi-card__top">
+                            <span className="admin-kpi-card__icon">
+                              <Icon size={22} />
+                            </span>
+                            <span className="admin-kpi-card__label">{item.label}</span>
+                            {item.badge && (
+                              <span className="admin-kpi-card__badge">{item.badge}</span>
+                            )}
+                          </span>
+                          <span className="admin-kpi-card__value">{item.value}</span>
+                          <span className="admin-kpi-card__note">{item.note}</span>
+                          <span className="admin-kpi-card__title">{item.title}</span>
+                          <span className="admin-kpi-card__desc">{item.description}</span>
+                          <span className="admin-kpi-card__cta">
+                            Kelola
+                            <ChevronRight size={14} />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* ROW 3 — identitas + status penyimpanan */}
+                  <div className="cms-overview-grid mt-4">
+                    <div className="cms-info-card">
+                      <div className="card-header-with-badge">
+                        <h4>Identitas Sekolah</h4>
+                        <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('school')}><Edit3 size={14} /><span>Ubah</span></button>
+                      </div>
+                      <div className="cms-info-list">
+                        <div className="cms-info-row"><span>Nama</span><strong>{editSchool.name || '-'}</strong></div>
+                        <div className="cms-info-row"><span>Singkatan</span><strong>{editSchool.shortName || '-'}</strong></div>
+                        <div className="cms-info-row"><span>NPSN</span><strong>{editSchool.npsn || '-'}</strong></div>
+                        <div className="cms-info-row"><span>Akreditasi</span><strong>{editSchool.accreditation || '-'}</strong></div>
+                        <div className="cms-info-row"><span>Hotline</span><strong>{editSchool.hotline || '-'}</strong></div>
+                        <div className="cms-info-row"><span>Email</span><strong>{editSchool.email || '-'}</strong></div>
+                      </div>
+                    </div>
+
+                    <div className="cms-info-card">
+                      <div className="card-header-with-badge">
+                        <h4>Status Penyimpanan & Cloud Sync</h4>
+                        <span className="badge-live-storage"><CheckCircle2 size={13} /> Aktif</span>
+                      </div>
+                      <p className="mt-2 text-muted">
+                        Semua pembaruan tersimpan langsung di browser (localStorage). Saat website di-hosting di
+                        <strong> Vercel, Netlify, cPanel, atau GitHub Pages</strong>, admin dapat mengubah informasi kapan saja secara instan.
+                      </p>
+                      <div className="quick-backup-strip mt-3">
+                        <button onClick={exportContentJson} className="btn btn-primary"><Download size={16} /><span>Unduh Backup (.json)</span></button>
+                        <button onClick={() => setActiveTab('hosting-guide')} className="btn btn-outline"><HelpCircle size={16} /><span>Panduan Hosting</span></button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* ROW 4 — PPDB terbaru + pesan terbaru */}
+                  <div className="cms-overview-grid mt-4">
+                    <div className="cms-info-card">
+                      <div className="card-header-with-badge">
+                        <h4>Pendaftar PPDB Terbaru</h4>
+                        <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('ppdb')}><ExternalLink size={14} /><span>Lihat Semua</span></button>
+                      </div>
+                      {ppdbSubmissions.length === 0 ? (
+                        <div className="cms-empty-mini">Belum ada pendaftar.</div>
+                      ) : (
+                        <ul className="cms-mini-list">
+                          {ppdbSubmissions.slice(-5).reverse().map((s) => (
+                            <li key={s.id} className="cms-mini-item">
+                              <div className="cms-mini-avatar"><UserPlus size={16} /></div>
+                              <div className="cms-mini-body">
+                                <strong>{s.fullName}</strong>
+                                <span>{s.majorName || s.major || '-'} &bull; {s.schoolOrigin || '-'}</span>
+                              </div>
+                              <span className="cms-mini-tag">{s.status || 'Baru'}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <div className="cms-info-card">
+                      <div className="card-header-with-badge">
+                        <h4>Pesan Masuk Terbaru</h4>
+                        <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('messages')}><ExternalLink size={14} /><span>Lihat Semua</span></button>
+                      </div>
+                      {contactMessages.length === 0 ? (
+                        <div className="cms-empty-mini">Belum ada pesan masuk.</div>
+                      ) : (
+                        <ul className="cms-mini-list">
+                          {contactMessages.slice(-5).reverse().map((msg) => (
+                            <li key={msg.id} className="cms-mini-item">
+                              <div className="cms-mini-avatar is-mail"><Mail size={16} /></div>
+                              <div className="cms-mini-body">
+                                <strong>{msg.name}</strong>
+                                <span>{msg.message}</span>
+                              </div>
+                              <span className="cms-mini-tag">{msg.category || 'Umum'}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* ROW 5 — ringkasan modul */}
+                  <div className="cms-overview-grid-3 mt-4">
+                    <div className="cms-summary-card">
+                      <div className="cms-summary-head"><Layers size={18} /> Ringkasan Konten</div>
+                      <div className="cms-summary-rows">
+                        <div className="cms-summary-row"><span>Program Keahlian</span><strong>{editMajors.length}</strong></div>
+                        <div className="cms-summary-row"><span>Guru & Staf</span><strong>{editTeachers.length}</strong></div>
+                        <div className="cms-summary-row"><span>Ekstrakurikuler</span><strong>{editEskul.length}</strong></div>
+                        <div className="cms-summary-row"><span>Fasilitas</span><strong>{editFacilities.length}</strong></div>
+                      </div>
+                    </div>
+                    <div className="cms-summary-card">
+                      <div className="cms-summary-head"><UserPlus size={18} /> Aktivitas PPDB</div>
+                      <div className="cms-summary-rows">
+                        <div className="cms-summary-row"><span>Total Pendaftar</span><strong>{ppdbSubmissions.length}</strong></div>
+                        <div className="cms-summary-row"><span>Pesan Masuk</span><strong>{contactMessages.length}</strong></div>
+                        <div className="cms-summary-row"><span>Sumber Data</span><strong>Live</strong></div>
+                      </div>
+                    </div>
+                    <div className="cms-summary-card">
+                      <div className="cms-summary-head"><ShieldCheck size={18} /> Sistem</div>
+                      <div className="cms-summary-rows">
+                        <div className="cms-summary-row"><span>Penyimpanan</span><strong>Browser</strong></div>
+                        <div className="cms-summary-row"><span>Sync Cloud</span><strong>Siap</strong></div>
+                        <div className="cms-summary-row"><span>Status</span><strong className="is-ok">Aktif</strong></div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -541,8 +823,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
                     <div>
-                      <h3>Identitas, Kontak & Visi Misi Sekolah</h3>
-                      <p>Pembaruan di sini langsung terhubung ke Navbar, Header Hero, Bagian Profil, dan Footer.</p>
+                      <h3>Identitas, Profil & Kontak Resmi Sekolah</h3>
+                      <p>Pembaruan data otomatis terhubung ke Navbar, Hero Banner, Bagian Profil, Kontak, dan Footer portal.</p>
                     </div>
                     <button onClick={handleSaveSchoolInfo} className="btn btn-primary btn-save">
                       <Save size={16} />
@@ -550,149 +832,203 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </button>
                   </div>
 
-                  <div className="cms-form-grid">
-                    <div className="form-group">
-                      <label>Nama Lengkap Sekolah</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.name || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, name: e.target.value })}
-                      />
+                  <div className="cms-sub-cards-stack mt-4">
+                    {/* Sub-Card 1: Legalitas & Identitas */}
+                    <div className="cms-sub-card">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <Building2 size={18} />
+                          <span>Identitas Pokok & Akreditasi</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Informasi legalitas institusi, nama resmi sekolah, dan predikat akreditasi nasional.
+                        </div>
+                      </div>
+
+                      <div className="cms-form-grid">
+                        <div className="form-group">
+                          <label>Nama Lengkap Sekolah</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.name || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, name: e.target.value })}
+                            placeholder="Contoh: SMK Muhammadiyah 8 Medan"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Nama Singkatan</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.shortName || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, shortName: e.target.value })}
+                            placeholder="Contoh: SMK MAPAN"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Predikat Sekolah</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.predicate || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, predicate: e.target.value })}
+                            placeholder="Contoh: Pusat Keunggulan Vokasi"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Jenjang Akreditasi</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.accreditation || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, accreditation: e.target.value })}
+                            placeholder="Contoh: Terakreditasi A (Unggul)"
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Nomor Pokok Sekolah Nasional (NPSN)</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.npsn || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, npsn: e.target.value })}
+                            placeholder="Contoh: 10210877"
+                          />
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="form-group">
-                      <label>Nama Singkatan</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.shortName || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, shortName: e.target.value })}
-                      />
+                    {/* Sub-Card 2: Kontak Resmi & Operasional */}
+                    <div className="cms-sub-card">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <Phone size={18} />
+                          <span>Kontak Resmi, Lokasi & Operasional</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Kanal komunikasi calon pendaftar, alamat fisik kampus, dan jadwal pelayanan tata usaha.
+                        </div>
+                      </div>
+
+                      <div className="cms-form-grid">
+                        <div className="form-group">
+                          <label>Nomor WhatsApp Hotline</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.hotline || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, hotline: e.target.value })}
+                            placeholder="Contoh: 0812-3456-7890"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Email Resmi Institusi</label>
+                          <input 
+                            type="email" 
+                            value={editSchool.email || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, email: e.target.value })}
+                            placeholder="Contoh: info@smkmuh8medan.sch.id"
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Jam Pelayanan & Operasional Kampus</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.operatingHours || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, operatingHours: e.target.value })}
+                            placeholder="Contoh: Senin – Jumat 07.15 – 16.00 WIB | Sabtu 07.15 – 13.00 WIB"
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Alamat Lengkap Kampus</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.address || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, address: e.target.value })}
+                            placeholder="Contoh: Jl. Utama No. 8, Medan Kota, Sumatera Utara"
+                          />
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="form-group">
-                      <label>Predikat Sekolah</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.predicate || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, predicate: e.target.value })}
-                      />
-                    </div>
+                    {/* Sub-Card 3: Kepemimpinan, Visi & Keamanan */}
+                    <div className="cms-sub-card">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <ShieldCheck size={18} />
+                          <span>Kepemimpinan, Slogan & Keamanan Akses</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Profil kepala sekolah, arah visi institusional, dan proteksi PIN admin.
+                        </div>
+                      </div>
 
-                    <div className="form-group">
-                      <label>Jenjang Akreditasi</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.accreditation || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, accreditation: e.target.value })}
-                      />
-                    </div>
+                      <div className="cms-form-grid">
+                        <div className="form-group">
+                          <label>Nama Kepala Sekolah</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.principal || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, principal: e.target.value })}
+                            placeholder="Nama Lengkap & Gelar Kepala Sekolah"
+                          />
+                        </div>
 
-                    <div className="form-group">
-                      <label>Nomor Pokok Sekolah Nasional (NPSN)</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.npsn || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, npsn: e.target.value })}
-                      />
-                    </div>
+                        <div className="form-group">
+                          <label>PIN Akses Dashboard Admin</label>
+                          <input 
+                            type="text" 
+                            value={editProfile.pin || 'admin123'} 
+                            onChange={(e) => setEditProfile({ ...editProfile, pin: e.target.value })}
+                            placeholder="Contoh: admin123"
+                          />
+                        </div>
 
-                    <div className="form-group">
-                      <label>Nomor WhatsApp Hotline</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.hotline || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, hotline: e.target.value })}
-                      />
-                    </div>
+                        <div className="form-group full-width">
+                          <label>Kutipan Motivasi / Slogan Utama</label>
+                          <textarea 
+                            rows="2"
+                            value={editSchool.quote?.text || ''} 
+                            onChange={(e) => setEditSchool({ 
+                              ...editSchool, 
+                              quote: { ...(editSchool.quote || {}), text: e.target.value } 
+                            })}
+                            placeholder="Kutipan inspiratif sekolah..."
+                          />
+                        </div>
 
-                    <div className="form-group">
-                      <label>Email Resmi</label>
-                      <input 
-                        type="email" 
-                        value={editSchool.email || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, email: e.target.value })}
-                      />
-                    </div>
+                        <div className="form-group full-width">
+                          <label>Teks Sambutan Kepala Sekolah Lengkap</label>
+                          <textarea 
+                            rows="4"
+                            value={editProfile.principalSpeech || ''} 
+                            onChange={(e) => setEditProfile({ ...editProfile, principalSpeech: e.target.value })}
+                            placeholder="Sambutan resmi kepala sekolah pada profil..."
+                          />
+                        </div>
 
-                    <div className="form-group">
-                      <label>Jam Operasional Kampus</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.operatingHours || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, operatingHours: e.target.value })}
-                      />
-                    </div>
+                        <div className="form-group">
+                          <label>Visi Sekolah</label>
+                          <textarea 
+                            rows="3"
+                            value={editProfile.visi || ''} 
+                            onChange={(e) => setEditProfile({ ...editProfile, visi: e.target.value })}
+                            placeholder="Visi utama institusi..."
+                          />
+                        </div>
 
-                    <div className="form-group full-width">
-                      <label>Alamat Lengkap Kampus</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.address || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, address: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="form-group full-width">
-                      <label>Kutipan Motivasi / Slogan Utama</label>
-                      <textarea 
-                        rows="2"
-                        value={editSchool.quote?.text || ''} 
-                        onChange={(e) => setEditSchool({ 
-                          ...editSchool, 
-                          quote: { ...(editSchool.quote || {}), text: e.target.value } 
-                        })}
-                      />
-                    </div>
-                  </div>
-
-                  
-                  <div className="cms-sub-section mt-5">
-                    <h4>Visi & Sambutan Kepala Sekolah</h4>
-
-                    <div className="form-group mt-3">
-                      <label>Nama Kepala Sekolah</label>
-                      <input 
-                        type="text" 
-                        value={editSchool.principal || ''} 
-                        onChange={(e) => setEditSchool({ ...editSchool, principal: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="form-group mt-3">
-                      <label>Teks Sambutan Kepala Sekolah Lengkap</label>
-                      <textarea 
-                        rows="5"
-                        value={editProfile.principalSpeech || ''} 
-                        onChange={(e) => setEditProfile({ ...editProfile, principalSpeech: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="form-group mt-3">
-                      <label>Visi Sekolah</label>
-                      <textarea 
-                        rows="3"
-                        value={editProfile.visi || ''} 
-                        onChange={(e) => setEditProfile({ ...editProfile, visi: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="form-group mt-3">
-                      <label>Tujuan Institusional</label>
-                      <textarea 
-                        rows="3"
-                        value={editProfile.tujuan || ''} 
-                        onChange={(e) => setEditProfile({ ...editProfile, tujuan: e.target.value })}
-                      />
-                    </div>
-
-                    <div className="form-group mt-3">
-                      <label>PIN Akses Dashboard Admin</label>
-                      <input 
-                        type="text" 
-                        value={editProfile.pin || 'admin123'} 
-                        onChange={(e) => setEditProfile({ ...editProfile, pin: e.target.value })}
-                        placeholder="Contoh: admin123"
-                      />
+                        <div className="form-group">
+                          <label>Tujuan Institusional</label>
+                          <textarea 
+                            rows="3"
+                            value={editProfile.tujuan || ''} 
+                            onChange={(e) => setEditProfile({ ...editProfile, tujuan: e.target.value })}
+                            placeholder="Tujuan pokok pendidikan dan vokasi..."
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -817,7 +1153,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   <div className="panel-title-strip">
                     <div>
                       <h3>Direktori Pendidik & Tenaga Kependidikan</h3>
-                      <p>Tambah, edit nama, gelar, jabatan, atau hapus data pendidik.</p>
+                      <p>Kelola profil tenaga pengajar, bidang keahlian, pembagian tugas piket, dan inventaris SDM sekolah.</p>
                     </div>
                     <div className="header-action-btns">
                       <button onClick={handleAddTeacher} className="btn btn-outline">
@@ -831,139 +1167,286 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  
-                  <div className="cms-search-box mt-3">
-                    <Search size={16} />
-                    <input 
-                      type="text" 
-                      placeholder="Cari guru berdasarkan nama atau mata pelajaran..."
-                      value={teacherSearch}
-                      onChange={(e) => setTeacherSearch(e.target.value)}
-                    />
+                  {/* Teacher Filter & Toolbar */}
+                  <div className="teacher-table-top mt-4">
+                    <div className="cms-search-box">
+                      <Search size={16} />
+                      <input 
+                        type="text" 
+                        placeholder="Cari nama guru, mata pelajaran, atau departemen..."
+                        value={teacherSearch}
+                        onChange={(e) => {
+                          setTeacherSearch(e.target.value);
+                          setTeacherPage(1);
+                        }}
+                      />
+                      {teacherSearch && (
+                        <button 
+                          type="button"
+                          className="cms-search-clear-btn"
+                          onClick={() => { setTeacherSearch(''); setTeacherPage(1); }}
+                          title="Hapus pencarian"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="teacher-filter-pills">
+                      {['ALL', 'TKJ', 'TSM', 'DKV', 'AKUNTANSI', 'UMUM'].map((dept) => {
+                        const count = dept === 'ALL' 
+                          ? editTeachers.length 
+                          : editTeachers.filter(t => (t.department || '').toUpperCase().includes(dept)).length;
+                        return (
+                          <button
+                            key={dept}
+                            type="button"
+                            className={`teacher-filter-pill ${teacherDeptFilter === dept ? 'active' : ''}`}
+                            onClick={() => {
+                              setTeacherDeptFilter(dept);
+                              setTeacherPage(1);
+                            }}
+                          >
+                            <span>{dept === 'ALL' ? 'Semua Dept' : dept}</span>
+                            <span className="cms-pill-badge">{count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  
-                  <div className="cms-table-wrapper mt-3">
+                  <div className="table-status-bar">
+                    <div className="table-status-left">
+                      <Users size={16} className="table-status-icon" />
+                      <span className="table-count-badge">
+                        Menampilkan <strong>{filteredTeachers.length > 0 ? startTeacherIdx + 1 : 0} – {endTeacherIdx}</strong> dari <strong>{filteredTeachers.length}</strong> Tenaga Pendidik
+                      </span>
+                    </div>
+                    {totalTeacherPages > 1 && (
+                      <div className="table-status-right">
+                        <span className="table-page-badge">
+                          <Layers size={13} />
+                          <span>Halaman <strong>{currentTeacherPage}</strong> dari <strong>{totalTeacherPages}</strong></span>
+                        </span>
+                        <span className="table-limit-badge">10 data per halaman</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="cms-table-wrapper">
                     <table className="cms-data-table">
                       <thead>
                         <tr>
-                          <th>No</th>
+                          <th style={{ width: '45px' }}>No</th>
                           <th>Nama Lengkap & Gelar</th>
                           <th>Jabatan / Mata Pelajaran</th>
                           <th>Departemen</th>
                           <th>Jam Kerja / Piket</th>
-                          <th>Aksi</th>
+                          <th style={{ width: '60px', textAlign: 'center' }}>Aksi</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredTeachers.map((t, idx) => (
-                          <tr key={t.id || idx}>
-                            <td>{idx + 1}</td>
-                            <td>
-                              <input 
-                                type="text"
-                                className="inline-table-input"
-                                value={t.name || ''}
-                                onChange={(e) => {
-                                  const updated = [...editTeachers];
-                                  const realIdx = editTeachers.findIndex(x => x.id === t.id);
-                                  if (realIdx >= 0) {
-                                    updated[realIdx].name = e.target.value;
-                                    setEditTeachers(updated);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td>
-                              <input 
-                                type="text"
-                                className="inline-table-input"
-                                value={t.role || ''}
-                                onChange={(e) => {
-                                  const updated = [...editTeachers];
-                                  const realIdx = editTeachers.findIndex(x => x.id === t.id);
-                                  if (realIdx >= 0) {
-                                    updated[realIdx].role = e.target.value;
-                                    setEditTeachers(updated);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td>
-                              <input 
-                                type="text"
-                                className="inline-table-input"
-                                value={t.department || ''}
-                                onChange={(e) => {
-                                  const updated = [...editTeachers];
-                                  const realIdx = editTeachers.findIndex(x => x.id === t.id);
-                                  if (realIdx >= 0) {
-                                    updated[realIdx].department = e.target.value;
-                                    setEditTeachers(updated);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td>
-                              <input 
-                                type="text"
-                                className="inline-table-input"
-                                value={t.hours || ''}
-                                onChange={(e) => {
-                                  const updated = [...editTeachers];
-                                  const realIdx = editTeachers.findIndex(x => x.id === t.id);
-                                  if (realIdx >= 0) {
-                                    updated[realIdx].hours = e.target.value;
-                                    setEditTeachers(updated);
-                                  }
-                                }}
-                              />
-                            </td>
-                            <td>
-                              <button 
-                                onClick={() => handleDeleteTeacher(editTeachers.findIndex(x => x.id === t.id))}
-                                className="btn-icon-delete"
-                                title="Hapus Guru"
-                              >
-                                <Trash2 size={16} />
-                              </button>
+                        {filteredTeachers.length === 0 ? (
+                          <tr>
+                            <td colSpan="6" className="text-center py-5">
+                              <div className="empty-search-state">
+                                <Users size={32} className="text-muted" />
+                                <p style={{ marginTop: '8px', color: 'var(--text-soft)' }}>
+                                  Tidak ada guru yang sesuai dengan pencarian atau filter "{teacherDeptFilter}".
+                                </p>
+                                <button 
+                                  className="btn btn-outline btn-sm mt-3" 
+                                  onClick={() => { setTeacherSearch(''); setTeacherDeptFilter('ALL'); setTeacherPage(1); }}
+                                >
+                                  Reset Pencarian
+                                </button>
+                              </div>
                             </td>
                           </tr>
-                        ))}
+                        ) : (
+                          paginatedTeachers.map((t, idx) => {
+                            const realIdx = editTeachers.findIndex(x => x.id === t.id);
+                            const initial = (t.name || 'G').trim()[0].toUpperCase();
+                            const rowNumber = startTeacherIdx + idx + 1;
+                            return (
+                              <tr key={t.id || idx}>
+                                <td className="text-muted text-sm font-semibold">{rowNumber}</td>
+                                <td>
+                                  <div className="teacher-name-cell">
+                                    <span className="teacher-avatar-badge">{initial}</span>
+                                    <input 
+                                      type="text"
+                                      className="inline-table-input font-medium"
+                                      value={t.name || ''}
+                                      placeholder="Nama Guru"
+                                      onChange={(e) => {
+                                        const updated = [...editTeachers];
+                                        if (realIdx >= 0) {
+                                          updated[realIdx].name = e.target.value;
+                                          setEditTeachers(updated);
+                                        }
+                                      }}
+                                    />
+                                  </div>
+                                </td>
+                                <td>
+                                  <input 
+                                    type="text"
+                                    className="inline-table-input"
+                                    value={t.role || ''}
+                                    placeholder="Contoh: Guru Produktif TKJ"
+                                    onChange={(e) => {
+                                      const updated = [...editTeachers];
+                                      if (realIdx >= 0) {
+                                        updated[realIdx].role = e.target.value;
+                                        setEditTeachers(updated);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <input 
+                                    type="text"
+                                    className="inline-table-input"
+                                    value={t.department || ''}
+                                    placeholder="TKJ / Umum / DKV"
+                                    onChange={(e) => {
+                                      const updated = [...editTeachers];
+                                      if (realIdx >= 0) {
+                                        updated[realIdx].department = e.target.value;
+                                        setEditTeachers(updated);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td>
+                                  <input 
+                                    type="text"
+                                    className="inline-table-input text-sm"
+                                    value={t.hours || ''}
+                                    placeholder="Senin – Jumat 07.15 – 15.30"
+                                    onChange={(e) => {
+                                      const updated = [...editTeachers];
+                                      if (realIdx >= 0) {
+                                        updated[realIdx].hours = e.target.value;
+                                        setEditTeachers(updated);
+                                      }
+                                    }}
+                                  />
+                                </td>
+                                <td style={{ textAlign: 'center' }}>
+                                  <button 
+                                    onClick={() => handleDeleteTeacher(realIdx)}
+                                    className="btn-icon-delete"
+                                    title="Hapus Guru"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })
+                        )}
                       </tbody>
                     </table>
                   </div>
+
+                  {/* Pagination Navigation for Teachers (10 per page) */}
+                  {totalTeacherPages > 1 && (
+                    <div className="cms-pagination-bar">
+                      <button
+                        type="button"
+                        className="cms-pagination-btn"
+                        onClick={() => setTeacherPage(p => Math.max(1, p - 1))}
+                        disabled={currentTeacherPage === 1}
+                        aria-label="Halaman Sebelumnya"
+                      >
+                        <ChevronLeft size={16} />
+                        <span>Sebelumnya</span>
+                      </button>
+
+                      <div className="cms-pagination-pills">
+                        {Array.from({ length: totalTeacherPages }, (_, i) => i + 1).map((p) => (
+                          <button
+                            key={p}
+                            type="button"
+                            className={`cms-page-pill ${p === currentTeacherPage ? 'active' : ''}`}
+                            onClick={() => setTeacherPage(p)}
+                            aria-current={p === currentTeacherPage ? 'page' : undefined}
+                          >
+                            {p}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="cms-pagination-btn"
+                        onClick={() => setTeacherPage(p => Math.min(totalTeacherPages, p + 1))}
+                        disabled={currentTeacherPage === totalTeacherPages}
+                        aria-label="Halaman Selanjutnya"
+                      >
+                        <span>Selanjutnya</span>
+                        <ChevronRight size={16} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
-              
+              {/* EKSTRAKURIKULER TAB */}
               {activeTab === 'eskul' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
                     <div>
                       <h3>Kelola Ekstrakurikuler & Prestasi</h3>
-                      <p>Perbarui jadwal latihan, pembina, prestasi, dan deskripsi kegiatan.</p>
+                      <p>Atur jadwal latihan, nama pelatih/pembina, rincian prestasi, dan deskripsi kegiatan pembinaan bakat siswa.</p>
                     </div>
-                    <button onClick={handleSaveEskul} className="btn btn-primary btn-save">
-                      <Save size={16} />
-                      <span>Simpan Perubahan</span>
-                    </button>
+                    <div className="header-action-btns">
+                      <button onClick={handleAddEskul} className="btn btn-outline">
+                        <Plus size={16} />
+                        <span>Tambah Eskul</span>
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteEskul(selectedEskulIndex)} 
+                        className="btn btn-outline"
+                        style={{ color: '#ef4444' }}
+                      >
+                        <Trash2 size={16} />
+                        <span>Hapus Eskul Ini</span>
+                      </button>
+                      <button onClick={handleSaveEskul} className="btn btn-primary btn-save">
+                        <Save size={16} />
+                        <span>Simpan Perubahan</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="majors-edit-selector mt-3">
+                  <div className="majors-edit-selector mt-4">
                     {editEskul.map((esk, idx) => (
                       <button 
                         key={esk.id || idx}
                         className={`major-select-pill ${selectedEskulIndex === idx ? 'active' : ''}`}
                         onClick={() => setSelectedEskulIndex(idx)}
                       >
+                        <Trophy size={14} />
                         <strong>{esk.name}</strong>
                       </button>
                     ))}
                   </div>
 
                   {editEskul[selectedEskulIndex] && (
-                    <div className="major-editor-form mt-4">
+                    <div className="cms-sub-card mt-4">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <Trophy size={18} />
+                          <span>Informasi & Pengaturan: {editEskul[selectedEskulIndex].name}</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Edit parameter jadwal latihan, pelatih, rekam jejak juara, dan gambaran umum kegiatan.
+                        </div>
+                      </div>
+
                       <div className="cms-form-grid">
                         <div className="form-group">
                           <label>Nama Ekstrakurikuler</label>
@@ -975,6 +1458,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedEskulIndex].name = e.target.value;
                               setEditEskul(updated);
                             }}
+                            placeholder="Contoh: Tapak Suci Putra Muhammadiyah"
                           />
                         </div>
 
@@ -988,11 +1472,12 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedEskulIndex].category = e.target.value;
                               setEditEskul(updated);
                             }}
+                            placeholder="Contoh: Bela Diri / Olahraga / Seni"
                           />
                         </div>
 
                         <div className="form-group">
-                          <label>Jadwal Latihan</label>
+                          <label>Jadwal Latihan Rutin</label>
                           <input 
                             type="text" 
                             value={editEskul[selectedEskulIndex].schedule || ''} 
@@ -1001,11 +1486,12 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedEskulIndex].schedule = e.target.value;
                               setEditEskul(updated);
                             }}
+                            placeholder="Contoh: Rabu & Sabtu 15.30 – 17.30 WIB"
                           />
                         </div>
 
                         <div className="form-group">
-                          <label>Pembina / Pelatih</label>
+                          <label>Pembina / Pelatih Resmi</label>
                           <input 
                             type="text" 
                             value={editEskul[selectedEskulIndex].coach || ''} 
@@ -1014,6 +1500,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedEskulIndex].coach = e.target.value;
                               setEditEskul(updated);
                             }}
+                            placeholder="Nama Lengkap & Gelar Pembina"
                           />
                         </div>
 
@@ -1030,7 +1517,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedEskulIndex].achievements = e.target.value;
                               setEditEskul(updated);
                             }}
+                            placeholder="Contoh: Juara 1 Kejurda Sumut 2024, Medali Emas O2SN Kota Medan"
                           />
+                          <div className="form-helper mt-2">
+                            {(typeof editEskul[selectedEskulIndex].achievements === 'string'
+                              ? editEskul[selectedEskulIndex].achievements.split(',')
+                              : (editEskul[selectedEskulIndex].achievements || [])
+                            ).filter(Boolean).map((ach, i) => (
+                              <span key={i} className="chip-tag">
+                                <Award size={12} /> {ach.trim()}
+                              </span>
+                            ))}
+                          </div>
                         </div>
 
                         <div className="form-group full-width">
@@ -1043,6 +1541,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedEskulIndex].description = e.target.value;
                               setEditEskul(updated);
                             }}
+                            placeholder="Penjelasan tujuan dan manfaat eskul..."
                           />
                         </div>
                       </div>
@@ -1051,37 +1550,62 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              
+              {/* FASILITAS KAMPUS TAB */}
               {activeTab === 'facilities' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
                     <div>
                       <h3>Kelola Fasilitas Kampus & Laboratorium</h3>
-                      <p>Perbarui spesifikasi, deskripsi, dan kategori fasilitas sekolah.</p>
+                      <p>Perbarui inventaris ruang belajar, bengkel kerja kejuruan, masjid, laboratorium, dan sarana penunjang.</p>
                     </div>
-                    <button onClick={handleSaveFacilities} className="btn btn-primary btn-save">
-                      <Save size={16} />
-                      <span>Simpan Perubahan</span>
-                    </button>
+                    <div className="header-action-btns">
+                      <button onClick={handleAddFacility} className="btn btn-outline">
+                        <Plus size={16} />
+                        <span>Tambah Fasilitas</span>
+                      </button>
+                      <button 
+                        onClick={() => handleDeleteFacility(selectedFacIndex)} 
+                        className="btn btn-outline"
+                        style={{ color: '#ef4444' }}
+                      >
+                        <Trash2 size={16} />
+                        <span>Hapus Fasilitas Ini</span>
+                      </button>
+                      <button onClick={handleSaveFacilities} className="btn btn-primary btn-save">
+                        <Save size={16} />
+                        <span>Simpan Perubahan</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="majors-edit-selector mt-3">
+                  <div className="majors-edit-selector mt-4">
                     {editFacilities.map((fac, idx) => (
                       <button 
                         key={fac.id || idx}
                         className={`major-select-pill ${selectedFacIndex === idx ? 'active' : ''}`}
                         onClick={() => setSelectedFacIndex(idx)}
                       >
+                        <Building2 size={14} />
                         <strong>{fac.badge || fac.title?.slice(0, 20)}</strong>
                       </button>
                     ))}
                   </div>
 
                   {editFacilities[selectedFacIndex] && (
-                    <div className="major-editor-form mt-4">
+                    <div className="cms-sub-card mt-4">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <Building2 size={18} />
+                          <span>Detail Fasilitas: {editFacilities[selectedFacIndex].title}</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Edit nama ruangan, label badge, kategori fungsional, dan spesifikasi sarana penunjang.
+                        </div>
+                      </div>
+
                       <div className="cms-form-grid">
                         <div className="form-group full-width">
-                          <label>Nama Fasilitas</label>
+                          <label>Nama Lengkap Fasilitas</label>
                           <input 
                             type="text" 
                             value={editFacilities[selectedFacIndex].title || ''} 
@@ -1090,6 +1614,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedFacIndex].title = e.target.value;
                               setEditFacilities(updated);
                             }}
+                            placeholder="Contoh: Lab Komputer Jaringan & Cloud Computing"
                           />
                         </div>
 
@@ -1103,11 +1628,12 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedFacIndex].badge = e.target.value;
                               setEditFacilities(updated);
                             }}
+                            placeholder="Contoh: Lab Jaringan"
                           />
                         </div>
 
                         <div className="form-group">
-                          <label>Kategori</label>
+                          <label>Kategori Fasilitas</label>
                           <select 
                             value={editFacilities[selectedFacIndex].category || 'campus'}
                             onChange={(e) => {
@@ -1116,15 +1642,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               setEditFacilities(updated);
                             }}
                           >
-                            <option value="lab">Laboratorium</option>
-                            <option value="campus">Gedung & Kelas</option>
-                            <option value="sports">Olahraga</option>
-                            <option value="worship">Ibadah & Karakter</option>
+                            <option value="lab">Laboratorium & Bengkel Vokasi</option>
+                            <option value="campus">Gedung Kampus & Ruang Kelas</option>
+                            <option value="sports">Sarana Olahraga & Ekstrakurikuler</option>
+                            <option value="worship">Masjid Kampus & Pembinaan Karakter</option>
                           </select>
                         </div>
 
                         <div className="form-group full-width">
-                          <label>Spesifikasi Teknis</label>
+                          <label>Spesifikasi Teknis & Sarana (Pisahkan dengan koma)</label>
                           <input 
                             type="text" 
                             value={editFacilities[selectedFacIndex].specs || ''} 
@@ -1133,11 +1659,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedFacIndex].specs = e.target.value;
                               setEditFacilities(updated);
                             }}
+                            placeholder="Contoh: 36 PC Core i7, Switch Cisco Managed, Fiber Optic 100 Mbps, AC 2 PK"
                           />
+                          <div className="form-helper mt-2">
+                            {(editFacilities[selectedFacIndex].specs || '').split(',').filter(Boolean).map((sp, i) => (
+                              <span key={i} className="chip-tag">
+                                <Sparkles size={12} /> {sp.trim()}
+                              </span>
+                            ))}
+                          </div>
                         </div>
 
                         <div className="form-group full-width">
-                          <label>Deskripsi Ruangan</label>
+                          <label>Deskripsi Ruangan & Manfaat</label>
                           <textarea 
                             rows="3"
                             value={editFacilities[selectedFacIndex].description || ''} 
@@ -1146,6 +1680,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               updated[selectedFacIndex].description = e.target.value;
                               setEditFacilities(updated);
                             }}
+                            placeholder="Uraian fungsi ruangan bagi kegiatan belajar siswa..."
                           />
                         </div>
                       </div>
@@ -1305,10 +1840,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   <div className="panel-title-strip">
                     <div>
                       <h3>Pengaturan Ujian (CBT)</h3>
-                      <p>Aktifkan fitur ujian dan setujui ujian dari guru sebelum tampil ke siswa.</p>
+                      <p>Kendalikan fitur CBT, persetujuan ujian dari guru, dan pengawasan sesi pengerjaan siswa.</p>
                     </div>
                   </div>
-                  <AdminExamSettings />
+                  <AdminExamSettings hideHeader />
                 </div>
               )}
 
@@ -1359,7 +1894,22 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
           </div>
         )}
 
+        {isAuthenticated && mobileTabBar}
       </div>
+
+      {/* Glass Confirmation Modal */}
+      <GlassConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        cancelText={confirmState.cancelText}
+        tone={confirmState.tone}
+        extraDetails={confirmState.extraDetails}
+        loading={confirmState.loading}
+        onConfirm={confirmState.onConfirm}
+        onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

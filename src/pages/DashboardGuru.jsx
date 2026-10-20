@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, LogOut, GraduationCap, BookOpen, Layers,
+  LogOut, GraduationCap, BookOpen, Layers,
   Calendar, UploadCloud, CheckCircle2, FileText, Video, Link2,
   Users, ClipboardList, Award, PlusCircle, Save, Clock,
   Search, Pencil, Trash2, Eye, EyeOff,
@@ -24,6 +24,14 @@ import Pagination from '../components/ui/Pagination';
 import ExamQuestionsModal from '../components/guru/ExamQuestionsModal';
 import './DashboardSiswa.css';
 import './DashboardGuru.css';
+import { useTheme } from '../hooks/useTheme';
+import { useHeaderScroll } from '../hooks/useHeaderScroll';
+import AnimatedThemeToggler from '../components/AnimatedThemeToggler';
+import MobileBottomNav from '../components/MobileBottomNav';
+import MagicBento from '../components/ui/MagicBento';
+import { Skeleton, DashboardSkeleton } from '../components/ui/Skeleton';
+import GlassConfirmModal from '../components/ui/GlassConfirmModal';
+import '../styles/portal-shell.css';
 
 const HARI_ORDER = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
 
@@ -101,6 +109,8 @@ const emptyExam = {
 export default function DashboardGuru() {
   const navigate = useNavigate();
   const { user, profile, loading, signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const isHeaderHidden = useHeaderScroll();
 
   const [teacher, setTeacher] = useState(null);
   const [schedules, setSchedules] = useState([]);
@@ -117,6 +127,19 @@ export default function DashboardGuru() {
   const [attempts, setAttempts] = useState([]);
   const [attemptsModal, setAttemptsModal] = useState(null);
   const [resettingAttempt, setResettingAttempt] = useState(null);
+
+  // State untuk Glass Confirmation Modal
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: '',
+    message: '',
+    confirmText: 'Ya, Lanjutkan',
+    cancelText: 'Batal',
+    tone: 'danger',
+    extraDetails: null,
+    onConfirm: null,
+    loading: false,
+  });
 
   
   const [pageMateri, setPageMateri] = useState(1);
@@ -294,11 +317,26 @@ export default function DashboardGuru() {
     await loadQuestions(exam.id);
   };
 
-  const handleLogout = async () => {
-    const ok = window.confirm('Keluar dari akun guru? Anda perlu login kembali untuk masuk ke portal.');
-    if (!ok) return;
-    await signOut();
-    navigate('/login/guru');
+  const handleLogout = () => {
+    setConfirmState({
+      open: true,
+      tone: 'logout',
+      title: 'Keluar dari Portal Guru?',
+      message: 'Sesi mengajar Anda akan diakhiri. Pastikan materi, tugas, atau nilai yang sedang Anda periksa telah tersimpan.',
+      confirmText: 'Keluar Sekarang',
+      cancelText: 'Tetap di Sini',
+      loading: false,
+      extraDetails: null,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        try {
+          await signOut();
+          navigate('/login/guru');
+        } finally {
+          setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
+        }
+      },
+    });
   };
 
   
@@ -435,22 +473,32 @@ export default function DashboardGuru() {
     }
   };
 
-  const handleDeleteMaterial = async (m) => {
-    const ok = window.confirm(`Hapus materi "${m.judul}"? Tindakan ini tidak bisa dibatalkan.`);
-    if (!ok) return;
-
-    setBusyMaterial(m.id);
-    try {
-      const { error } = await supabase.from('materials').delete().eq('id', m.id);
-      if (error) throw error;
-
-      triggerNotice('Materi berhasil dihapus.');
-      await loadData();
-    } catch (err) {
-      triggerNotice(err.message || 'Gagal menghapus materi.');
-    } finally {
-      setBusyMaterial(null);
-    }
+  const handleDeleteMaterial = (m) => {
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Materi Pembelajaran?',
+      message: `Apakah Anda yakin ingin menghapus materi "${m.judul}"?`,
+      extraDetails: 'Tindakan ini permanen. Siswa di kelas terkait tidak akan dapat mengunduh atau membaca materi ini lagi.',
+      confirmText: 'Hapus Materi',
+      cancelText: 'Batal',
+      loading: false,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        setBusyMaterial(m.id);
+        try {
+          const { error } = await supabase.from('materials').delete().eq('id', m.id);
+          if (error) throw error;
+          triggerNotice('Materi berhasil dihapus.');
+          await loadData();
+        } catch (err) {
+          triggerNotice(err.message || 'Gagal menghapus materi.');
+        } finally {
+          setBusyMaterial(null);
+          setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
+        }
+      },
+    });
   };
 
   const handleSubmitMaterial = async (e) => {
@@ -560,24 +608,32 @@ export default function DashboardGuru() {
     }
   };
 
-  const handleDeleteAssignment = async (a) => {
-    const ok = window.confirm(
-      `Hapus tugas "${a.judul}"?\nSemua pengumpulan siswa untuk tugas ini juga akan terhapus dan tidak bisa dikembalikan.`
-    );
-    if (!ok) return;
-
-    setBusyAssignment(a.id);
-    try {
-      const { error } = await supabase.from('assignments').delete().eq('id', a.id);
-      if (error) throw error;
-
-      triggerNotice('Tugas berhasil dihapus.');
-      await loadData();
-    } catch (err) {
-      triggerNotice(err.message || 'Gagal menghapus tugas.');
-    } finally {
-      setBusyAssignment(null);
-    }
+  const handleDeleteAssignment = (a) => {
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Tugas / Portofolio?',
+      message: `Apakah Anda yakin ingin menghapus tugas "${a.judul}"?`,
+      extraDetails: 'Perhatian: Seluruh berkas pengumpulan, riwayat jawaban, dan nilai siswa untuk tugas ini juga akan ikut terhapus.',
+      confirmText: 'Hapus Tugas',
+      cancelText: 'Batal',
+      loading: false,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        setBusyAssignment(a.id);
+        try {
+          const { error } = await supabase.from('assignments').delete().eq('id', a.id);
+          if (error) throw error;
+          triggerNotice('Tugas berhasil dihapus.');
+          await loadData();
+        } catch (err) {
+          triggerNotice(err.message || 'Gagal menghapus tugas.');
+        } finally {
+          setBusyAssignment(null);
+          setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
+        }
+      },
+    });
   };
 
   const handleSubmitAssignment = async (e) => {
@@ -692,50 +748,68 @@ export default function DashboardGuru() {
     }
   };
 
-  const handleDeleteExam = async (x) => {
-    const ok = window.confirm(
-      `Hapus ujian "${x.judul}"?\nSemua soal dan riwayat pengerjaan siswa untuk ujian ini ikut terhapus.`
-    );
-    if (!ok) return;
+  const handleDeleteExam = (x) => {
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Ujian CBT?',
+      message: `Apakah Anda yakin ingin menghapus ujian "${x.judul}"?`,
+      extraDetails: 'Seluruh bank soal, riwayat pengerjaan, dan perolehan skor siswa untuk ujian ini akan dihapus secara permanen.',
+      confirmText: 'Hapus Ujian',
+      cancelText: 'Batal',
+      loading: false,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        setBusyExam(x.id);
+        try {
+          const { error } = await supabase.from('exams').delete().eq('id', x.id);
+          if (error) throw error;
 
-    setBusyExam(x.id);
-    try {
-      const { error } = await supabase.from('exams').delete().eq('id', x.id);
-      if (error) throw error;
-
-      if (questionsExam && questionsExam.id === x.id) setQuestionsExam(null);
-      triggerNotice('Ujian berhasil dihapus.');
-      await loadData();
-    } catch (err) {
-      triggerNotice(err.message || 'Gagal menghapus ujian.');
-    } finally {
-      setBusyExam(null);
-    }
+          if (questionsExam && questionsExam.id === x.id) setQuestionsExam(null);
+          triggerNotice('Ujian berhasil dihapus.');
+          await loadData();
+        } catch (err) {
+          triggerNotice(err.message || 'Gagal menghapus ujian.');
+        } finally {
+          setBusyExam(null);
+          setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
+        }
+      },
+    });
   };
 
-  const handleResetAttempt = async (attempt) => {
+  const handleResetAttempt = (attempt) => {
     const nama = attempt?.students?.nama || 'siswa ini';
-    const ok = window.confirm(
-      `Reset pengerjaan ujian ${nama}?\nSeluruh jawaban yang tersimpan akan dihapus dan siswa mengerjakan dari awal.`
-    );
-    if (!ok) return;
-
-    setResettingAttempt(attempt.id);
-    try {
-      const { error } = await supabase.rpc('reset_exam_attempt', { p_attempt_id: attempt.id });
-      if (error) throw error;
-      triggerNotice(`Pengerjaan ${nama} direset. Siswa dapat mengerjakan ulang dari awal.`);
-      await loadData();
-    } catch (err) {
-      const msg = String(err?.message || '');
-      triggerNotice(
-        /reset_exam_attempt|schema cache/i.test(msg)
-          ? 'Fitur reset CBT belum terpasang. Jalankan md/supabase_cbt_session_guard.sql di Supabase.'
-          : (msg || 'Gagal mereset pengerjaan ujian.'),
-      );
-    } finally {
-      setResettingAttempt(null);
-    }
+    setConfirmState({
+      open: true,
+      tone: 'warning',
+      title: 'Reset Pengerjaan Siswa?',
+      message: `Reset pengerjaan ujian untuk ${nama}?`,
+      extraDetails: 'Seluruh lembar jawaban tersimpan akan dihapus dan siswa dapat login untuk mengerjakan kembali dari awal.',
+      confirmText: 'Reset Ujian Siswa',
+      cancelText: 'Batal',
+      loading: false,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        setResettingAttempt(attempt.id);
+        try {
+          const { error } = await supabase.rpc('reset_exam_attempt', { p_attempt_id: attempt.id });
+          if (error) throw error;
+          triggerNotice(`Pengerjaan ${nama} direset. Siswa dapat mengerjakan ulang dari awal.`);
+          await loadData();
+        } catch (err) {
+          const msg = String(err?.message || '');
+          triggerNotice(
+            /reset_exam_attempt|schema cache/i.test(msg)
+              ? 'Fitur reset CBT belum terpasang. Jalankan md/supabase_cbt_session_guard.sql di Supabase.'
+              : (msg || 'Gagal mereset pengerjaan ujian.'),
+          );
+        } finally {
+          setResettingAttempt(null);
+          setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
+        }
+      },
+    });
   };
 
   const handleSubmitExam = async (e) => {
@@ -821,24 +895,87 @@ export default function DashboardGuru() {
     }
   };
 
-  const handleDeleteQuestion = async (q) => {
-    const ok = window.confirm('Hapus soal ini?');
-    if (!ok) return;
+  const handleDeleteQuestion = (q) => {
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Butir Soal?',
+      message: 'Apakah Anda yakin ingin menghapus butir soal ini dari bank soal?',
+      confirmText: 'Hapus Soal',
+      cancelText: 'Batal',
+      loading: false,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        setBusyQuestion(q.id);
+        try {
+          const { error } = await supabase.from('questions').delete().eq('id', q.id);
+          if (error) throw error;
 
-    setBusyQuestion(q.id);
-    try {
-      const { error } = await supabase.from('questions').delete().eq('id', q.id);
-      if (error) throw error;
-
-      triggerNotice('Soal dihapus.');
-      await loadQuestions(questionsExam.id);
-      await loadData();
-    } catch (err) {
-      triggerNotice(err.message || 'Gagal menghapus soal.');
-    } finally {
-      setBusyQuestion(null);
-    }
+          triggerNotice('Soal dihapus.');
+          await loadQuestions(questionsExam.id);
+          await loadData();
+        } catch (err) {
+          triggerNotice(err.message || 'Gagal menghapus soal.');
+        } finally {
+          setBusyQuestion(null);
+          setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
+        }
+      },
+    });
   };
+
+
+  const guruBentoItems = useMemo(() => [
+    {
+      id: 'kelas',
+      icon: Users,
+      iconColor: '#10b981',
+      glowColor: '16, 185, 129',
+      label: 'Pengajaran',
+      title: 'Kelas Diampu',
+      value: taughtClasses.length,
+      note: 'Sesuai jadwal mengajar',
+      description: 'Daftar rombel dan siswa yang Anda ajar',
+      onClick: () => setActiveTab('kelas')
+    },
+    {
+      id: 'mapel',
+      icon: BookOpen,
+      iconColor: '#3b82f6',
+      glowColor: '59, 130, 246',
+      label: 'Kurikulum',
+      title: 'Mata Pelajaran',
+      value: taughtSubjects.length,
+      note: 'Mapel yang diampu',
+      description: 'Capaian pembelajaran & modul ajar',
+      onClick: () => setActiveTab('kelas')
+    },
+    {
+      id: 'materi',
+      icon: Layers,
+      iconColor: '#f97316',
+      glowColor: '249, 115, 22',
+      label: 'Bahan Ajar',
+      title: 'Materi Aktif',
+      value: materials.length,
+      note: `${publishedMaterials} terpublikasi`,
+      description: 'Video pembelajaran, modul PDF, dan tugas baca',
+      onClick: () => setActiveTab('materi')
+    },
+    {
+      id: 'tugas',
+      icon: ClipboardCheck,
+      iconColor: '#a855f7',
+      glowColor: '168, 85, 247',
+      label: 'Evaluasi',
+      title: 'Menunggu Dinilai',
+      value: pendingGrading,
+      note: 'Klik untuk menilai',
+      badge: pendingGrading > 0 ? `${pendingGrading} Pengumpulan` : 'Semua Dinilai',
+      description: 'Koreksi jawaban dan berikan umpan balik tugas',
+      onClick: () => { setActiveTab('tugas'); setFTugasStatus('perlu'); }
+    }
+  ], [taughtClasses.length, taughtSubjects.length, materials.length, publishedMaterials, pendingGrading]);
 
   if (loading || !user || profile?.role !== 'guru') return null;
 
@@ -849,15 +986,26 @@ export default function DashboardGuru() {
     tugas: assignments.filter((a) => a.class_id === classId).length,
   });
 
+  const mobileNavItems = [
+    { id: 'kelas', label: 'Kelas', icon: Calendar, active: activeTab === 'kelas', onClick: () => setActiveTab('kelas') },
+    { id: 'presensi', label: 'Presensi', icon: UserCheck, active: activeTab === 'presensi', onClick: () => setActiveTab('presensi') },
+    { id: 'materi', label: 'Materi', icon: BookOpen, active: activeTab === 'materi', onClick: () => setActiveTab('materi') },
+    { id: 'tugas', label: 'Tugas', icon: ClipboardList, active: activeTab === 'tugas', onClick: () => setActiveTab('tugas') },
+    ...(examFeatureOn
+      ? [{ id: 'ujian', label: 'Ujian', icon: Award, active: activeTab === 'ujian', onClick: () => setActiveTab('ujian') }]
+      : []),
+  ];
+
   return (
-    <div className="dashboard-siswa-root">
+    <div className={`dashboard-siswa-root dashboard-shell ${isHeaderHidden ? 'ps-header-hidden' : ''}`}>
       <header className="siswa-top-navbar">
         <div className="siswa-navbar-container">
           <div className="siswa-brand-group">
-            <Link to="/" className="siswa-back-link" title="Kembali ke Beranda Utama">
-              <ArrowLeft size={18} />
-              <span>Beranda</span>
-            </Link>
+            <div className="ps-traffic-lights">
+              <span className="ps-tl ps-tl-red" />
+              <span className="ps-tl ps-tl-yellow" />
+              <span className="ps-tl ps-tl-green" />
+            </div>
             <div className="siswa-brand-divider" />
             <div className="siswa-brand-meta">
               <img src={ASSETS.logos.official} alt="Logo SMK Mapan" className="siswa-logo-img" />
@@ -876,6 +1024,12 @@ export default function DashboardGuru() {
                 <span className="siswa-meta-class">{teacher?.jabatan || 'Guru'}</span>
               </div>
             </div>
+            <AnimatedThemeToggler
+              theme={theme}
+              onThemeChange={setTheme}
+              className="ps-theme-toggle"
+              title={theme === 'dark' ? 'Mode terang' : 'Mode gelap'}
+            />
             <button onClick={handleLogout} className="btn-siswa-logout" title="Keluar dari akun">
               <LogOut size={16} />
               <span>Keluar</span>
@@ -884,103 +1038,99 @@ export default function DashboardGuru() {
         </div>
       </header>
 
-      <main className="siswa-main-container">
-        {notice && (
-          <div className="siswa-toast-notice">
-            <CheckCircle2 size={18} />
-            <span>{notice}</span>
-          </div>
-        )}
-
-        <section className="siswa-hero-banner">
-          <div className="siswa-hero-text">
-            <div className="siswa-live-tag">
-              <span className="pulse-dot" />
-              <span>PORTAL GURU AKTIF &bull; SEMESTER GENAP 2026</span>
-            </div>
-            <h1 className="siswa-hero-title">
-              Assalamu'alaikum, <span className="text-orange">{displayName}</span>
-            </h1>
-            <p className="siswa-hero-desc">
-              Kelola materi, tugas, dan ujian untuk kelas yang Anda ampu. Semua data
-              hanya mencakup kelas &amp; mapel Anda sendiri.
-            </p>
-          </div>
-          <div className="siswa-hero-badge">
-            <GraduationCap size={28} className="text-orange" />
-            <div>
-              <span className="badge-title">{teacher?.gelar || 'Guru Vokasi'}</span>
-              <span className="badge-nisn">{schedules.length} sesi mengajar</span>
-            </div>
-          </div>
-        </section>
-
-        <div className="siswa-kpi-grid">
-          <div className="kpi-card">
-            <div className="kpi-icon-box bg-emerald"><Users size={22} /></div>
-            <div className="kpi-info">
-              <span className="kpi-lbl">Kelas Diampu</span>
-              <strong className="kpi-val">{taughtClasses.length}</strong>
-              <span className="kpi-sub text-emerald">Sesuai jadwal mengajar</span>
-            </div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-icon-box bg-blue"><BookOpen size={22} /></div>
-            <div className="kpi-info">
-              <span className="kpi-lbl">Mata Pelajaran</span>
-              <strong className="kpi-val">{taughtSubjects.length}</strong>
-              <span className="kpi-sub text-blue">Mapel yang diampu</span>
-            </div>
-          </div>
-          <div className="kpi-card">
-            <div className="kpi-icon-box bg-orange"><Layers size={22} /></div>
-            <div className="kpi-info">
-              <span className="kpi-lbl">Materi</span>
-              <strong className="kpi-val">{materials.length}</strong>
-              <span className="kpi-sub text-orange">{publishedMaterials} terpublikasi</span>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="kpi-card guru-kpi-btn"
-            onClick={() => { setActiveTab('tugas'); setFTugasStatus('perlu'); }}
+      {/* Sidebar navigation */}
+      <div className="siswa-nav-tabs ps-sidebar">
+        <button 
+          className={`siswa-tab-btn ${activeTab === 'kelas' ? 'active' : ''}`}
+          onClick={() => setActiveTab('kelas')}
+        >
+          <Calendar size={17} />
+          <span>Kelas &amp; Jadwal</span>
+        </button>
+        <button 
+          className={`siswa-tab-btn ${activeTab === 'presensi' ? 'active' : ''}`}
+          onClick={() => setActiveTab('presensi')}
+        >
+          <UserCheck size={17} />
+          <span>Presensi</span>
+        </button>
+        <button 
+          className={`siswa-tab-btn ${activeTab === 'materi' ? 'active' : ''}`}
+          onClick={() => setActiveTab('materi')}
+        >
+          <BookOpen size={17} />
+          <span>Materi</span>
+        </button>
+        <button 
+          className={`siswa-tab-btn ${activeTab === 'tugas' ? 'active' : ''}`}
+          onClick={() => setActiveTab('tugas')}
+        >
+          <ClipboardList size={17} />
+          <span>Tugas &amp; Penilaian</span>
+        </button>
+        {examFeatureOn && (
+          <button 
+            className={`siswa-tab-btn ${activeTab === 'ujian' ? 'active' : ''}`}
+            onClick={() => setActiveTab('ujian')}
           >
-            <div className="kpi-icon-box bg-purple"><ClipboardCheck size={22} /></div>
-            <div className="kpi-info">
-              <span className="kpi-lbl">Menunggu Dinilai</span>
-              <strong className="kpi-val">{pendingGrading}</strong>
-              <span className="kpi-sub text-purple">Klik untuk menilai</span>
-            </div>
+            <Award size={17} />
+            <span>Ujian / CBT</span>
+          </button>
+        )}
+        <div className="ps-sidebar-footer">
+          <button className="ps-sidebar-logout" onClick={handleLogout} title="Keluar">
+            <LogOut size={20} />
+            <span>Keluar</span>
           </button>
         </div>
+      </div>
+
+      <MobileBottomNav items={mobileNavItems} maxPerSlide={3} label="Navigasi portal guru" />
+
+      <main className="siswa-main-container">
+        {dataLoading || loading ? (
+          <DashboardSkeleton cards={4} showHero={true} />
+        ) : (
+          <>
+            {notice && (
+              <div className="siswa-toast-notice">
+                <CheckCircle2 size={18} />
+                <span>{notice}</span>
+              </div>
+            )}
+
+            <section className="siswa-hero-banner">
+              <div className="siswa-hero-text">
+                <div className="siswa-live-tag">
+                  <span className="pulse-dot" />
+                  <span>PORTAL GURU AKTIF &bull; SEMESTER GENAP 2026</span>
+                </div>
+                <h1 className="siswa-hero-title">
+                  Assalamu'alaikum, <span className="text-orange">{displayName}</span>
+                </h1>
+                <p className="siswa-hero-desc">
+                  Kelola materi, tugas, dan ujian untuk kelas yang Anda ampu. Semua data
+                  hanya mencakup kelas &amp; mapel Anda sendiri.
+                </p>
+              </div>
+              <div className="siswa-hero-badge">
+                <GraduationCap size={28} className="text-orange" />
+                <div>
+                  <span className="badge-title">{teacher?.gelar || 'Guru Vokasi'}</span>
+                  <span className="badge-nisn">{schedules.length} sesi mengajar</span>
+                </div>
+              </div>
+            </section>
+
+            <MagicBento
+              items={guruBentoItems}
+              columns={4}
+              gap={16}
+              glowColor="232, 112, 42"
+              theme={theme === 'dark' ? 'dark' : 'light'}
+            />
 
         <div className="siswa-content-card">
-          <div className="siswa-nav-tabs">
-            <button className={`siswa-tab-btn ${activeTab === 'kelas' ? 'active' : ''}`} onClick={() => setActiveTab('kelas')}>
-              <Calendar size={17} />
-              <span>Kelas &amp; Jadwal</span>
-            </button>
-            <button className={`siswa-tab-btn ${activeTab === 'presensi' ? 'active' : ''}`} onClick={() => setActiveTab('presensi')}>
-              <UserCheck size={17} />
-              <span>Presensi</span>
-            </button>
-            <button className={`siswa-tab-btn ${activeTab === 'materi' ? 'active' : ''}`} onClick={() => setActiveTab('materi')}>
-              <BookOpen size={17} />
-              <span>Materi</span>
-            </button>
-            <button className={`siswa-tab-btn ${activeTab === 'tugas' ? 'active' : ''}`} onClick={() => setActiveTab('tugas')}>
-              <ClipboardList size={17} />
-              <span>Tugas &amp; Penilaian</span>
-            </button>
-            {examFeatureOn && (
-              <button className={`siswa-tab-btn ${activeTab === 'ujian' ? 'active' : ''}`} onClick={() => setActiveTab('ujian')}>
-                <Award size={17} />
-                <span>Ujian / CBT</span>
-              </button>
-            )}
-          </div>
-
-          
           {activeTab === 'kelas' && (
             <div className="siswa-tab-pane">
               <div className="guru-toolbar">
@@ -1485,6 +1635,8 @@ export default function DashboardGuru() {
             </div>
           )}
         </div>
+          </>
+        )}
       </main>
 
       
@@ -1917,6 +2069,20 @@ export default function DashboardGuru() {
         onClose={() => { setQuestionsExam(null); setQuestions([]); }}
         onAdd={handleAddQuestion}
         onDelete={handleDeleteQuestion}
+      />
+
+      {/* Glass Confirmation Modal */}
+      <GlassConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        cancelText={confirmState.cancelText}
+        tone={confirmState.tone}
+        extraDetails={confirmState.extraDetails}
+        loading={confirmState.loading}
+        onConfirm={confirmState.onConfirm}
+        onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

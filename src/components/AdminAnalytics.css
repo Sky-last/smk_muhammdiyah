@@ -115,3 +115,43 @@
 @media (max-width: 900px) {
   .analytics-grid-2 { grid-template-columns: 1fr; }
 }
+
+/* ===== Dark Mode Support ===== */
+html.dark .analytics-chart-card {
+  background: var(--card-bg, rgba(255, 255, 255, 0.03));
+  border-color: var(--card-border, rgba(255, 255, 255, 0.12));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+html.dark .analytics-chart-card h4,
+html.dark .rank-name {
+  color: var(--text-strong, #f8fafc);
+}
+
+html.dark .range-btn {
+  background: var(--input-bg, rgba(255, 255, 255, 0.06));
+  border-color: var(--input-border, rgba(255, 255, 255, 0.15));
+  color: var(--text-soft, #cbd5e1);
+}
+
+html.dark .range-btn:hover {
+  border-color: var(--accent, #fb923c);
+  color: var(--accent, #fb923c);
+}
+
+html.dark .range-btn.active {
+  background: var(--accent, #fb923c);
+  border-color: var(--accent, #fb923c);
+  color: #fff;
+}
+
+html.dark .analytics-rank li:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+html.dark .rank-pos {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-soft, #cbd5e1);
+}
+

@@ -1,9 +1,15 @@
 /* Teacher Directory Styles - Premium Modern Design */
 
 .teachers-section {
-  padding: 90px 0;
-  background: #ffffff;
+  padding: 32px 0 60px 0;
+  background: var(--bg-main, #ffffff);
   position: relative;
+}
+
+.teachers-section .container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
 }
 
 .teachers-grid {
@@ -791,5 +797,365 @@ a.contact-item:hover {
     right: 10px !important;
     width: 34px !important;
     height: 34px !important;
+  }
+}
+
+/* ============================================================ */
+/* TOOLBAR, SEARCH, FILTERS & 10-ITEM PAGINATION (UI/UX UPGRADE) */
+/* ============================================================ */
+
+.teacher-toolbar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 32px;
+  margin-bottom: 20px;
+}
+
+.teacher-search-box {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.teacher-search-box .search-icon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--slate-400, #94a3b8);
+  pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.teacher-search-box input {
+  width: 100%;
+  padding: 13px 44px 13px 48px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-light, #e2e8f0);
+  border-radius: var(--radius-full, 9999px);
+  font-size: 0.9375rem;
+  color: var(--slate-800, #1e293b);
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: all 0.25s ease;
+  outline: none;
+}
+
+.teacher-search-box input:focus {
+  border-color: var(--primary, #ea580c);
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.12), 0 0 0 3px rgba(234, 88, 12, 0.08);
+}
+
+.teacher-search-box input:focus + .search-icon {
+  color: var(--primary, #ea580c);
+}
+
+.teacher-search-box .clear-search-btn {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--slate-100, #f1f5f9);
+  border: none;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--slate-500, #64748b);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.teacher-search-box .clear-search-btn:hover {
+  background: var(--slate-200, #e2e8f0);
+  color: var(--slate-800, #1e293b);
+}
+
+/* Department Filter Pills */
+.teacher-dept-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dept-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: var(--radius-full, 9999px);
+  background: #ffffff;
+  border: 1.5px solid var(--border-light, #e2e8f0);
+  color: var(--slate-600, #475569);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.dept-pill-btn:hover {
+  border-color: rgba(234, 88, 12, 0.4);
+  color: var(--primary, #ea580c);
+  transform: translateY(-1px);
+}
+
+.dept-pill-btn.active {
+  background: var(--primary, #ea580c);
+  border-color: var(--primary, #ea580c);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.3);
+}
+
+.dept-pill-btn .pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--slate-100, #f1f5f9);
+  color: var(--slate-600, #475569);
+  transition: all 0.2s ease;
+}
+
+.dept-pill-btn.active .pill-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+/* Count Strip - Aesthetic Modern Strip */
+.teacher-count-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 16px 0 24px;
+  padding: 10px 18px;
+  background: #ffffff;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 14px;
+  font-size: 0.84rem;
+  color: var(--slate-500, #64748b);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.teacher-status-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.teacher-status-icon {
+  color: var(--primary, #ea580c);
+  flex-shrink: 0;
+}
+
+.teacher-count-badge strong {
+  color: var(--slate-800, #1e293b);
+  font-weight: 700;
+}
+
+.teacher-status-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.teacher-page-indicator-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--primary, #ea580c);
+  background: rgba(234, 88, 12, 0.08);
+  border: 1px solid rgba(234, 88, 12, 0.2);
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+.teacher-page-indicator-text strong {
+  font-weight: 800;
+}
+
+.teacher-limit-badge {
+  font-size: 0.725rem;
+  font-weight: 700;
+  color: var(--slate-500, #64748b);
+  background: var(--slate-100, #f1f5f9);
+  border: 1px solid var(--border-light, #e2e8f0);
+  padding: 4px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+/* Empty Box */
+.teacher-empty-box {
+  text-align: center;
+  padding: 60px 24px;
+  background: #ffffff;
+  border-radius: 20px;
+  border: 1.5px dashed var(--border-light, #e2e8f0);
+  max-width: 520px;
+  margin: 20px auto;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+}
+
+.teacher-empty-box .empty-icon {
+  color: var(--slate-300, #cbd5e1);
+  margin-bottom: 12px;
+}
+
+.teacher-empty-box h3 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--slate-800, #1e293b);
+  margin-bottom: 8px;
+}
+
+.teacher-empty-box p {
+  font-size: 0.875rem;
+  color: var(--slate-500, #64748b);
+  line-height: 1.5;
+  margin-bottom: 20px;
+}
+
+.btn-reset-filter {
+  padding: 10px 20px;
+  border-radius: 9999px;
+  background: var(--primary, #ea580c);
+  color: #ffffff;
+  border: none;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.28);
+  transition: all 0.25s ease;
+}
+
+.btn-reset-filter:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.35);
+}
+
+/* Modern Pagination Bar (10 data per page) */
+.teacher-pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border-light, #e2e8f0);
+  flex-wrap: wrap;
+}
+
+.pagination-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-light, #e2e8f0);
+  color: var(--slate-700, #334155);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.pagination-nav-btn:hover:not(:disabled) {
+  border-color: var(--primary, #ea580c);
+  color: var(--primary, #ea580c);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.15);
+}
+
+.pagination-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.pagination-numbers-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pagination-num-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-light, #e2e8f0);
+  color: var(--slate-700, #334155);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pagination-num-btn:hover:not(.active) {
+  border-color: var(--primary, #ea580c);
+  color: var(--primary, #ea580c);
+}
+
+.pagination-num-btn.active {
+  background: var(--primary, #ea580c);
+  border-color: var(--primary, #ea580c);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+  transform: scale(1.05);
+}
+
+@media (max-width: 640px) {
+  .teacher-toolbar-container {
+    margin-top: 20px;
+    gap: 12px;
+  }
+
+  .teacher-dept-filters {
+    gap: 6px;
+  }
+
+  .dept-pill-btn {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .teacher-count-strip {
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .pagination-nav-btn {
+    padding: 8px 14px;
+    font-size: 0.8rem;
+  }
+
+  .pagination-num-btn {
+    min-width: 36px;
+    height: 36px;
+    font-size: 0.8125rem;
   }
 }

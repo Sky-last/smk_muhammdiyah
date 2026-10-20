@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, LogOut, GraduationCap, BookOpen, Layers, Calendar,
   FileText, Video, Link2, ClipboardList, Award,
   ChevronRight, Clock, UserCheck, Paperclip, CheckCircle2,
   Search, Inbox, PlayCircle, MessageSquareQuote, AlertTriangle, Lock,
-  CalendarClock, ShieldAlert,
+  CalendarClock, ShieldAlert, LayoutDashboard, Sparkles, ArrowRight, CheckCircle,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
@@ -19,6 +19,14 @@ import PresensiSiswa from '../components/siswa/PresensiSiswa';
 import './DashboardSiswa.css';
 import './DashboardGuru.css';
 import './DashboardSiswaModular.css';
+import { useTheme } from '../hooks/useTheme';
+import { useHeaderScroll } from '../hooks/useHeaderScroll';
+import AnimatedThemeToggler from '../components/AnimatedThemeToggler';
+import MobileBottomNav from '../components/MobileBottomNav';
+import MagicBento from '../components/ui/MagicBento';
+import { Skeleton, DashboardSkeleton } from '../components/ui/Skeleton';
+import GlassConfirmModal from '../components/ui/GlassConfirmModal';
+import '../styles/portal-shell.css';
 
 const HARI_ORDER = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
 
@@ -71,6 +79,8 @@ const statusTugas = (sub) => {
 export default function DashboardSiswa() {
   const navigate = useNavigate();
   const { user, profile, loading, signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const isHeaderHidden = useHeaderScroll();
 
   const [student, setStudent] = useState(null);
   const [schedules, setSchedules] = useState([]);
@@ -83,7 +93,7 @@ export default function DashboardSiswa() {
   const [attendance, setAttendance] = useState([]);
   const [unlockedExams, setUnlockedExams] = useState(new Set());
   const [dataLoading, setDataLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState('mapel');
+  const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedSubject, setSelectedSubject] = useState(null);
   const [examFeatureOn, setExamFeatureOn] = useState(true);
   
@@ -105,6 +115,19 @@ export default function DashboardSiswa() {
   const [examTarget, setExamTarget] = useState(null);
   const [subBusy, setSubBusy] = useState(false);
   const [subError, setSubError] = useState('');
+
+  // State untuk Glass Confirmation Modal
+  const [confirmState, setConfirmState] = useState({
+    open: false,
+    title: '',
+    message: '',
+    confirmText: 'Ya, Lanjutkan',
+    cancelText: 'Batal',
+    tone: 'danger',
+    extraDetails: null,
+    onConfirm: null,
+    loading: false,
+  });
 
   
   useEffect(() => {
@@ -235,11 +258,26 @@ export default function DashboardSiswa() {
     };
   }, []);
 
-  const handleLogout = async () => {
-    const ok = window.confirm('Keluar dari akun siswa? Anda perlu login kembali untuk masuk ke LMS.');
-    if (!ok) return;
-    await signOut();
-    navigate('/login/siswa');
+  const handleLogout = () => {
+    setConfirmState({
+      open: true,
+      tone: 'logout',
+      title: 'Keluar dari Akun Siswa?',
+      message: 'Sesi belajar Anda di LMS akan diakhiri. Pastikan catatan dan tugas Anda telah tersimpan dengan baik.',
+      confirmText: 'Keluar Sekarang',
+      cancelText: 'Tetap di Sini',
+      loading: false,
+      extraDetails: null,
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        try {
+          await signOut();
+          navigate('/login/siswa');
+        } finally {
+          setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
+        }
+      },
+    });
   };
 
   
@@ -405,6 +443,19 @@ export default function DashboardSiswa() {
     return getExamSession(exam, clockNow).canStart && jumlahSoal > 0;
   }).length, [examRows, clockNow]);
 
+  const todayDayName = useMemo(() => {
+    const days = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+    return days[new Date().getDay()];
+  }, []);
+
+  const todaySchedules = useMemo(() => {
+    return sortedSchedules.filter((s) => (s.hari || '').toLowerCase() === todayDayName);
+  }, [sortedSchedules, todayDayName]);
+
+  const pendingAssignments = useMemo(() => {
+    return tugasRows.filter(({ sub }) => statusTugas(sub).key === 'open');
+  }, [tugasRows]);
+
   
   const handleSubmitAssignment = async ({ file, link, note }) => {
     if (!student || !submitTarget) return;
@@ -445,6 +496,69 @@ export default function DashboardSiswa() {
       setSubBusy(false);
     }
   };
+
+  const studentClassName = student?.classes?.nama || '-';
+
+  const siswaBentoItems = useMemo(() => {
+    const items = [
+      {
+        id: 'mapel',
+        icon: BookOpen,
+        iconColor: '#e8702a',
+        glowColor: '232, 112, 42',
+        label: 'Akademik',
+        title: 'Mata Pelajaran',
+        value: subjects.length,
+        note: `Kelas ${studentClassName}`,
+        description: 'Daftar mata pelajaran aktif semester ini',
+        onClick: () => { setActiveTab('mapel'); setSelectedSubject(null); }
+      },
+      {
+        id: 'tugas',
+        icon: ClipboardList,
+        iconColor: '#f97316',
+        glowColor: '249, 115, 22',
+        label: 'Evaluasi',
+        title: 'Tugas Terbuka',
+        value: assignments.length,
+        note: `${tugasStats.open} belum dikumpul`,
+        badge: tugasStats.open > 0 ? `${tugasStats.open} Tugas Baru` : 'Tuntas',
+        description: 'Tenggat waktu pengumpulan tugas & portofolio',
+        onClick: () => { setActiveTab('tugas'); setFTugasStatus('open'); }
+      },
+    ];
+
+    if (examFeatureOn) {
+      items.push({
+        id: 'ujian',
+        icon: Award,
+        iconColor: '#a855f7',
+        glowColor: '168, 85, 247',
+        label: 'CBT Online',
+        title: 'Ujian Aktif',
+        value: examOpenCount,
+        note: examOpenCount > 0 ? 'Siap dikerjakan' : 'Belum ada sesi',
+        badge: examOpenCount > 0 ? 'Sesi Dibuka' : undefined,
+        description: 'Asesmen sumatif & ujian berbasis komputer',
+        onClick: () => setActiveTab('ujian')
+      });
+    }
+
+    items.push({
+      id: 'materi',
+      icon: Layers,
+      iconColor: '#10b981',
+      glowColor: '16, 185, 129',
+      label: 'Bahan Ajar',
+      title: 'Materi Tersedia',
+      value: materials.length,
+      note: 'Dari guru pengampu',
+      description: 'E-book, modul PDF, dan rekaman materi',
+      onClick: () => { setActiveTab('mapel'); setSelectedSubject(null); }
+    });
+
+    return items;
+  }, [subjects.length, studentClassName, assignments.length, tugasStats.open, examFeatureOn, examOpenCount, materials.length]);
 
   if (loading || !user || profile?.role !== 'siswa') return null;
 
@@ -530,14 +644,18 @@ export default function DashboardSiswa() {
         : berjalan ? 'is-warn' : 'is-draft';
 
     return (
-      <article key={x.id} className="guru-item-card">
-        <div className="guru-item-head">
-          <span className="guru-item-icon is-purple"><Award size={18} /></span>
-          <div className="guru-item-heading">
-            <strong>{x.judul}</strong>
-            <span className="guru-item-sub">{subjectName || 'Mata pelajaran'}</span>
+      <article key={x.id} className="guru-wide-card">
+        <div className="guru-wide-head">
+          <div className="guru-wide-title">
+            <span className="guru-item-icon is-purple"><Award size={18} /></span>
+            <div>
+              <strong>{x.judul}</strong>
+              <span className="guru-item-sub">{subjectName || 'Mata pelajaran'}</span>
+            </div>
           </div>
-          <span className={`guru-status ${statusTone}`}>{statusLabel}</span>
+          <div className="guru-wide-side">
+            <span className={`guru-status ${statusTone}`}>{statusLabel}</span>
+          </div>
         </div>
 
         <div className="guru-item-tags">
@@ -592,7 +710,28 @@ export default function DashboardSiswa() {
           <button
             type="button"
             className="guru-primary-btn"
-            onClick={() => setExamTarget({ ...x, jumlah_soal: jumlahSoal })}
+            onClick={() => {
+              // Jika ujian sudah berjalan/selesai/terhenti/terkunci, langsung buka
+              if (dibatalkan || selesai || berjalan || terkunci) {
+                setExamTarget({ ...x, jumlah_soal: jumlahSoal });
+                return;
+              }
+              // Konfirmasi mulai ujian baru
+              setConfirmState({
+                open: true,
+                tone: 'warning',
+                title: `Mulai Ujian: ${x.judul}?`,
+                message: `Durasi pengerjaan ${x.durasi_menit} menit akan langsung berjalan otomatis setelah Anda masuk. Sistem akan mendeteksi jika Anda berpindah tab atau meminimalkan browser.`,
+                extraDetails: 'Pastikan koneksi internet stabil dan daya perangkat cukup sebelum memulai ujian.',
+                confirmText: 'Mulai Ujian Sekarang',
+                cancelText: 'Nanti Dulu',
+                loading: false,
+                onConfirm: () => {
+                  setConfirmState((prev) => ({ ...prev, open: false }));
+                  setExamTarget({ ...x, jumlah_soal: jumlahSoal });
+                },
+              });
+            }}
             disabled={disabled}
             title={
               disabled
@@ -612,15 +751,27 @@ export default function DashboardSiswa() {
     );
   };
 
+  const mobileNavItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, active: activeTab === 'dashboard', onClick: () => { setActiveTab('dashboard'); setSelectedSubject(null); } },
+    { id: 'mapel', label: 'Mata Pelajaran', icon: BookOpen, active: activeTab === 'mapel', onClick: () => { setActiveTab('mapel'); setSelectedSubject(null); } },
+    { id: 'jadwal', label: 'Jadwal', icon: Calendar, active: activeTab === 'jadwal', onClick: () => setActiveTab('jadwal') },
+    { id: 'presensi', label: 'Presensi', icon: UserCheck, active: activeTab === 'presensi', onClick: () => setActiveTab('presensi') },
+    { id: 'tugas', label: 'Tugas Saya', icon: ClipboardList, active: activeTab === 'tugas', onClick: () => setActiveTab('tugas') },
+    ...(examFeatureOn
+      ? [{ id: 'ujian', label: 'Ujian / CBT', icon: Award, active: activeTab === 'ujian', onClick: () => setActiveTab('ujian') }]
+      : []),
+  ];
+
   return (
-    <div className="dashboard-siswa-root">
+    <div className={`dashboard-siswa-root dashboard-shell ${isHeaderHidden ? 'ps-header-hidden' : ''}`}>
       <header className="siswa-top-navbar">
         <div className="siswa-navbar-container">
           <div className="siswa-brand-group">
-            <Link to="/" className="siswa-back-link" title="Kembali ke Beranda Utama">
-              <ArrowLeft size={18} />
-              <span>Beranda</span>
-            </Link>
+            <div className="ps-traffic-lights">
+              <span className="ps-tl ps-tl-red" />
+              <span className="ps-tl ps-tl-yellow" />
+              <span className="ps-tl ps-tl-green" />
+            </div>
             <div className="siswa-brand-divider" />
             <div className="siswa-brand-meta">
               <img src={ASSETS.logos.official} alt="Logo SMK Mapan" className="siswa-logo-img" />
@@ -639,6 +790,12 @@ export default function DashboardSiswa() {
                 <span className="siswa-meta-class">{className}</span>
               </div>
             </div>
+            <AnimatedThemeToggler
+              theme={theme}
+              onThemeChange={setTheme}
+              className="ps-theme-toggle"
+              title={theme === 'dark' ? 'Mode terang' : 'Mode gelap'}
+            />
             <button onClick={handleLogout} className="btn-siswa-logout" title="Keluar dari akun LMS">
               <LogOut size={16} />
               <span>Keluar</span>
@@ -647,130 +804,317 @@ export default function DashboardSiswa() {
         </div>
       </header>
 
-      <main className="siswa-main-container">
-        <section className="siswa-hero-banner">
-          <div className="siswa-hero-text">
-            <div className="siswa-live-tag">
-              <span className="pulse-dot" />
-              <span>PORTAL SISWA AKTIF &bull; SEMESTER GENAP 2026</span>
-            </div>
-            <h1 className="siswa-hero-title">
-              Assalamu'alaikum, <span className="text-orange">{displayName}</span>
-            </h1>
-            <p className="siswa-hero-desc">
-              Semua materi, tugas, dan ujian dari guru-guru Anda di kelas {className}
-              tersedia di sini.
-            </p>
-          </div>
-          <div className="siswa-hero-badge">
-            <GraduationCap size={28} className="text-orange" />
-            <div>
-              <span className="badge-title">{majorName}</span>
-              <span className="badge-nisn">NISN: {student?.nisn || '-'}</span>
-            </div>
-          </div>
-        </section>
-
-        <div className="siswa-kpi-grid">
+      {/* Sidebar/bottom-nav ala KerenTal */}
+      <div className="siswa-nav-tabs ps-sidebar">
+        <button
+          className={`siswa-tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
+          onClick={() => { setActiveTab('dashboard'); setSelectedSubject(null); }}
+        >
+          <LayoutDashboard size={17} />
+          <span>Dashboard</span>
+        </button>
+        <button
+          className={`siswa-tab-btn ${activeTab === 'mapel' ? 'active' : ''}`}
+          onClick={() => { setActiveTab('mapel'); setSelectedSubject(null); }}
+        >
+          <BookOpen size={17} />
+          <span>Mata Pelajaran</span>
+        </button>
+        <button
+          className={`siswa-tab-btn ${activeTab === 'jadwal' ? 'active' : ''}`}
+          onClick={() => setActiveTab('jadwal')}
+        >
+          <Calendar size={17} />
+          <span>Jadwal Kelas</span>
+        </button>
+        <button
+          className={`siswa-tab-btn ${activeTab === 'presensi' ? 'active' : ''}`}
+          onClick={() => setActiveTab('presensi')}
+        >
+          <UserCheck size={17} />
+          <span>Presensi</span>
+        </button>
+        <button
+          className={`siswa-tab-btn ${activeTab === 'tugas' ? 'active' : ''}`}
+          onClick={() => setActiveTab('tugas')}
+        >
+          <ClipboardList size={17} />
+          <span>Tugas Saya</span>
+        </button>
+        {examFeatureOn && (
           <button
-            type="button"
-            className="kpi-card guru-kpi-btn"
-            onClick={() => { setActiveTab('mapel'); setSelectedSubject(null); }}
+            className={`siswa-tab-btn ${activeTab === 'ujian' ? 'active' : ''}`}
+            onClick={() => setActiveTab('ujian')}
           >
-            <div className="kpi-icon-box bg-blue"><BookOpen size={22} /></div>
-            <div className="kpi-info">
-              <span className="kpi-lbl">Mata Pelajaran</span>
-              <strong className="kpi-val">{subjects.length}</strong>
-              <span className="kpi-sub text-blue">Di kelas {className}</span>
-            </div>
+            <Award size={17} />
+            <span>Ujian / CBT</span>
           </button>
-
-          <button
-            type="button"
-            className="kpi-card guru-kpi-btn"
-            onClick={() => { setActiveTab('tugas'); setFTugasStatus('open'); }}
-          >
-            <div className="kpi-icon-box bg-orange"><ClipboardList size={22} /></div>
-            <div className="kpi-info">
-              <span className="kpi-lbl">Tugas</span>
-              <strong className="kpi-val">{assignments.length}</strong>
-              <span className="kpi-sub text-orange">{tugasStats.open} belum dikumpulkan</span>
-            </div>
-          </button>
-
-          {examFeatureOn && (
-            <button
-              type="button"
-              className="kpi-card guru-kpi-btn"
-              onClick={() => setActiveTab('ujian')}
-            >
-              <div className="kpi-icon-box bg-purple"><Award size={22} /></div>
-              <div className="kpi-info">
-                <span className="kpi-lbl">Ujian Aktif</span>
-                <strong className="kpi-val">{examOpenCount}</strong>
-                <span className="kpi-sub text-purple">
-                  {examOpenCount > 0 ? 'Siap dikerjakan' : 'Belum ada sesi dibuka'}
-                </span>
-              </div>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="kpi-card guru-kpi-btn"
-            onClick={() => setActiveTab('mapel')}
-          >
-            <div className="kpi-icon-box bg-emerald"><Layers size={22} /></div>
-            <div className="kpi-info">
-              <span className="kpi-lbl">Materi Tersedia</span>
-              <strong className="kpi-val">{materials.length}</strong>
-              <span className="kpi-sub text-emerald">Dari semua guru</span>
-            </div>
+        )}
+        <div className="ps-sidebar-footer">
+          <button className="ps-sidebar-logout" onClick={handleLogout} title="Keluar">
+            <LogOut size={20} />
+            <span>Keluar</span>
           </button>
         </div>
+      </div>
+
+      <MobileBottomNav items={mobileNavItems} maxPerSlide={3} label="Navigasi portal siswa" />
+
+      <main className="siswa-main-container">
+        {dataLoading || loading ? (
+          <DashboardSkeleton cards={4} showHero={activeTab === 'dashboard'} />
+        ) : (
+          <>
+            {/* Banner dan KPI Grid HANYA muncul di menu Dashboard sesuai permintaan user agar tidak tercampur */}
+            {activeTab === 'dashboard' && (
+              <>
+                <section className="siswa-hero-banner">
+                  <div className="siswa-hero-text">
+                    <div className="siswa-live-tag">
+                      <span className="pulse-dot" />
+                      <span>PORTAL SISWA AKTIF &bull; SEMESTER GENAP 2026</span>
+                    </div>
+                    <h1 className="siswa-hero-title">
+                      Assalamu'alaikum, <span className="text-orange">{displayName}</span>
+                    </h1>
+                    <p className="siswa-hero-desc">
+                      Semua materi, tugas, dan ujian dari guru-guru Anda di kelas {className}
+                      tersedia di sini.
+                    </p>
+                  </div>
+                  <div className="siswa-hero-badge">
+                    <GraduationCap size={28} className="text-orange" />
+                    <div>
+                      <span className="badge-title">{majorName}</span>
+                      <span className="badge-nisn">NISN: {student?.nisn || '-'}</span>
+                    </div>
+                  </div>
+                </section>
+
+                <MagicBento
+                  items={siswaBentoItems}
+                  columns={4}
+                  gap={16}
+                  glowColor="232, 112, 42"
+                  theme={theme === 'dark' ? 'dark' : 'light'}
+                />
+              </>
+            )}
+
+        {/* Header Bersih dan Rapi untuk Menu Selain Dashboard */}
+        {activeTab !== 'dashboard' && (
+          <div className="siswa-tab-header-banner">
+            <div>
+              <h1 className="siswa-tab-header-title">
+                {activeTab === 'mapel' && (activeSubject ? activeSubject.nama : 'Mata Pelajaran')}
+                {activeTab === 'jadwal' && 'Jadwal Kelas'}
+                {activeTab === 'presensi' && 'Presensi Kehadiran Siswa'}
+                {activeTab === 'tugas' && 'Tugas & Evaluasi Siswa'}
+                {activeTab === 'ujian' && 'Ujian & CBT Online'}
+              </h1>
+              <p className="siswa-tab-header-desc">
+                {activeTab === 'mapel' && (activeSubject ? `Pengampu: ${activeSubject.teachers.join(', ') || 'Guru Pengampu'}` : `Daftar seluruh mata pelajaran dan materi belajar di kelas ${className}`)}
+                {activeTab === 'jadwal' && `Jadwal tatap muka dan kegiatan belajar mengajar mingguan kelas ${className}`}
+                {activeTab === 'presensi' && `Rekap dan riwayat absensi kehadiran kelas ${className}`}
+                {activeTab === 'tugas' && `Kumpulkan tugas dan pantau hasil penilaian guru Anda`}
+                {activeTab === 'ujian' && `Pelaksanaan ujian dan evaluasi berbasis komputer terintegrasi`}
+              </p>
+            </div>
+            <button
+              type="button"
+              className="guru-primary-btn"
+              style={{ padding: '8px 14px', fontSize: '0.75rem', borderRadius: '10px' }}
+              onClick={() => { setActiveTab('dashboard'); setSelectedSubject(null); }}
+            >
+              <LayoutDashboard size={14} /> Ke Dashboard
+            </button>
+          </div>
+        )}
 
         <div className="siswa-content-card">
-          <div className="siswa-nav-tabs">
-            <button
-              className={`siswa-tab-btn ${activeTab === 'mapel' ? 'active' : ''}`}
-              onClick={() => { setActiveTab('mapel'); setSelectedSubject(null); }}
-            >
-              <BookOpen size={17} />
-              <span>Mata Pelajaran</span>
-            </button>
-            <button
-              className={`siswa-tab-btn ${activeTab === 'jadwal' ? 'active' : ''}`}
-              onClick={() => setActiveTab('jadwal')}
-            >
-              <Calendar size={17} />
-              <span>Jadwal Kelas</span>
-            </button>
-            <button
-              className={`siswa-tab-btn ${activeTab === 'presensi' ? 'active' : ''}`}
-              onClick={() => setActiveTab('presensi')}
-            >
-              <UserCheck size={17} />
-              <span>Presensi</span>
-            </button>
-            <button
-              className={`siswa-tab-btn ${activeTab === 'tugas' ? 'active' : ''}`}
-              onClick={() => setActiveTab('tugas')}
-            >
-              <ClipboardList size={17} />
-              <span>Tugas Saya</span>
-            </button>
-            {examFeatureOn && (
-              <button
-                className={`siswa-tab-btn ${activeTab === 'ujian' ? 'active' : ''}`}
-                onClick={() => setActiveTab('ujian')}
-              >
-                <Award size={17} />
-                <span>Ujian / CBT</span>
-              </button>
-            )}
-          </div>
+          {/* MENU 1: DASHBOARD OVERVIEW */}
+          {activeTab === 'dashboard' && (
+            <div className="siswa-tab-pane">
+              {/* Alert jika ada Ujian Aktif */}
+              {examOpenCount > 0 && (
+                <div className="dash-exam-alert-card">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(168, 85, 247, 0.2)', color: '#c084fc', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Award size={22} />
+                    </div>
+                    <div>
+                      <strong style={{ fontSize: '0.9375rem', display: 'block', color: 'var(--ps-strong)' }}>
+                        Ada {examOpenCount} Sesi Ujian CBT Sedang Dibuka!
+                      </strong>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--ps-soft)' }}>
+                        Segera buka sesi ujian Anda sebelum batas waktu berakhir.
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="guru-primary-btn"
+                    onClick={() => setActiveTab('ujian')}
+                  >
+                    Kerjakan Ujian <ArrowRight size={14} />
+                  </button>
+                </div>
+              )}
 
-          
+              {/* Grid 2 Kolom: Jadwal Hari Ini & Tugas Perlu Diselesaikan */}
+              <div className="dash-widget-grid">
+                {/* Widget Jadwal Hari Ini */}
+                <div className="dash-widget-box">
+                  <div className="dash-widget-head">
+                    <h3 className="dash-widget-title">
+                      <Calendar size={18} className="text-orange" />
+                      <span>Jadwal Hari Ini ({todayDayName ? todayDayName.charAt(0).toUpperCase() + todayDayName.slice(1) : 'Hari Ini'})</span>
+                    </h3>
+                    <button
+                      type="button"
+                      className="dash-widget-cta"
+                      onClick={() => setActiveTab('jadwal')}
+                    >
+                      Lihat Semua <ArrowRight size={13} />
+                    </button>
+                  </div>
+
+                  {todaySchedules.length === 0 ? (
+                    <div className="guru-empty-box" style={{ padding: '24px 16px', borderRadius: 14 }}>
+                      <Inbox size={24} />
+                      <strong style={{ fontSize: '0.85rem' }}>Tidak ada jadwal kelas hari ini</strong>
+                      <span style={{ fontSize: '0.75rem' }}>Waktu yang pas untuk mempelajari materi mandiri atau mengerjakan tugas.</span>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {todaySchedules.map((s) => (
+                        <div
+                          key={s.id}
+                          className="siswa-day-item"
+                          style={{ cursor: 'pointer' }}
+                          onClick={() => { setActiveTab('mapel'); setSelectedSubject(s.subject_id); }}
+                        >
+                          <span className="siswa-day-time">{s.jam_mulai} - {s.jam_selesai}</span>
+                          <div className="siswa-day-body">
+                            <strong>{s.subjects?.nama || 'Mata Pelajaran'}</strong>
+                            <span><UserCheck size={12} /> {s.teachers?.nama || 'Guru Pengampu'}</span>
+                          </div>
+                          <ChevronRight size={16} style={{ color: 'var(--ps-faint)', flexShrink: 0 }} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Widget Tugas Menunggu Diselesaikan */}
+                <div className="dash-widget-box">
+                  <div className="dash-widget-head">
+                    <h3 className="dash-widget-title">
+                      <ClipboardList size={18} className="text-orange" />
+                      <span>Tugas Perlu Dikerjakan ({pendingAssignments.length})</span>
+                    </h3>
+                    <button
+                      type="button"
+                      className="dash-widget-cta"
+                      onClick={() => { setActiveTab('tugas'); setFTugasStatus('open'); }}
+                    >
+                      Buka Tugas <ArrowRight size={13} />
+                    </button>
+                  </div>
+
+                  {pendingAssignments.length === 0 ? (
+                    <div className="guru-empty-box" style={{ padding: '24px 16px', borderRadius: 14 }}>
+                      <CheckCircle2 size={24} style={{ color: '#10b981' }} />
+                      <strong style={{ fontSize: '0.85rem' }}>Semua tugas sudah dikumpulkan!</strong>
+                      <span style={{ fontSize: '0.75rem' }}>Pertahankan prestasimu. Belum ada tanggungan tugas baru.</span>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {pendingAssignments.slice(0, 3).map(({ assignment: a, subject }) => (
+                        <div
+                          key={a.id}
+                          className="task-row-card"
+                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px' }}
+                        >
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                              <span className="task-subject-tag">{subject?.nama || 'Tugas'}</span>
+                              <span style={{ fontSize: '0.6875rem', color: 'var(--ps-faint)' }}>&bull; Batas: {formatTanggalPendek(a.deadline)}</span>
+                            </div>
+                            <strong className="task-title-text" style={{ fontSize: '0.85rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>
+                              {a.judul}
+                            </strong>
+                          </div>
+                          <button
+                            type="button"
+                            className="guru-primary-btn"
+                            style={{ padding: '6px 12px', fontSize: '0.72rem', flexShrink: 0 }}
+                            onClick={() => {
+                              setSubError('');
+                              setSubmitTarget({ assignment: a, subjectName: subject?.nama });
+                            }}
+                          >
+                            <Paperclip size={12} /> Kumpulkan
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Widget Akses Cepat Mata Pelajaran */}
+              <div style={{ marginTop: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <BookOpen size={18} className="text-orange" />
+                    <strong style={{ fontSize: '0.9375rem', color: 'var(--ps-strong)' }}>Mata Pelajaran Kelas {className}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    className="dash-widget-cta"
+                    onClick={() => { setActiveTab('mapel'); setSelectedSubject(null); }}
+                  >
+                    Lihat Semua ({subjects.length}) <ArrowRight size={13} />
+                  </button>
+                </div>
+
+                {subjects.length === 0 ? (
+                  <div className="guru-empty-box">
+                    <Inbox size={26} />
+                    <strong>Belum ada mata pelajaran</strong>
+                    <span>Hubungi administrator sekolah untuk penugasan kelas Anda.</span>
+                  </div>
+                ) : (
+                  <div className="siswa-mapel-grid">
+                    {subjects.slice(0, 4).map((s) => (
+                      <button
+                        key={s.id}
+                        className="siswa-mapel-card"
+                        onClick={() => { setActiveTab('mapel'); setSelectedSubject(s.id); }}
+                      >
+                        <div className="siswa-mapel-head">
+                          <span className="siswa-mapel-code">{s.kode || 'MAPEL'}</span>
+                          <ChevronRight size={18} />
+                        </div>
+                        <strong className="siswa-mapel-name">{s.nama}</strong>
+                        <span className="siswa-mapel-teacher">
+                          <UserCheck size={14} />
+                          {s.teachers.length ? s.teachers.join(', ') : 'Guru pengampu'}
+                        </span>
+                        <div className="siswa-mapel-stats">
+                          <span>{s.materials.length} materi</span>
+                          <span>{s.assignments.length} tugas</span>
+                          {examFeatureOn && <span>{s.exams.length} ujian</span>}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {activeTab === 'mapel' && !activeSubject && (
             <div className="siswa-tab-pane">
               <div className="guru-toolbar">
@@ -914,7 +1258,7 @@ export default function DashboardSiswa() {
                       <span>Belum ada ujian untuk mapel ini.</span>
                     </div>
                   ) : (
-                    <div className="guru-card-grid">
+                    <div className="guru-stack">
                       {activeSubject.exams.map((x) => renderExamCard(x, activeSubject.nama))}
                     </div>
                   )}
@@ -1095,7 +1439,7 @@ export default function DashboardSiswa() {
                   <span>Ujian akan muncul setelah guru dan admin membukanya.</span>
                 </div>
               ) : (
-                <div className="guru-card-grid">
+                <div className="guru-stack">
                   {examRows.map(({ exam, subject }) => renderExamCard(exam, subject?.nama))}
                 </div>
               )}
@@ -1111,6 +1455,8 @@ export default function DashboardSiswa() {
             </div>
           )}
         </div>
+          </>
+        )}
       </main>
 
       
@@ -1154,6 +1500,20 @@ export default function DashboardSiswa() {
         }
         onClose={() => { setExamTarget(null); loadData(); }}
         onFinished={loadData}
+      />
+
+      {/* Glass Confirmation Modal */}
+      <GlassConfirmModal
+        open={confirmState.open}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        cancelText={confirmState.cancelText}
+        tone={confirmState.tone}
+        extraDetails={confirmState.extraDetails}
+        loading={confirmState.loading}
+        onConfirm={confirmState.onConfirm}
+        onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

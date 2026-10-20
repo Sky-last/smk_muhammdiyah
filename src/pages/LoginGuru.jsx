@@ -202,6 +202,13 @@ export default function LoginGuru() {
               </button>
             </form>
 
+            <div className="login-demo-hint" style={{ marginTop: '14px', padding: '10px 14px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '8px', color: '#94a3b8' }}>
+              <ShieldCheck size={15} style={{ color: '#0ea5e9', flexShrink: 0 }} />
+              <span>
+                <strong style={{ color: '#f8fafc' }}>Demo akun:</strong> Username <code>guru.demo</code> &bull; Password <code>guru2026</code>
+              </span>
+            </div>
+
             <p className="login-admin-link">
               Administrator?{' '}
               <Link to="/login/admin" className="login-link admin-link">
