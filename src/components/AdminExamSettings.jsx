@@ -21,7 +21,7 @@ const formatTanggal = (iso) => {
   }
 };
 
-export default function AdminExamSettings() {
+export default function AdminExamSettings({ hideHeader = false }) {
   const [fiturAktif, setFiturAktif] = useState(true);
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -195,19 +195,21 @@ export default function AdminExamSettings() {
 
   return (
     <div className="aes-root">
-      <div className="aes-header">
-        <div className="aes-header-icon"><ShieldCheck size={22} /></div>
-        <div className="aes-header-text">
-          <h3>Pengaturan Ujian (CBT)</h3>
-          <p>
-            Kendalikan fitur CBT, persetujuan ujian, dan akses di luar jadwal. Ujian buatan guru
-            hanya tampil setelah Anda setujui; siswa hanya bisa mulai saat sesi ujian dibuka.
-          </p>
+      {!hideHeader && (
+        <div className="aes-header">
+          <div className="aes-header-icon"><ShieldCheck size={22} /></div>
+          <div className="aes-header-text">
+            <h3>Pengaturan Ujian (CBT)</h3>
+            <p>
+              Kendalikan fitur CBT, persetujuan ujian, dan akses di luar jadwal. Ujian buatan guru
+              hanya tampil setelah Anda setujui; siswa hanya bisa mulai saat sesi ujian dibuka.
+            </p>
+          </div>
+          <button type="button" className="aes-refresh" onClick={loadData} disabled={loading} title="Muat ulang">
+            <RefreshCw size={15} className={loading ? 'aes-spin' : ''} />
+          </button>
         </div>
-        <button type="button" className="aes-refresh" onClick={loadData} disabled={loading} title="Muat ulang">
-          <RefreshCw size={15} className={loading ? 'aes-spin' : ''} />
-        </button>
-      </div>
+      )}
 
       {needsSetup && (
         <div className="aes-alert is-error" style={{ alignItems: 'flex-start' }}>
@@ -259,15 +261,28 @@ export default function AdminExamSettings() {
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          className={`aes-switch ${fiturAktif ? 'on' : 'off'}`}
-          onClick={handleToggleFitur}
-          disabled={saving === 'fitur' || loading}
-        >
-          {saving === 'fitur' ? <Loader2 size={16} className="aes-spin" /> : null}
-          <span>{fiturAktif ? 'Aktif' : 'Nonaktif'}</span>
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {hideHeader && (
+            <button
+              type="button"
+              className="aes-refresh"
+              onClick={loadData}
+              disabled={loading}
+              title="Muat ulang data ujian"
+            >
+              <RefreshCw size={15} className={loading ? 'aes-spin' : ''} />
+            </button>
+          )}
+          <button
+            type="button"
+            className={`aes-switch ${fiturAktif ? 'on' : 'off'}`}
+            onClick={handleToggleFitur}
+            disabled={saving === 'fitur' || loading}
+          >
+            {saving === 'fitur' ? <Loader2 size={16} className="aes-spin" /> : null}
+            <span>{fiturAktif ? 'Aktif' : 'Nonaktif'}</span>
+          </button>
+        </div>
       </div>
 
       

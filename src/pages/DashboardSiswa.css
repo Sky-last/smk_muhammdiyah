@@ -281,13 +281,13 @@
   display: block;
   font-size: 0.95rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ps-strong, #0f172a);
 }
 
 .badge-nisn {
   display: block;
   font-size: 0.75rem;
-  color: #94a3b8;
+  color: var(--ps-faint, #64748b);
   font-family: monospace;
 }
 
@@ -368,6 +368,11 @@
   border: 1px solid #e2e8f0;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
   overflow: hidden;
+}
+
+/* Jarak KPI bento ke panel konten agar kartu tidak bertumpang tindih. */
+.siswa-main-container > .magic-bento {
+  margin-bottom: 24px;
 }
 
 .siswa-nav-tabs {

@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { ASSETS } from '../data/assets';
-import { SCHOOL_INFO } from '../data/schoolData';
+import { SCHOOL_INFO, MAJORS_DATA, TEACHERS_DATA, SHOWCASE_EPISODES } from '../data/schoolData';
 
 const majorImages = {
   TKJ: ASSETS.majors.tkj,
@@ -114,11 +114,11 @@ export function ContentProvider({ children }) {
   const [content, setContent] = useState({
     schoolInfo: SCHOOL_INFO,
     profileExtras: { visi: '', misi: [], tujuan: '' },
-    majors: [],
-    teachers: [],
+    majors: MAJORS_DATA,
+    teachers: TEACHERS_DATA,
     eskul: [],
     facilities: [],
-    showcase: [],
+    showcase: SHOWCASE_EPISODES,
   });
   const [ppdbSubmissions, setPpdbSubmissions] = useState([]);
   const [contactMessages, setContactMessages] = useState([]);
@@ -152,8 +152,25 @@ export function ContentProvider({ children }) {
       npsn: settings.topbar?.npsn || SCHOOL_INFO.npsn,
       address: settings.kontak?.alamat || SCHOOL_INFO.address,
       operatingHours: settings.kontak?.jam_pelayanan || SCHOOL_INFO.operatingHours,
-      principal: settings.profil?.kepala_sekolah || SCHOOL_INFO.principal,
+      principal: (settings.profil?.kepala_sekolah && settings.profil.kepala_sekolah !== 'Luliadi, M.Pd')
+        ? settings.profil.kepala_sekolah
+        : SCHOOL_INFO.principal,
+      principalPhoto: SCHOOL_INFO.principalPhoto,
     };
+
+    const rawTeachers = (teachersRes.data || []).map(mapTeacher);
+    const mappedTeachers = rawTeachers.map((t) => {
+      if (t.name.includes('Sulastri')) {
+        return { ...t, role: 'Kepala Sekolah', image: t.image || ASSETS.teachers.umiSulastri };
+      }
+      if (t.name.includes('Luliadi') && t.role === 'Kepala Sekolah') {
+        return { ...t, role: 'Wakil Kepala Sekolah & Pengajar Senior' };
+      }
+      return t;
+    });
+    if (mappedTeachers.length > 0) {
+      mappedTeachers.sort((a, b) => (a.role === 'Kepala Sekolah' ? -1 : b.role === 'Kepala Sekolah' ? 1 : 0));
+    }
 
     setContent({
       schoolInfo,
@@ -162,11 +179,11 @@ export function ContentProvider({ children }) {
         misi: settings.profil?.misi || [],
         tujuan: settings.profil?.tujuan || '',
       },
-      majors: (majorsRes.data || []).map(mapMajor),
-      teachers: (teachersRes.data || []).map(mapTeacher),
+      majors: (majorsRes.data && majorsRes.data.length > 0) ? majorsRes.data.map(mapMajor) : MAJORS_DATA,
+      teachers: (mappedTeachers && mappedTeachers.length > 0) ? mappedTeachers : TEACHERS_DATA,
       eskul: (eskulRes.data || []).map(mapEskul),
       facilities: (facilitiesRes.data || []).map(mapFacility),
-      showcase: (videosRes.data || []).map(mapVideo),
+      showcase: (videosRes.data && videosRes.data.length > 0) ? videosRes.data.map(mapVideo) : SHOWCASE_EPISODES,
     });
 
     const ppdbRes = await supabase

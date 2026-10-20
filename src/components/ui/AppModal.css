@@ -183,3 +183,45 @@
 @keyframes gm-rotate {
   to { transform: rotate(360deg); }
 }
+
+/* Dark mode overrides for modal */
+html.dark .gm-dialog {
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+  color: #f8fafc;
+}
+
+html.dark .gm-head,
+html.dark .gm-foot {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html.dark .gm-head h3 {
+  color: #f8fafc;
+}
+
+html.dark .gm-head p {
+  color: #94a3b8;
+}
+
+html.dark .gm-close,
+html.dark .gm-btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
+html.dark .gm-close:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+html.dark .gm-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+

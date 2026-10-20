@@ -1,8 +1,8 @@
-/* Extracurricular Section - SMK Muhammadiyah 8 Medan */
+/* Extracurricular Section - SMK Muhammadiyah */
 
 .eskul-section {
-  padding: 100px 0;
-  background: var(--bg-canvas);
+  padding: 80px 0;
+  background: var(--bg-canvas, #f8fafc);
   position: relative;
   overflow: hidden;
 }
@@ -16,467 +16,119 @@
 }
 
 .blob-1 {
-  width: 500px;
-  height: 500px;
-  background: var(--primary);
-  top: -150px;
-  right: -150px;
+  width: 450px;
+  height: 450px;
+  background: var(--primary, #f97316);
+  top: -120px;
+  right: -100px;
 }
 
 .blob-2 {
-  width: 400px;
-  height: 400px;
-  background: var(--cyan-500);
-  bottom: -100px;
-  left: -100px;
+  width: 380px;
+  height: 380px;
+  background: #0284c7;
+  bottom: -80px;
+  left: -80px;
 }
 
-/* Stats Bar */
-.eskul-stats-bar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  background: var(--bg-soft);
-  border: 1.5px solid var(--border-light);
-  border-radius: var(--radius-xl);
-  padding: 24px 36px;
-  margin-bottom: 56px;
-}
-
-.eskul-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-  text-align: center;
-}
-
-.eskul-stat-val {
-  font-size: 1.875rem;
-  font-weight: 800;
-  color: var(--primary);
-  line-height: 1;
-}
-
-.eskul-stat-lbl {
-  font-size: 0.8125rem;
-  color: var(--slate-500);
-  font-weight: 500;
-}
-
-.eskul-stat-divider {
-  width: 1px;
-  height: 48px;
-  background: var(--border-light);
-  flex-shrink: 0;
-  margin: 0 24px;
-}
-
-/* Main Interactive Layout */
-.eskul-interactive-layout {
+/* 4 Cards Grid */
+.eskul-cards-grid {
   display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 32px;
-  align-items: start;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-top: 40px;
 }
 
-/* Left: Card Column */
-.eskul-card-col {
-  position: sticky;
-  top: 100px;
-}
-
-.eskul-scroll-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.eskul-scroll-label {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--slate-500);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.eskul-scroll-controls {
-  display: flex;
-  gap: 6px;
-}
-
-.scroll-ctrl-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-soft);
-  border: 1px solid var(--border-light);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--slate-600);
-  cursor: pointer;
-  transition: all var(--transition-fast);
-}
-
-.scroll-ctrl-btn:hover:not(:disabled) {
-  background: var(--primary-50);
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.scroll-ctrl-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Cards Viewport */
-.eskul-cards-viewport {
+.eskul-simple-card {
+  background: #ffffff;
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: 16px;
+  padding: 24px 20px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-/* Individual Card */
-.eskul-card-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--border-light);
-  background: #ffffff;
-  cursor: pointer;
-  transition: all var(--transition-normal);
-  text-align: left;
+  align-items: flex-start;
+  gap: 16px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.03);
   position: relative;
   overflow: hidden;
 }
 
-.eskul-card-item:hover {
-  border-color: var(--eskul-color, var(--primary));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  transform: translateX(3px);
-}
-
-.eskul-card-item.active {
-  border-color: var(--eskul-color, var(--primary));
-  background: var(--eskul-color-soft, var(--primary-50));
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-}
-
-.eskul-card-icon-box {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--eskul-color-soft, var(--primary-50));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--eskul-color, var(--primary));
-  flex-shrink: 0;
-  transition: background var(--transition-fast);
-}
-
-.eskul-card-item.active .eskul-card-icon-box {
-  background: var(--eskul-color, var(--primary));
-  color: #ffffff;
-}
-
-.eskul-card-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.eskul-card-name {
-  display: block;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--slate-800);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.eskul-card-cat {
-  display: block;
-  font-size: 0.75rem;
-  color: var(--slate-500);
-  margin-top: 2px;
-}
-
-.eskul-active-bar {
+.eskul-simple-card::before {
+  content: '';
   position: absolute;
-  left: 0;
   top: 0;
-  bottom: 0;
-  width: 4px;
-  background: var(--eskul-color, var(--primary));
-  border-radius: 0 4px 4px 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--eskul-color);
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-.eskul-member-badge {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  color: var(--slate-500);
-  background: var(--bg-soft);
-  padding: 3px 8px;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
+.eskul-simple-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08);
+  border-color: var(--eskul-border-color);
 }
 
-/* Right: Detail Panel */
-.eskul-detail-panel {
-  background: #ffffff;
-  border-radius: var(--radius-xl);
-  border: 1.5px solid var(--border-light);
-  box-shadow: var(--shadow-md);
-  overflow: hidden;
-  animation: fadeSlideIn 0.3s ease-out;
+.eskul-simple-card:hover::before {
+  opacity: 1;
 }
 
-@keyframes fadeSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Detail Header */
-.eskul-detail-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 28px 32px;
-  background: var(--eskul-color-soft, var(--primary-50));
-  border-bottom: 1.5px solid rgba(0, 0, 0, 0.06);
-}
-
-.eskul-detail-icon-wrap {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-lg);
-  background: #ffffff;
+.eskul-simple-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--eskul-color-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: var(--shadow-sm);
   flex-shrink: 0;
+  transition: transform 0.3s ease;
 }
 
-.eskul-detail-title-block {
-  flex: 1;
+.eskul-simple-card:hover .eskul-simple-icon {
+  transform: scale(1.08);
 }
 
-.eskul-detail-category {
-  display: block;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--slate-500);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 4px;
-}
-
-.eskul-detail-name {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--slate-900);
-  line-height: 1.2;
-}
-
-.eskul-capacity-ring {
+.eskul-simple-info {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  background: #ffffff;
-  border-radius: var(--radius-md);
-  padding: 12px 18px;
-  box-shadow: var(--shadow-sm);
+  gap: 6px;
 }
 
-.capacity-num {
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.capacity-lbl {
-  font-size: 0.7rem;
-  color: var(--slate-500);
-  font-weight: 600;
-}
-
-/* Description */
-.eskul-detail-desc {
-  font-size: 1rem;
-  color: var(--slate-600);
-  line-height: 1.7;
-  padding: 28px 32px;
-  border-bottom: 1px solid var(--border-light);
-}
-
-/* Meta Grid */
-.eskul-meta-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 24px 32px;
-  border-bottom: 1px solid var(--border-light);
-}
-
-.eskul-meta-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.meta-lbl {
-  display: block;
+.eskul-simple-cat {
   font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--slate-500);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 3px;
-}
-
-.meta-val {
-  display: block;
-  font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--slate-800);
-}
-
-/* Achievements */
-.eskul-achievements-block {
-  padding: 24px 32px;
-  border-bottom: 1px solid var(--border-light);
-}
-
-.eskul-achievements-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--slate-700);
+  color: var(--eskul-color);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 14px;
+  letter-spacing: 0.05em;
 }
 
-.eskul-achievements-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.eskul-ach-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 0.9375rem;
-  color: var(--slate-700);
-  font-weight: 500;
-}
-
-/* Capacity Bar */
-.eskul-capacity-bar-wrap {
-  padding: 20px 32px;
-  border-bottom: 1px solid var(--border-light);
-}
-
-.capacity-bar-header {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--slate-600);
-  margin-bottom: 10px;
-}
-
-.capacity-bar-track {
-  height: 8px;
-  background: var(--bg-subtle);
-  border-radius: var(--radius-full);
-  overflow: hidden;
-}
-
-.capacity-bar-fill {
-  height: 100%;
-  border-radius: var(--radius-full);
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* CTA */
-.eskul-cta-btn {
-  margin: 24px 32px;
-  display: inline-flex;
+.eskul-simple-name {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.35;
+  margin: 0;
 }
 
 /* Responsive */
 @media (max-width: 1024px) {
-  .eskul-interactive-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .eskul-card-col {
-    position: static;
-  }
-
-  .eskul-cards-viewport {
-    display: grid;
+  .eskul-cards-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
   }
 }
 
 @media (max-width: 640px) {
-  .eskul-stats-bar {
-    gap: 0;
-    padding: 16px;
-    flex-wrap: wrap;
-  }
-
-  .eskul-stat-divider {
-    display: none;
-  }
-
-  .eskul-stat {
-    flex: 0 0 50%;
-    padding: 8px;
-  }
-
-  .eskul-cards-viewport {
+  .eskul-cards-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
-
-  .eskul-detail-header {
-    flex-wrap: wrap;
-    padding: 20px;
-  }
-
-  .eskul-meta-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .eskul-detail-desc,
-  .eskul-meta-grid,
-  .eskul-achievements-block,
-  .eskul-capacity-bar-wrap,
-  .eskul-cta-btn {
-    padding-left: 20px;
-    padding-right: 20px;
+  
+  .eskul-section {
+    padding: 60px 0;
   }
 }

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  Sparkles, 
-  Building2, 
-  Layers, 
-  Cpu, 
+import { createPortal } from 'react-dom';
+import {
+  Sparkles,
+  Building2,
+  Layers,
+  Cpu,
   ShieldCheck,
   CheckCircle2,
   LayoutGrid,
@@ -44,11 +45,11 @@ export default function CampusFacilities() {
     },
     {
       id: 'f2',
-      title: 'Gedung Sekolah Utama Kampus SMK Muhammadiyah 8 Medan',
+      title: 'Gedung Sekolah Utama SMK Muhammadiyah 8 Medan',
       category: 'campus',
       image: ASSETS.facilities.gedungUtama,
       specs: 'Gedung Representatif, Smart Classroom, Ruang Administrasi Terpadu, WiFi Fiber',
-      description: 'Lingkungan kampus vokasi yang asri dan representatif dengan infrastruktur modern untuk kenyamanan dan keamanan proses belajar mengajar.',
+      description: 'Lingkungan sekolah vokasi yang asri dan representatif dengan infrastruktur modern untuk kenyamanan dan keamanan proses belajar mengajar.',
       tags: ['Smart Classroom', 'WiFi Fiber', 'CCTV', 'AC Full'],
       badge: 'Gedung Utama'
     },
@@ -116,8 +117,8 @@ export default function CampusFacilities() {
 
   const facilities = dynamicFacilities || defaultFacilities;
 
-  const filtered = activeTab === 'all' 
-    ? facilities 
+  const filtered = activeTab === 'all'
+    ? facilities
     : facilities.filter(f => f.category === activeTab);
 
   return (
@@ -127,13 +128,13 @@ export default function CampusFacilities() {
         <div className="section-header">
           <div className="section-badge">
             <Sparkles size={14} />
-            <span>Infrastruktur Standar Industri 4.0</span>
+            <span>Infrastruktur Standar Industri</span>
           </div>
           <h2 className="section-title">
-            Fasilitas Laboratorium & <span className="text-orange">Gedung Kampus</span>
+            Fasilitas Laboratorium & <span className="text-orange">Gedung Sekolah</span>
           </h2>
           <p className="section-subtitle">
-            Ruang praktikum terintegrasi dan fasilitas kampus yang dirancang menyerupai standar operasional industri (DUDI), 
+            Ruang praktikum terintegrasi dan fasilitas sekolah yang dirancang menyerupai standar operasional industri (DUDI),
             menjadikan proses belajar mengajar relevan dengan tuntutan dunia kerja modern.
           </p>
         </div>
@@ -142,8 +143,8 @@ export default function CampusFacilities() {
         <div className="facilities-filter-tabs">
           {CATEGORIES.map((cat) => {
             const Icon = cat.icon;
-            const count = cat.id === 'all' 
-              ? facilities.length 
+            const count = cat.id === 'all'
+              ? facilities.length
               : facilities.filter(f => f.category === cat.id).length;
             return (
               <button
@@ -162,8 +163,8 @@ export default function CampusFacilities() {
         {/* Facilities Grid */}
         <div className="facilities-grid">
           {filtered.map((fac) => (
-            <div 
-              key={fac.id} 
+            <div
+              key={fac.id}
               className="facility-card card-hover"
               onClick={() => setZoomedFac(fac)}
             >
@@ -183,7 +184,7 @@ export default function CampusFacilities() {
               <div className="facility-info-box">
                 <h3 className="facility-title">{fac.title}</h3>
                 <p className="facility-desc">{fac.description}</p>
-                
+
                 {/* Tags */}
                 <div className="facility-tags-row">
                   {fac.tags.map((tag, i) => (
@@ -193,7 +194,7 @@ export default function CampusFacilities() {
                     </span>
                   ))}
                 </div>
-                
+
                 <div className="facility-spec-line">
                   <span className="spec-lbl">Perangkat:</span>
                   <span className="spec-val">{fac.specs}</span>
@@ -240,9 +241,9 @@ export default function CampusFacilities() {
       </div>
 
       {/* Zoom Lightbox */}
-      {zoomedFac && (
+      {zoomedFac && createPortal(
         <div className="fac-lightbox-overlay" onClick={() => setZoomedFac(null)}>
-          <div className="fac-lightbox-dialog" onClick={(e) => e.stopPropagation()}>
+          <div className="fac-lightbox-dialog" onClick={(e) => e.stopPropagation()} style={{ margin: 'auto' }}>
             <button className="fac-lightbox-close" onClick={() => setZoomedFac(null)}>
               <X size={20} />
             </button>
@@ -263,7 +264,8 @@ export default function CampusFacilities() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

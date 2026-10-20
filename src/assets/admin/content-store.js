@@ -197,15 +197,15 @@ const DEFAULT_CONTENT = {
       kurikulum: 'Kurikulum Merdeka',
       statusSekolah: 'Swasta',
       akreditasi: 'A',
-      kepalaSekolah: 'Luliadi, M.Pd'
+      kepalaSekolah: 'Sulastri, S.Pd.I'
     }
   },
 
   // ---- KEPALA SEKOLAH ----
   kepalaSekolah: {
-    name: 'Luliadi, M.Pd',
+    name: 'Sulastri, S.Pd.I',
     title: 'Kepala Sekolah',
-    photo: 'foto_guru/pak luli.png',
+    photo: 'foto_guru/umi.png',
     quote: '"SELAMAT DATANG DI SMK MUHAMMADIYAH 08 MEDAN SMK PUSAT KEUNGGULAN"',
     sambutan: 'Sebagai Kepala Sekolah, saya dengan bangga menyambut Anda semua, para siswa, orang tua, dan seluruh staf kebersamaan ini. SMK Muhammadiyah 08 Medan memiliki tekad dan komitmen untuk memberikan pendidikan berkualitas tinggi yang tidak hanya mempersiapkan siswa untuk masa depan akademis, tetapi juga membentuk karakter dan nilai-nilai luhur. Di SMK Muhammadiyah 08 Medan, kami menempatkan siswa sebagai pusat dari segala upaya pendidikan. Kami berkomitmen untuk menciptakan lingkungan yang mendukung perkembangan penuh potensi setiap siswa.'
   },

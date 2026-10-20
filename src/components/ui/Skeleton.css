@@ -1,0 +1,121 @@
+/* Skeleton.css - Inspired by Vibe UI Kit & modern glass design */
+.vibe-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--skeleton-bg, rgba(255, 255, 255, 0.08));
+  border-radius: var(--skeleton-radius, 8px);
+  display: inline-block;
+  vertical-align: middle;
+}
+
+[data-theme='light'] .vibe-skeleton,
+:root:not(.dark) .vibe-skeleton {
+  --skeleton-bg: rgba(0, 0, 0, 0.07);
+}
+
+[data-theme='dark'] .vibe-skeleton,
+.dark .vibe-skeleton {
+  --skeleton-bg: rgba(255, 255, 255, 0.08);
+}
+
+/* Variant: Pulse */
+.vibe-skeleton-pulse {
+  animation: vibeSkeletonPulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes vibeSkeletonPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Variant: Shimmer */
+.vibe-skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0,
+    rgba(255, 255, 255, 0.12) 20%,
+    rgba(255, 255, 255, 0.22) 60%,
+    rgba(255, 255, 255, 0)
+  );
+  animation: vibeSkeletonShimmer 2s infinite;
+}
+
+[data-theme='light'] .vibe-skeleton-shimmer::after,
+:root:not(.dark) .vibe-skeleton-shimmer::after {
+  background-image: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0.04) 20%,
+    rgba(0, 0, 0, 0.09) 60%,
+    rgba(0, 0, 0, 0)
+  );
+}
+
+@keyframes vibeSkeletonShimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Variant: Glow */
+.vibe-skeleton-glow {
+  box-shadow: 0 0 15px rgba(59, 130, 246, 0.15);
+  animation: vibeSkeletonGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes vibeSkeletonGlow {
+  0% {
+    box-shadow: 0 0 5px rgba(59, 130, 246, 0.05);
+  }
+  100% {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.25);
+  }
+}
+
+/* Variant: Glass */
+.vibe-skeleton-glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Sub-components */
+.vibe-skeleton-circle {
+  border-radius: 50% !important;
+}
+
+.vibe-skeleton-line {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: 4px;
+}
+
+/* Layout helpers for dashboard skeletons */
+.skeleton-dashboard-card {
+  padding: 24px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
