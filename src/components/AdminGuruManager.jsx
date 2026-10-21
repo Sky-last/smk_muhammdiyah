@@ -1,12 +1,16 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Users, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, Camera, Loader2,
+  Users, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, Camera, Loader2, Search,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { teacherPhoto } from '../lib/teacherPhoto';
 import { uploadImage } from '../lib/uploadImage';
+import Pagination from './ui/Pagination';
+import { TableSkeleton } from './ui/Skeleton';
 import './AdminPeopleManager.css';
+
+const PAGE_SIZE = 8;
 
 const emptyForm = {
   nama: '',
@@ -32,6 +36,8 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
   const [form, setForm] = useState(null); // null | { mode:'add' } | { mode:'edit', id, ... }
   const [resetTarget, setResetTarget] = useState(null); // { user_id, email, nama }
   const [resetPw, setResetPw] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const photoInputRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -53,6 +59,17 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
 
   const accByProfile = {};
   accounts.forEach((a) => { accByProfile[a.user_id] = a; });
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((t) => [t.nama, t.gelar, t.jabatan, t.department, t.email]
+      .some((v) => (v || '').toLowerCase().includes(q)));
+  }, [rows, search]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pagedRows = filteredRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -208,6 +225,26 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
         </div>
       )}
 
+      <div className="apm-toolbar mt-4">
+        <div className="apm-search-wrap">
+          <Search size={15} />
+          <input
+            className="apm-input"
+            placeholder="Cari nama / jabatan / department / email…"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            aria-label="Cari guru"
+          />
+        </div>
+        <span className="apm-muted">{filteredRows.length} dari {rows.length} guru</span>
+      </div>
+
+      {loading ? (
+        <div className="mt-4">
+          <TableSkeleton rows={6} template="64px 1.4fr 1fr 1fr 1.3fr 170px" withToolbar={false} />
+        </div>
+      ) : (
+        <>
       <div className="cms-table-wrapper mt-4">
         <table className="cms-data-table">
           <thead>
@@ -221,12 +258,10 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              <tr><td colSpan="6" className="apm-loading-row">Memuat data guru…</td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan="6" className="text-center py-4">Belum ada data guru.</td></tr>
+            {filteredRows.length === 0 ? (
+              <tr><td colSpan="6" className="text-center py-4">{search ? 'Tidak ada guru yang cocok dengan pencarian.' : 'Belum ada data guru.'}</td></tr>
             ) : (
-              rows.map((t) => {
+              pagedRows.map((t) => {
                 const acc = t.profile_id ? accByProfile[t.profile_id] : null;
                 const foto = t.foto_url || teacherPhoto(`${t.nama} ${t.gelar || ''}`);
                 return (
@@ -309,6 +344,17 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={currentPage}
+        pageCount={pageCount}
+        onChange={setPage}
+        total={filteredRows.length}
+        pageSize={PAGE_SIZE}
+        label="guru"
+      />
+        </>
+      )}
 
       {form && createPortal(
         <div className="apm-modal-overlay" onClick={() => setForm(null)}>

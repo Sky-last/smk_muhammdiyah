@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Loader2, Users, AlertTriangle, Search,
+  Users, AlertTriangle, Search,
   CheckCircle2, Download,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { ListSkeleton } from './ui/Skeleton';
 import './AdminAttendance.css';
 
 const STATUS = [
@@ -190,9 +191,7 @@ export default function AdminAttendance() {
 
       
       {loading ? (
-        <div className="adm-att-loading">
-          <Loader2 size={20} className="gm-spin" /> Memuat presensi...
-        </div>
+        <ListSkeleton rows={6} height={46} className="mt-4" />
       ) : rekap.length === 0 ? (
         <div className="adm-att-empty">
           <Users size={24} />

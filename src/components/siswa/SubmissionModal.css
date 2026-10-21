@@ -218,4 +218,93 @@
     border-left: none;
     border-top: 1px dashed #e5e7eb;
   }
+  html.dark .sbm-pane.is-form { border-top-color: rgba(255, 255, 255, 0.14); }
 }
+
+/* =====================================================================
+   GLASS + DARK MODE — modal pengumpulan tugas siswa
+   ===================================================================== */
+.sbm-info {
+  background: var(--card-bg-soft, rgba(255, 255, 255, 0.45));
+  border-color: var(--card-border, rgba(148, 163, 184, 0.3));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+html.dark .sbm-info {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.sbm-pane.is-form { border-left-color: var(--card-border, rgba(148, 163, 184, 0.3)); }
+html.dark .sbm-pane.is-form { border-left-color: rgba(255, 255, 255, 0.12); }
+
+html.dark .sbm-pane-title,
+html.dark .sbm-info-label,
+html.dark .sbm-drop-body span,
+html.dark .sbm-label em,
+html.dark .sbm-hint { color: #94a3b8; }
+
+html.dark .sbm-info-row strong,
+html.dark .sbm-drop-body strong { color: #f8fafc; }
+
+html.dark .sbm-desc p { color: #cbd5e1; }
+
+html.dark .sbm-label { color: #e2e8f0; }
+
+html.dark .sbm-or { color: #94a3b8; }
+html.dark .sbm-or::before,
+html.dark .sbm-or::after { background: rgba(255, 255, 255, 0.14); }
+
+/* Area unggah */
+.sbm-drop {
+  background: var(--card-bg-soft, rgba(255, 255, 255, 0.5));
+  border-color: var(--card-border, rgba(148, 163, 184, 0.45));
+}
+
+html.dark .sbm-drop {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.sbm-drop:hover {
+  border-color: var(--accent, #ea580c);
+  background: rgba(234, 88, 12, 0.08);
+}
+
+html.dark .sbm-drop:hover {
+  border-color: #fb923c;
+  background: rgba(251, 146, 60, 0.12);
+}
+
+html.dark .sbm-drop.has-file {
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.sbm-drop-icon {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: var(--card-border, rgba(148, 163, 184, 0.3));
+}
+
+html.dark .sbm-drop-icon {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fdba74;
+}
+
+.sbm-drop-clear {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+html.dark .sbm-drop-clear {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+/* Badge tenggat */
+html.dark .sbm-deadline.is-ok { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+html.dark .sbm-deadline.is-soon { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+html.dark .sbm-deadline.is-late { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }

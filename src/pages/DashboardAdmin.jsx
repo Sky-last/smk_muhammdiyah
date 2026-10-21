@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminCMSDashboard from '../components/AdminCMSDashboard';
+import { DashboardSkeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../hooks/useAuth';
 
 export default function DashboardAdmin() {
@@ -15,8 +16,16 @@ export default function DashboardAdmin() {
     }
   }, [user, profile, loading, navigate]);
 
-  
-  if (loading || !user || profile?.role !== 'admin') return null;
+  // Skeleton memakai .dashboard-shell agar token glass & tema ikut aktif.
+  if (loading) {
+    return (
+      <div className="dashboard-admin-page-root dashboard-shell" style={{ minHeight: '100vh', padding: '32px' }}>
+        <DashboardSkeleton cards={4} showHero={true} />
+      </div>
+    );
+  }
+
+  if (!user || profile?.role !== 'admin') return null;
 
   return (
     <div className="dashboard-admin-page-root">

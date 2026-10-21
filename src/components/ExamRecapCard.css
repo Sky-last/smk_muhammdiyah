@@ -341,3 +341,38 @@
   .erc-btn { flex: 1; justify-content: center; }
   .erc-foot { flex-direction: column; align-items: flex-start; }
 }
+
+/* ---------------------------------------------------------------------
+   REV 3 — sisa kelas yang belum tercakup portal-shell.css di dark mode
+   (badge, catatan kaki, teks kosong, kolom catatan)
+   --------------------------------------------------------------------- */
+
+html.dark .erc-badge.is-ok {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+html.dark .erc-badge.is-live {
+  background: rgba(37, 99, 235, 0.18);
+  color: #93c5fd;
+}
+
+html.dark .erc-badge.is-danger {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+html.dark .erc-no-match,
+html.dark .erc-foot,
+html.dark .erc-empty,
+html.dark .erc-foot-legend {
+  color: #94a3b8;
+}
+
+html.dark .erc-foot-icon {
+  color: #fca5a5;
+}
+
+html.dark .erc-table td.is-note {
+  color: #fbbf24;
+}

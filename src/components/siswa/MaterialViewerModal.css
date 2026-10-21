@@ -179,3 +179,87 @@
   color: #c2410c;
   background: #fff7ed;
 }
+
+/* =====================================================================
+   GLASS + DARK MODE — penampil materi siswa
+   ===================================================================== */
+.mvm-meta-item {
+  background: rgba(148, 163, 184, 0.16);
+  color: #475569;
+}
+
+html.dark .mvm-meta-item {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+html.dark .mvm-badge.is-video { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+html.dark .mvm-badge.is-link { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+html.dark .mvm-badge.is-file { background: rgba(251, 146, 60, 0.16); color: #fdba74; }
+
+html.dark .mvm-fallback {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fdba74;
+}
+
+html.dark .mvm-fallback:hover {
+  border-color: rgba(251, 146, 60, 0.55);
+  background: rgba(251, 146, 60, 0.12);
+}
+
+html.dark .mvm-fallback strong { color: #f8fafc; }
+html.dark .mvm-fallback span { color: #94a3b8; }
+
+html.dark .mvm-desc h4 { color: #94a3b8; }
+html.dark .mvm-desc p { color: #cbd5e1; }
+
+html.dark .mvm-empty {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.03);
+  color: #94a3b8;
+}
+
+.mvm-link-card {
+  background: var(--card-bg-soft, rgba(255, 255, 255, 0.5));
+  border-color: var(--card-border, rgba(148, 163, 184, 0.3));
+}
+
+html.dark .mvm-link-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .mvm-link-body strong { color: #f8fafc; }
+html.dark .mvm-link-body span { color: #94a3b8; }
+
+.mvm-link-icon {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: var(--card-border, rgba(148, 163, 184, 0.3));
+}
+
+html.dark .mvm-link-icon {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
+
+.mvm-link-btn {
+  background: rgba(255, 255, 255, 0.7);
+  border-color: var(--card-border, rgba(148, 163, 184, 0.3));
+  color: #334155;
+}
+
+html.dark .mvm-link-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+html.dark .mvm-link-btn:hover {
+  border-color: rgba(251, 146, 60, 0.55);
+  background: rgba(251, 146, 60, 0.14);
+  color: #fdba74;
+}
+
+html.dark .mvm-player { border-color: rgba(255, 255, 255, 0.12); }

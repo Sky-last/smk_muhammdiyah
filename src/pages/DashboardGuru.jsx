@@ -1083,7 +1083,16 @@ export default function DashboardGuru() {
     }
   ], [taughtClasses.length, taughtSubjects.length, materials.length, publishedMaterials, pendingGrading]);
 
-  if (loading || !user || profile?.role !== 'guru') return null;
+  // Skeleton penuh saat autentikasi/profil masih dimuat, supaya tidak ada layar kosong (B5).
+  if (loading) {
+    return (
+      <div className="dashboard-siswa-root dashboard-shell" style={{ minHeight: '100vh', padding: '32px' }}>
+        <DashboardSkeleton cards={4} showHero />
+      </div>
+    );
+  }
+
+  if (!user || profile?.role !== 'guru') return null;
 
   const displayName = teacher?.nama || profile?.nama || 'Guru';
 

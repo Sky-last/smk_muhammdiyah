@@ -11,6 +11,7 @@ import './Galeri.css'
 
 const layers = [20, 40, 10, 50, 30]
 const PER_ROW = 5
+const SCATTER_ROTATIONS = [-6, 4, -3, 7, -5, 3, -7, 5]
 
 export function Galeri() {
   const { galeri, sectionCopy } = useContent()
@@ -18,6 +19,7 @@ export function Galeri() {
   const items = (galeri?.length ? galeri : staticGaleri).filter(
     (item) => item.image,
   )
+  const scattered = items.length > PER_ROW
   const rows = items.reduce((acc, item, index) => {
     const row = Math.floor(index / PER_ROW)
     if (!acc[row]) acc[row] = []
@@ -37,6 +39,37 @@ export function Galeri() {
     if (hasEntered.current) setResetKey((key) => key + 1)
   }, [inView])
 
+  const renderCard = (item, index, className, rotate, zIndex) => (
+    <DraggableCardBody
+      key={`${resetKey}-${item.id}`}
+      rotate={rotate}
+      zIndex={zIndex}
+      className={className}
+    >
+      <span className="galeri-card__tape" aria-hidden="true" />
+      <img
+        src={item.image}
+        alt={item.title}
+        loading="lazy"
+        draggable={false}
+        className="galeri-card__img"
+      />
+      <div className="galeri-card__meta">
+        <div className="galeri-card__row">
+          <span className="galeri-card__category">
+            {item.category}
+          </span>
+          <Grip
+            className="galeri-card__grip"
+            aria-hidden="true"
+          />
+        </div>
+        <p className="galeri-card__title">{item.title}</p>
+        <span className="galeri-card__date">{item.date}</span>
+      </div>
+    </DraggableCardBody>
+  )
+
   return (
     <section
       id="galeri"
@@ -53,44 +86,31 @@ export function Galeri() {
           <p className="galeri__lead">{c.lead}</p>
         </div>
 
-        <DraggableCardContainer className="galeri__stage">
-          {rows.map((rowItems, rowIndex) => (
-            <div className="galeri__row" key={`row-${rowIndex}`}>
-              {rowItems.map(({ item, index }) => {
-                const column = index % PER_ROW
-                return (
-                  <DraggableCardBody
-                    key={`${resetKey}-${item.id}`}
-                    rotate={item.rotate}
-                    zIndex={layers[column] ?? 10}
-                    className={`galeri-card galeri-card--${column + 1}`}
-                  >
-                    <span className="galeri-card__tape" aria-hidden="true" />
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      loading="lazy"
-                      draggable={false}
-                      className="galeri-card__img"
-                    />
-                    <div className="galeri-card__meta">
-                      <div className="galeri-card__row">
-                        <span className="galeri-card__category">
-                          {item.category}
-                        </span>
-                        <Grip
-                          className="galeri-card__grip"
-                          aria-hidden="true"
-                        />
-                      </div>
-                      <p className="galeri-card__title">{item.title}</p>
-                      <span className="galeri-card__date">{item.date}</span>
-                    </div>
-                  </DraggableCardBody>
-                )
-              })}
-            </div>
-          ))}
+        <DraggableCardContainer
+          className={`galeri__stage${scattered ? ' galeri__stage--scatter' : ''}`}
+        >
+          {scattered
+            ? items.map((item, index) => renderCard(
+              item,
+              index,
+              'galeri-card',
+              SCATTER_ROTATIONS[index % SCATTER_ROTATIONS.length],
+              20 + (index % 5) * 5,
+            ))
+            : rows.map((rowItems, rowIndex) => (
+              <div className="galeri__row" key={`row-${rowIndex}`}>
+                {rowItems.map(({ item, index }) => {
+                  const column = index % PER_ROW
+                  return renderCard(
+                    item,
+                    index,
+                    `galeri-card galeri-card--${column + 1}`,
+                    item.rotate,
+                    layers[column] ?? 10,
+                  )
+                })}
+              </div>
+            ))}
         </DraggableCardContainer>
 
         <div className="galeri__footer">

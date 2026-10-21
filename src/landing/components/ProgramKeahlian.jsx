@@ -30,14 +30,19 @@ function iconFor(m, code) {
   return icons[fromDb] ? fromDb : (iconByCode[code] || 'network')
 }
 
+function clipText(value, max) {
+  const text = String(value || '').trim()
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
+}
+
 function mapMajorToProgram(m, whatsapp) {
   const code = String(m.code || m.id || '').toLowerCase()
   return {
     id: m.id,
-    shortName: m.code || code.toUpperCase(),
-    name: m.name,
-    description: m.description || m.tagline || '',
-    features: (m.curriculum || []).slice(0, 4),
+    shortName: clipText(m.code || code.toUpperCase(), 8),
+    name: clipText(m.name, 70),
+    description: clipText(m.description || m.tagline || '', 300),
+    features: (m.curriculum || []).slice(0, 4).map((item) => clipText(item, 72)),
     icon: iconFor(m, code),
     accent: m.color || '#38BDF8',
     image: m.facilityImage || m.image,

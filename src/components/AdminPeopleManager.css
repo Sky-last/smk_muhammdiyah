@@ -607,13 +607,399 @@
   }
 }
 
-/* ---------- Akordion per kelas (menu Data Kelas) ---------- */
+/* =====================================================================
+   GLASS RESKIN — Data Guru / Data Siswa / Kelola Akun
+   Panel, modal tambah-edit, dropdown, badge, dan tombol diselaraskan
+   dengan design token glass portal (.ps-*) + mode gelap html.dark.
+   Modal dirender lewat portal ke <body>, jadi nilai warna ditulis
+   eksplisit (tidak mewarisi token .dashboard-shell).
+   ===================================================================== */
+
+/* ---------- Teks dasar ---------- */
+.apm-muted { color: var(--ps-faint, #64748b); }
+.apm-loading-row { color: var(--ps-soft, #475569); }
+html.dark .apm-loading-row { color: #cbd5e1; }
+
+/* ---------- Kotak pesan error ---------- */
+.apm-error-box {
+  background: rgba(254, 226, 226, 0.78);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #b91c1c;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+html.dark .apm-error-box {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #fca5a5;
+}
+
+/* ---------- Avatar ---------- */
+.apm-avatar {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+html.dark .apm-avatar { border-color: rgba(255, 255, 255, 0.22); }
+
+.apm-avatar-empty {
+  background: rgba(232, 112, 42, 0.16);
+  color: #c2410c;
+  border-color: rgba(232, 112, 42, 0.32);
+}
+
+html.dark .apm-avatar-empty {
+  background: rgba(251, 146, 60, 0.18);
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.34);
+}
+
+/* ---------- Badge ---------- */
+.apm-badge { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+.apm-badge-ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+html.dark .apm-badge-ok {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+.apm-badge-none {
+  background: rgba(148, 163, 184, 0.14);
+  color: #64748b;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+}
+
+html.dark .apm-badge-none {
+  background: rgba(255, 255, 255, 0.06);
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.apm-badge-role-admin {
+  background: rgba(139, 92, 246, 0.14);
+  color: #6d28d9;
+  border: 1px solid rgba(139, 92, 246, 0.28);
+}
+
+html.dark .apm-badge-role-admin {
+  background: rgba(139, 92, 246, 0.2);
+  color: #c4b5fd;
+  border-color: rgba(139, 92, 246, 0.36);
+}
+
+.apm-badge-role-guru {
+  background: rgba(56, 189, 248, 0.16);
+  color: #0369a1;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+html.dark .apm-badge-role-guru {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.34);
+}
+
+.apm-badge-role-siswa {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+}
+
+html.dark .apm-badge-role-siswa {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+/* ---------- Tombol kecil (aksi baris) ---------- */
+.apm-btn-small, .apm-btn-ghost {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(148, 163, 184, 0.38);
+  color: #334155;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.apm-btn-small:hover, .apm-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(148, 163, 184, 0.55);
+  color: #0f172a;
+}
+
+html.dark .apm-btn-small,
+html.dark .apm-btn-ghost {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+html.dark .apm-btn-small:hover,
+html.dark .apm-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+.apm-btn-accept {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #047857;
+}
+
+html.dark .apm-btn-accept {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.36);
+  color: #6ee7b7;
+}
+
+.apm-btn-reject {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #b45309;
+}
+
+html.dark .apm-btn-reject {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.36);
+  color: #fcd34d;
+}
+
+.apm-btn-danger-soft {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #b91c1c;
+}
+
+html.dark .apm-btn-danger-soft {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.34);
+  color: #fca5a5;
+}
+
+/* ---------- Modal (portal ke body) ---------- */
+.apm-modal-overlay {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+.apm-modal {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  color: #1f2937;
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.2);
+}
+
+html.dark .apm-modal {
+  background: rgba(24, 26, 32, 0.82);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.apm-modal-head {
+  background: transparent;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+html.dark .apm-modal-head { border-bottom-color: rgba(255, 255, 255, 0.1); }
+
+.apm-modal-head h4 { color: #0f172a; }
+html.dark .apm-modal-head h4 { color: #f8fafc; }
+
+.apm-modal-close {
+  background: rgba(148, 163, 184, 0.12);
+  color: #475569;
+}
+
+.apm-modal-close:hover { background: rgba(239, 68, 68, 0.16); color: #b91c1c; }
+
+html.dark .apm-modal-close {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+
+html.dark .apm-modal-close:hover { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+
+/* ---------- Field & dropdown ---------- */
+.apm-field label { color: #475569; }
+html.dark .apm-field label { color: #cbd5e1; }
+
+.apm-input, .apm-select {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(148, 163, 184, 0.4);
+  color: #1f2937;
+}
+
+.apm-input::placeholder { color: rgba(100, 116, 139, 0.75); }
+
+html.dark .apm-input,
+html.dark .apm-select {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+html.dark .apm-input::placeholder { color: rgba(148, 163, 184, 0.8); }
+
+.apm-input:focus, .apm-select:focus {
+  background: #ffffff;
+  border-color: var(--ps-accent, #e8702a);
+  box-shadow: 0 0 0 3px rgba(232, 112, 42, 0.16);
+}
+
+html.dark .apm-input:focus,
+html.dark .apm-select:focus {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: #fb923c;
+  box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.2);
+}
+
+/* Daftar opsi dropdown: paksa ikut tema agar teks tidak hilang */
+.apm-select option, .apm-select optgroup { background: #ffffff; color: #1f2937; }
+
+html.dark .apm-select option,
+html.dark .apm-select optgroup {
+  background: #1b202b;
+  color: #e2e8f0;
+}
+
+.apm-checkbox { background: rgba(255, 255, 255, 0.62); border-color: rgba(148, 163, 184, 0.35); color: #334155; }
+html.dark .apm-checkbox { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.16); color: #cbd5e1; }
+
+/* ---------- Foto & kotak bantuan ---------- */
+.apm-photo-field {
+  background: rgba(255, 255, 255, 0.46);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+html.dark .apm-photo-field {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.apm-photo-preview {
+  background: rgba(232, 112, 42, 0.12);
+  color: #c2410c;
+  border-color: rgba(232, 112, 42, 0.28);
+}
+
+html.dark .apm-photo-preview {
+  background: rgba(251, 146, 60, 0.16);
+  color: #fdba74;
+  border-color: rgba(251, 146, 60, 0.32);
+}
+
+.apm-account-box {
+  background: rgba(232, 112, 42, 0.08);
+  border-color: rgba(232, 112, 42, 0.3);
+}
+
+html.dark .apm-account-box {
+  background: rgba(251, 146, 60, 0.09);
+  border-color: rgba(251, 146, 60, 0.28);
+}
+
+.apm-hint {
+  background: rgba(255, 255, 255, 0.5);
+  border-color: rgba(148, 163, 184, 0.32);
+  color: var(--ps-faint, #64748b);
+}
+
+html.dark .apm-hint {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #94a3b8;
+}
+
+.apm-hint code {
+  background: rgba(148, 163, 184, 0.16);
+  color: #0f172a;
+}
+
+html.dark .apm-hint code { background: rgba(255, 255, 255, 0.1); color: #e2e8f0; }
+
+.apm-inline-link { color: var(--ps-accent, #e8702a); }
+html.dark .apm-inline-link { color: #fb923c; }
+
+/* ---------- Footer modal ---------- */
+.apm-modal-actions {
+  background: rgba(248, 250, 252, 0.65);
+  border-top: 1px solid rgba(148, 163, 184, 0.25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html.dark .apm-modal-actions {
+  background: rgba(255, 255, 255, 0.03);
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Tabel kelas (modal Kelola Kelas) ---------- */
+.apm-class-table th {
+  background: rgba(255, 255, 255, 0.55);
+  border-bottom-color: rgba(148, 163, 184, 0.3);
+  color: #64748b;
+}
+
+.apm-class-table td {
+  color: #334155;
+  border-bottom-color: rgba(148, 163, 184, 0.18);
+}
+
+.apm-class-table td strong { color: #0f172a; }
+
+html.dark .apm-class-table th {
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+  color: #94a3b8;
+}
+
+html.dark .apm-class-table td {
+  color: #cbd5e1;
+  border-bottom-color: rgba(255, 255, 255, 0.07);
+}
+
+html.dark .apm-class-table td strong { color: #f8fafc; }
+
+/* ---------- Ikon pencarian ---------- */
+.apm-search-wrap > svg { color: #94a3b8; }
+html.dark .apm-search-wrap > svg { color: rgba(203, 213, 225, 0.8); }
+
+/* ---------- REV 3: judul daftar kelas di modal (sebelumnya gelap di dark mode) ---------- */
+html.dark .apm-class-list-head h5 {
+  color: #f8fafc;
+}
+
+html.dark .apm-class-list-head span {
+  color: #94a3b8;
+}
+
+html.dark .apm-class-table-wrap {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* =====================================================================
+   Akordion per kelas (menu Data Kelas — dari origin/main)
+   Diselaraskan dengan glass token + mode gelap, bukan putih solid.
+   ===================================================================== */
 
 .apm-acc-item {
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.32);
   border-radius: 12px;
   margin-top: 10px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
   overflow: hidden;
 }
 
@@ -670,6 +1056,28 @@
 
 .apm-acc-body {
   padding: 12px;
-  border-top: 1px dashed #e2e8f0;
-  background: #f8fafc;
+  border-top: 1px dashed rgba(148, 163, 184, 0.32);
+  background: rgba(248, 250, 252, 0.6);
+}
+
+html.dark .apm-acc-item {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .apm-acc-toggle:hover .apm-acc-title {
+  color: #fdba74;
+}
+
+html.dark .apm-acc-title {
+  color: #f8fafc;
+}
+
+html.dark .apm-acc-chevron {
+  color: #94a3b8;
+}
+
+html.dark .apm-acc-body {
+  background: rgba(255, 255, 255, 0.03);
+  border-top-color: rgba(255, 255, 255, 0.12);
 }

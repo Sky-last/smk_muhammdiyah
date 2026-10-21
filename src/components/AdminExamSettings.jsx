@@ -2,13 +2,17 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShieldCheck, CheckCircle2, Clock, Award, AlertTriangle,
   Eye, EyeOff, Loader2, RefreshCw, UserCheck, CalendarClock,
-  ShieldAlert, Users,
+  ShieldAlert, Users, Search,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import ExamAttemptsModal from './ExamAttemptsModal';
 import ExamRecapCard from './ExamRecapCard';
 import { getExamSession, formatExamSession } from '../lib/examSession';
+import { TableSkeleton } from './ui/Skeleton';
+import Pagination from './ui/Pagination';
 import './AdminExamSettings.css';
+
+const PAGE_SIZE = 8;
 
 const formatTanggal = (iso) => {
   if (!iso) return '-';
@@ -33,6 +37,9 @@ export default function AdminExamSettings({ hideHeader = false }) {
   const [attempts, setAttempts] = useState([]);
   const [attemptsModal, setAttemptsModal] = useState(null);
   const [resettingAttempt, setResettingAttempt] = useState(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('semua');
+  const [page, setPage] = useState(1);
 
   const flash = (msg) => {
     setNotice(msg);
@@ -192,6 +199,23 @@ export default function AdminExamSettings({ hideHeader = false }) {
   const menunggu = exams.filter((x) => !x.is_approved).length;
   const totalDihentikan = attempts.filter((a) => a.status === 'dibatalkan').length;
 
+  // Pencarian + filter status, lalu dipotong per halaman (audit A15).
+  const examQuery = search.trim().toLowerCase();
+  const examFiltered = exams.filter((x) => {
+    if (statusFilter === 'tampil' && !(x.is_approved && x.is_active)) return false;
+    if (statusFilter === 'menunggu' && x.is_approved) return false;
+    if (statusFilter === 'draft' && x.is_active) return false;
+    if (!examQuery) return true;
+    return [x.judul, x.subjects?.nama, x.teachers?.nama]
+      .some((v) => (v || '').toLowerCase().includes(examQuery));
+  });
+  const examPageCount = Math.max(1, Math.ceil(examFiltered.length / PAGE_SIZE));
+  const examCurrentPage = Math.min(page, examPageCount);
+  const examPaged = examFiltered.slice(
+    (examCurrentPage - 1) * PAGE_SIZE,
+    examCurrentPage * PAGE_SIZE,
+  );
+
   return (
     <div className="aes-root">
       {!hideHeader && (
@@ -317,18 +341,50 @@ export default function AdminExamSettings({ hideHeader = false }) {
       </div>
 
       
+      <div className="aes-toolbar">
+        <div className="aes-search">
+          <Search size={15} />
+          <input
+            type="text"
+            placeholder="Cari judul / mapel / guru…"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            aria-label="Cari ujian"
+          />
+        </div>
+        <select
+          className="aes-filter"
+          value={statusFilter}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+          aria-label="Filter status ujian"
+        >
+          <option value="semua">Semua status</option>
+          <option value="tampil">Tampil ke siswa</option>
+          <option value="menunggu">Menunggu persetujuan</option>
+          <option value="draft">Draft (guru)</option>
+        </select>
+        <span className="aes-toolbar-count">
+          {examFiltered.length === exams.length
+            ? `${exams.length} ujian`
+            : `${examFiltered.length} dari ${exams.length} ujian`}
+        </span>
+      </div>
+
       <div className="aes-list-head">
         <h4>Daftar Ujian dari Guru</h4>
-        <span>{exams.length} ujian</span>
+        <span>Halaman {examCurrentPage} / {examPageCount}</span>
       </div>
 
       {loading ? (
-        <div className="aes-empty"><Loader2 size={16} className="aes-spin" /> Memuat ujian...</div>
+        <TableSkeleton rows={4} template="1.5fr 1fr 130px 130px 150px" withToolbar={false} />
       ) : exams.length === 0 ? (
         <div className="aes-empty">Belum ada ujian yang dibuat guru.</div>
+      ) : examFiltered.length === 0 ? (
+        <div className="aes-empty">Tidak ada ujian yang cocok dengan pencarian atau filter.</div>
       ) : (
+        <>
         <div className="aes-list">
-          {exams.map((x) => {
+          {examPaged.map((x) => {
             const tampil = x.is_approved && x.is_active;
             const session = getExamSession(x);
             const examAttempts = attempts.filter((a) => a.exam_id === x.id);
@@ -412,6 +468,15 @@ export default function AdminExamSettings({ hideHeader = false }) {
             );
           })}
         </div>
+        <Pagination
+          page={examCurrentPage}
+          pageCount={examPageCount}
+          onChange={setPage}
+          total={examFiltered.length}
+          pageSize={PAGE_SIZE}
+          label="ujian"
+        />
+        </>
       )}
 
       <ExamRecapCard attempts={attempts} exams={exams} showTeacher />

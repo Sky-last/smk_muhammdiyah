@@ -129,3 +129,70 @@
   max-width: 320px;
   line-height: 1.6;
 }
+
+/* =====================================================================
+   REV 3 — GLASS + DARK MODE
+   Daftar pengumpulan tugas sebelumnya hanya punya gaya mode terang.
+   ===================================================================== */
+
+html.dark .asm-row {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .asm-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+html.dark .asm-summary > span {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #94a3b8;
+}
+html.dark .asm-summary > span strong {
+  color: #e2e8f0;
+}
+html.dark .asm-summary .is-ok {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+html.dark .asm-summary .is-warn {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fcd34d;
+}
+
+html.dark .asm-avatar {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+}
+html.dark .asm-who strong {
+  color: #f8fafc;
+}
+html.dark .asm-who span {
+  color: #94a3b8;
+}
+
+html.dark .asm-badge.is-graded {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+html.dark .asm-badge.is-wait {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fcd34d;
+}
+html.dark .asm-chevron {
+  color: #64748b;
+}
+
+html.dark .asm-empty {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #94a3b8;
+}
+html.dark .asm-empty strong {
+  color: #cbd5e1;
+}

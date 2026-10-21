@@ -333,3 +333,109 @@
   .pgr-summary { grid-template-columns: repeat(2, 1fr); }
   .pgr-savebar { flex-direction: column; align-items: stretch; }
 }
+
+/* =====================================================================
+   GLASS + DARK MODE — semua kartu presensi guru
+   Warna latar/teks memakai token portal (.ps-*) agar ikut tema dan
+   tidak menyisakan kartu putih di mode gelap.
+   ===================================================================== */
+.pgr-toolbar,
+.pgr-sum-item,
+.pgr-row,
+.pgr-rekap-row,
+.pgr-savebar {
+  background: var(--ps-card-soft, rgba(255, 255, 255, 0.45));
+  border-color: var(--ps-border, rgba(148, 163, 184, 0.3));
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+html.dark .pgr-toolbar,
+html.dark .pgr-sum-item,
+html.dark .pgr-row,
+html.dark .pgr-rekap-row,
+html.dark .pgr-savebar {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: none;
+}
+
+.pgr-sum-item.is-head { background: rgba(148, 163, 184, 0.12); }
+html.dark .pgr-sum-item.is-head { background: rgba(255, 255, 255, 0.07); }
+
+.pgr-row { border-left-color: rgba(148, 163, 184, 0.45); }
+html.dark .pgr-row { border-left-color: rgba(255, 255, 255, 0.18); }
+
+/* Teks */
+html.dark .pgr-sum-item strong,
+html.dark .pgr-who strong,
+html.dark .pgr-rekap-head h3,
+html.dark .pgr-rekap-who strong { color: #f8fafc; }
+
+html.dark .pgr-field label { color: #94a3b8; }
+html.dark .pgr-sum-label,
+html.dark .pgr-who span,
+html.dark .pgr-rekap-head span,
+html.dark .pgr-rekap-who span,
+html.dark .pgr-savebar > span { color: #94a3b8; }
+
+/* Angka ringkasan: versi terang agar tetap terbaca di latar gelap */
+html.dark .pgr-sum-item.is-hadir strong { color: #6ee7b7; }
+html.dark .pgr-sum-item.is-terlambat strong { color: #fcd34d; }
+html.dark .pgr-sum-item.is-izin strong { color: #93c5fd; }
+html.dark .pgr-sum-item.is-sakit strong { color: #c4b5fd; }
+html.dark .pgr-sum-item.is-alpa strong { color: #fca5a5; }
+html.dark .pgr-sum-item.is-kosong strong { color: #cbd5e1; }
+
+/* Tombol */
+.pgr-ghost,
+.pgr-opt {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #475569;
+}
+
+html.dark .pgr-ghost,
+html.dark .pgr-opt {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
+
+html.dark .pgr-ghost:hover,
+html.dark .pgr-opt:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+html.dark .pgr-opt.is-hadir.is-active { border-color: rgba(16, 185, 129, 0.55); background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+html.dark .pgr-opt.is-terlambat.is-active { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+html.dark .pgr-opt.is-izin.is-active { border-color: rgba(59, 130, 246, 0.55); background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+html.dark .pgr-opt.is-sakit.is-active { border-color: rgba(139, 92, 246, 0.55); background: rgba(139, 92, 246, 0.18); color: #c4b5fd; }
+html.dark .pgr-opt.is-alpa.is-active { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+/* Nomor urut & bar rekap */
+.pgr-num {
+  background: rgba(148, 163, 184, 0.16);
+  color: #64748b;
+}
+
+html.dark .pgr-num { background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
+
+.pgr-rekap-bar { background: rgba(148, 163, 184, 0.22); }
+html.dark .pgr-rekap-bar { background: rgba(255, 255, 255, 0.1); }
+
+.pgr-rekap-pct { color: #047857; }
+html.dark .pgr-rekap-pct { color: #6ee7b7; }
+
+html.dark .pgr-rekap-detail .is-hadir { color: #6ee7b7; }
+html.dark .pgr-rekap-detail .is-terlambat { color: #fcd34d; }
+html.dark .pgr-rekap-detail .is-izin { color: #93c5fd; }
+html.dark .pgr-rekap-detail .is-sakit { color: #c4b5fd; }
+html.dark .pgr-rekap-detail .is-alpa { color: #fca5a5; }
+
+/* Alert */
+html.dark .pgr-alert.is-error { border-color: rgba(248, 113, 113, 0.4); background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+html.dark .pgr-alert.is-ok { border-color: rgba(52, 211, 153, 0.4); background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+html.dark .pgr-alert.is-warn { border-color: rgba(251, 191, 36, 0.4); background: rgba(245, 158, 11, 0.14); color: #fcd34d; }

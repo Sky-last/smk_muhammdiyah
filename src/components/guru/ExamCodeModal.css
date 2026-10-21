@@ -180,3 +180,82 @@
 }
 
 .ecm-note svg { flex: 0 0 auto; margin-top: 1px; }
+
+/* =====================================================================
+   REV 3 — GLASS + DARK MODE
+   Modal kode ujian sebelumnya tanpa aturan dark sama sekali.
+   ===================================================================== */
+
+.ecm-code-box {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(148, 163, 184, 0.3);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+html.dark .ecm-code-box,
+html.dark .ecm-row {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .ecm-alert {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+html.dark .ecm-note {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #93c5fd;
+}
+
+html.dark .ecm-code {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #6ee7b7;
+}
+html.dark .ecm-code.is-off {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+html.dark .ecm-code.is-empty {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #94a3b8;
+}
+
+html.dark .ecm-code-label,
+html.dark .ecm-row-text span {
+  color: #94a3b8;
+}
+html.dark .ecm-row-text strong {
+  color: #f8fafc;
+}
+
+html.dark .ecm-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
+html.dark .ecm-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+html.dark .ecm-btn.is-primary {
+  background: #0d9488;
+  border-color: #0d9488;
+  color: #04231f;
+}
+html.dark .ecm-btn.is-primary:hover:not(:disabled) {
+  background: #14b8a6;
+  border-color: #14b8a6;
+}
+
+html.dark .ecm-switch {
+  background: rgba(255, 255, 255, 0.18);
+}
+html.dark .ecm-switch.is-on {
+  background: #0d9488;
+}

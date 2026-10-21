@@ -204,3 +204,84 @@
     margin-left: 45px;
   }
 }
+
+/* =====================================================================
+   REV 3 — GLASS + DARK MODE
+   Modal daftar attempt sebelumnya tanpa aturan dark sama sekali.
+   ===================================================================== */
+
+html.dark .eam-row {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .eam-row.is-danger {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+html.dark .eam-note {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #93c5fd;
+}
+html.dark .eam-alert {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+html.dark .eam-icon.is-danger {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+html.dark .eam-icon.is-live {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+html.dark .eam-icon.is-done {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+html.dark .eam-student strong {
+  color: #f8fafc;
+}
+html.dark .eam-student span,
+html.dark .eam-meta {
+  color: #94a3b8;
+}
+
+html.dark .eam-badge.is-danger {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+html.dark .eam-badge.is-live {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+html.dark .eam-badge.is-done {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+html.dark .eam-reason {
+  color: #fca5a5;
+}
+html.dark .eam-reset {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+html.dark .eam-reset:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(252, 165, 165, 0.6);
+}
+
+html.dark .eam-empty {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #94a3b8;
+}
+html.dark .eam-empty strong {
+  color: #cbd5e1;
+}
