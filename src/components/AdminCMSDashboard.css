@@ -1500,6 +1500,17 @@ html.dark .cms-form-error {
 }
 .cms-spin { animation: cms-spin 0.9s linear infinite; }
 @keyframes cms-spin { to { transform: rotate(360deg); } }
+.cms-content-loading {
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+html.dark .cms-content-loading { color: #94a3b8; }
 .inline-table-input option { background: #ffffff; color: #1f2937; }
 
 /* Search + table */

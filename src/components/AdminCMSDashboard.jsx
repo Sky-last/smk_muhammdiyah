@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   X, 
   Lock, 
@@ -242,6 +242,7 @@ const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const {
+    loading: contentLoading,
     schoolInfo,
     appearance,
     sectionCopy,
@@ -331,6 +332,21 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [editTeachers, setEditTeachers] = useState([...teachers]);
   const [editEskul, setEditEskul] = useState([...eskul]);
   const [editFacilities, setEditFacilities] = useState([...facilities]);
+  const hydratedRef = useRef(false);
+
+  // CMS bisa mount sebelum fetch database selesai, sehingga daftar di atas
+  // berisi data fallback dengan id non-UUID. Sinkronkan sekali saat data asli tiba.
+  useEffect(() => {
+    if (contentLoading || hydratedRef.current) return;
+    hydratedRef.current = true;
+    queueMicrotask(() => {
+      setEditMajors([...allMajors]);
+      setEditTeachers([...teachers]);
+      setEditEskul([...eskul]);
+      setEditFacilities([...facilities]);
+      setEditGaleri([...galeri]);
+    });
+  }, [contentLoading, allMajors, teachers, eskul, facilities, galeri]);
 
   
   const [selectedMajorIndex, setSelectedMajorIndex] = useState(0);
@@ -400,6 +416,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   ], [editMajors.length, editTeachers.length, ppdbSubmissions.length, editFacilities.length]);
 
   if (!isOpen) return null;
+
+  if (contentLoading) {
+    return (
+      <div className="cms-content-loading">
+        <Loader2 size={28} className="cms-spin" />
+        <span>Memuat konten dari database…</span>
+      </div>
+    );
+  }
 
   const showNotification = (msg) => {
     setStatusNotification(msg);

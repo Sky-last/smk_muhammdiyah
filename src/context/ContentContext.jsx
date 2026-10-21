@@ -14,6 +14,12 @@ const majorImages = {
 
 const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
+// Data contoh (fallback) memakai id seperti "tkj"/"sulastri", bukan UUID.
+// Jangan pernah kirim id itu ke kolom uuid Supabase.
+const isDbId = (value) =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
 const mapMajor = (m) => ({
   id: m.kode.toLowerCase(),
   dbId: m.id,
@@ -517,6 +523,9 @@ export function ContentProvider({ children }) {
 
   const updateMajors = async (majors) => {
     for (const m of majors) {
+      const useDbId = isDbId(m.dbId);
+      const matchValue = useDbId ? m.dbId : m.code;
+      if (!matchValue) continue;
       const { error } = await supabase.from('majors').update({
         kode: m.code,
         nama: m.name,
@@ -532,7 +541,7 @@ export function ContentProvider({ children }) {
         warna_soft: m.colorSoft,
         ikon: m.icon,
         is_active: m.isActive !== false,
-      }).eq(m.dbId ? 'id' : 'kode', m.dbId || m.code);
+      }).eq(useDbId ? 'id' : 'kode', matchValue);
       if (error) throw error;
     }
     await fetchAll();
@@ -560,6 +569,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteMajor = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data jurusan ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('majors').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -569,7 +581,9 @@ export function ContentProvider({ children }) {
   };
 
   const updateTeachers = async (teachers) => {
+    let saved = 0;
     for (const t of teachers) {
+      if (!isDbId(t.id)) continue;
       const { error } = await supabase.from('teachers').update({
         nama: t.name,
         jabatan: t.role,
@@ -581,12 +595,17 @@ export function ContentProvider({ children }) {
         foto_url: typeof t.image === 'string' && t.image.startsWith('http') ? t.image : undefined,
       }).eq('id', t.id);
       if (error) throw error;
+      saved++;
+    }
+    if (saved === 0 && teachers.length > 0) {
+      throw new Error('Data guru belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
     }
     await fetchAll();
   };
 
   const updateEskul = async (list) => {
     for (const e of list) {
+      if (!isDbId(e.id)) continue;
       const { error } = await supabase.from('eskul').update({
         nama: e.name,
         kategori: e.category,
@@ -644,6 +663,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteEskul = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data eskul ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('eskul').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -654,6 +676,7 @@ export function ContentProvider({ children }) {
 
   const updateFacilities = async (list) => {
     for (const f of list) {
+      if (!isDbId(f.id)) continue;
       const { error } = await supabase.from('facilities').update({
         judul: f.title,
         kategori: f.category,
@@ -691,6 +714,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteFacility = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data fasilitas ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('facilities').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -718,6 +744,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteGalleryItem = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Foto galeri ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('gallery').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -728,7 +757,7 @@ export function ContentProvider({ children }) {
 
   const updateGallery = async (list) => {
     for (const g of list) {
-      if (!g.id) continue;
+      if (!isDbId(g.id)) continue;
       const { error } = await supabase.from('gallery').update({
         judul: g.title,
         kategori: g.category,
@@ -842,6 +871,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteTeacher = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data guru ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { error } = await supabase.from('teachers').delete().eq('id', id);
     if (error) throw error;
   };

@@ -83,3 +83,13 @@ Jalankan `md/supabase_gallery.sql` di SQL Editor untuk membuat tabel `gallery`
 (publik baca, admin kelola) + seed 5 foto bawaan. Setelah itu bagian Galeri di
 beranda dan tab **Galeri** di CMS admin aktif; tanpa tabel ini landing tetap
 menampilkan galeri bawaan (hanya ada 404 tenang di console).
+
+## Fase 6: Perbaikan CRUD admin
+
+Jika simpan/hapus **guru, jurusan, eskul, fasilitas, atau galeri** gagal dengan
+error `column ... does not exist` atau `violates row-level security`, jalankan
+[`supabase_fix_admin_crud.sql`](./supabase_fix_admin_crud.sql). File ini
+idempotent: menambah kolom CMS yang belum ada, membuat tabel eskul/fasilitas/
+galeri bila hilang, dan menyusun ulang policy admin. Data siswa biasanya tetap
+bisa karena create-nya memakai RPC `admin_create_siswa` (security definer).
+
