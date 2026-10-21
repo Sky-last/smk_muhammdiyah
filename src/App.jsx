@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import PpdbModal from './components/PpdbModal';
+import RequireRole from './components/RequireRole';
 import AdminCMSDashboard from './components/AdminCMSDashboard';
 import { ContentProvider } from './context/ContentContext';
 import LoginAdmin from './pages/LoginAdmin';
@@ -30,36 +31,62 @@ export default function App() {
     <ContentProvider>
       <AnalyticsTracker />
       <Routes>
-        {/* Route: Login Admin (Dedicated Routes) */}
-        <Route path="/admin" element={<LoginAdmin />} />
+        {/* Route: Login Admin */}
+        <Route path="/admin" element={<Navigate to="/admin/login" replace />} />
         <Route path="/admin/login" element={<LoginAdmin />} />
-        <Route path="/login/admin" element={<LoginAdmin />} />
+        <Route path="/login/admin" element={<Navigate to="/admin/login" replace />} />
 
         {/* Route: Dashboard Admin */}
-        <Route path="/admin/dashboard" element={<DashboardAdmin />} />
+        <Route
+          path="/admin/dashboard"
+          element={
+            <RequireRole role="admin" redirectTo="/admin/login">
+              <DashboardAdmin />
+            </RequireRole>
+          }
+        />
 
         {/* Route: Admin CMS */}
-        <Route path="/admin/cms" element={<AdminCmsRoute />} />
+        <Route
+          path="/admin/cms"
+          element={
+            <RequireRole role="admin" redirectTo="/admin/login">
+              <AdminCmsRoute />
+            </RequireRole>
+          }
+        />
 
-        {/* Route: Login Gabungan Guru & Siswa */}
+        {/* Route: Login Portal */}
         <Route path="/login" element={<LoginPortal />} />
-        <Route path="/login/guru" element={<LoginPortal />} />
+        <Route path="/login/guru" element={<Navigate to="/login" replace />} />
+        <Route path="/login/siswa" element={<Navigate to="/login" replace />} />
+        <Route path="/elearning" element={<Navigate to="/login" replace />} />
+        <Route path="/lms" element={<Navigate to="/login" replace />} />
+        <Route path="/lms/login" element={<Navigate to="/login" replace />} />
 
         {/* Route: Dashboard Guru */}
-        <Route path="/guru/dashboard" element={<DashboardGuru />} />
-
-        {/* Route: E-Learning / LMS Siswa */}
-        <Route path="/elearning" element={<LoginPortal />} />
-        <Route path="/lms" element={<LoginPortal />} />
-        <Route path="/lms/login" element={<LoginPortal />} />
-        <Route path="/login/siswa" element={<LoginPortal />} />
+        <Route
+          path="/guru/dashboard"
+          element={
+            <RequireRole role="guru" redirectTo="/login">
+              <DashboardGuru />
+            </RequireRole>
+          }
+        />
 
         {/* Route: Dashboard Siswa LMS */}
-        <Route path="/lms/dashboard" element={<DashboardSiswa />} />
-
-        {/* Route: Homepage (default) */}
         <Route
-          path="/*"
+          path="/lms/dashboard"
+          element={
+            <RequireRole role="siswa" redirectTo="/login">
+              <DashboardSiswa />
+            </RequireRole>
+          }
+        />
+
+        {/* Route: Homepage */}
+        <Route
+          path="/"
           element={
             <>
               <LandingPage onOpenPpdb={() => setIsPpdbModalOpen(true)} />
@@ -72,6 +99,8 @@ export default function App() {
             </>
           }
         />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </ContentProvider>
   );

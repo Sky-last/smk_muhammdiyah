@@ -187,7 +187,7 @@ export default function DashboardGuru() {
   
   useEffect(() => {
     if (loading) return;
-    if (!user || profile?.role !== 'guru') navigate('/login/guru');
+    if (!user || profile?.role !== 'guru') navigate('/login');
   }, [user, profile, loading, navigate]);
 
   const triggerNotice = (msg) => {
@@ -331,7 +331,7 @@ export default function DashboardGuru() {
         setConfirmState((prev) => ({ ...prev, loading: true }));
         try {
           await signOut();
-          navigate('/login/guru');
+          navigate('/login');
         } finally {
           setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
         }

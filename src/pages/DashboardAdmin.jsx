@@ -11,7 +11,7 @@ export default function DashboardAdmin() {
   useEffect(() => {
     if (loading) return;
     if (!user || profile?.role !== 'admin') {
-      navigate('/login/admin');
+      navigate('/admin/login');
     }
   }, [user, profile, loading, navigate]);
 
@@ -26,7 +26,7 @@ export default function DashboardAdmin() {
         onClose={() => navigate('/')}
         onLogout={async () => {
           await signOut();
-          navigate('/login/admin');
+          navigate('/admin/login');
         }}
       />
     </div>

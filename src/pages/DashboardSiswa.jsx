@@ -132,7 +132,7 @@ export default function DashboardSiswa() {
   
   useEffect(() => {
     if (loading) return;
-    if (!user || profile?.role !== 'siswa') navigate('/login/siswa');
+    if (!user || profile?.role !== 'siswa') navigate('/login');
   }, [user, profile, loading, navigate]);
 
   const loadData = useCallback(async () => {
@@ -272,7 +272,7 @@ export default function DashboardSiswa() {
         setConfirmState((prev) => ({ ...prev, loading: true }));
         try {
           await signOut();
-          navigate('/login/siswa');
+          navigate('/login');
         } finally {
           setConfirmState((prev) => ({ ...prev, loading: false, open: false }));
         }

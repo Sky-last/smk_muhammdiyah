@@ -1,0 +1,250 @@
+.panda-stage {
+  --panda-ink: #1e293b;
+  --panda-line: #0b1220;
+  --panda-blush: #fb7185;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: 2;
+  width: 31.25em;
+  font-size: var(--panda-em, 13px);
+  transform: translateX(-50%);
+  filter: drop-shadow(0 14px 22px rgba(2, 6, 23, 0.28));
+  pointer-events: none;
+}
+
+.panda-ear {
+  position: absolute;
+  top: 1.75em;
+  width: 2.81em;
+  height: 2.5em;
+  background: var(--panda-ink);
+  border: 0.18em solid var(--panda-line);
+  border-radius: 2.5em 2.5em 0 0;
+}
+
+.panda-ear--l {
+  left: 10.75em;
+  transform: rotate(-38deg);
+}
+
+.panda-ear--r {
+  right: 10.75em;
+  transform: rotate(38deg);
+}
+
+.panda-face {
+  position: absolute;
+  top: 2em;
+  left: 0;
+  right: 0;
+  width: 8.4em;
+  height: 7.5em;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 0.18em solid var(--panda-line);
+  border-radius: 7.5em 7.5em 5.62em 5.62em;
+  z-index: 1;
+}
+
+.panda-blush {
+  position: absolute;
+  top: 4em;
+  width: 1.37em;
+  height: 1em;
+  background: var(--panda-blush);
+  border-radius: 50%;
+  opacity: 0.85;
+}
+
+.panda-blush--l {
+  left: 1em;
+  transform: rotate(25deg);
+}
+
+.panda-blush--r {
+  right: 1em;
+  transform: rotate(-25deg);
+}
+
+.panda-eye {
+  position: absolute;
+  top: 2.5em;
+  width: 2em;
+  height: 2.18em;
+  background: var(--panda-ink);
+  border-radius: 2em;
+}
+
+.panda-eye--l {
+  left: 1.87em;
+}
+
+.panda-eye--r {
+  right: 1.87em;
+}
+
+.panda-eyeball {
+  position: absolute;
+  top: 0.6em;
+  left: 0.7em;
+  width: 0.6em;
+  height: 0.6em;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: top 0.3s ease, left 0.3s ease;
+}
+
+.panda-nose {
+  position: absolute;
+  top: 4.37em;
+  left: 0;
+  right: 0;
+  width: 1em;
+  height: 1em;
+  margin: 0 auto;
+  background: var(--panda-ink);
+  border-radius: 1.2em 0 0 0.25em;
+  transform: rotate(45deg);
+}
+
+.panda-nose::before {
+  content: "";
+  position: absolute;
+  top: 0.75em;
+  left: 1em;
+  width: 0.1em;
+  height: 0.6em;
+  background: var(--panda-ink);
+  transform: rotate(-45deg);
+}
+
+.panda-mouth,
+.panda-mouth::before {
+  position: absolute;
+  width: 0.93em;
+  height: 0.75em;
+  border-radius: 50%;
+  box-shadow: 0 0.18em var(--panda-ink);
+}
+
+.panda-mouth {
+  top: 5.31em;
+  left: 3.12em;
+}
+
+.panda-mouth::before {
+  content: "";
+  left: 0.87em;
+}
+
+.panda-hand-clip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 9.35em;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.panda-hand {
+  position: absolute;
+  top: 8.4em;
+  width: 2.5em;
+  height: 2.81em;
+  background: var(--panda-ink);
+  border: 0.18em solid var(--panda-line);
+  border-radius: 0.6em 0.6em 2.18em 2.18em;
+  transition:
+    top 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    right 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panda-hand--l {
+  left: 7.5em;
+}
+
+.panda-hand--r {
+  right: 7.5em;
+}
+
+.panda-paw-clip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.56em;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.panda-paw {
+  position: absolute;
+  bottom: 0;
+  width: 3.12em;
+  height: 3.12em;
+  background: var(--panda-ink);
+  border: 0.18em solid var(--panda-line);
+  border-radius: 2.5em 2.5em 1.2em 1.2em;
+}
+
+.panda-paw--l {
+  left: 10em;
+}
+
+.panda-paw--r {
+  right: 10em;
+}
+
+.panda-paw::before {
+  content: "";
+  position: absolute;
+  top: 1.12em;
+  left: 0.55em;
+  width: 1.75em;
+  height: 1.37em;
+  background: #ffffff;
+  border-radius: 1.56em 1.56em 0.6em 0.6em;
+}
+
+.panda-paw::after {
+  content: "";
+  position: absolute;
+  top: 0.31em;
+  left: 1.12em;
+  width: 0.5em;
+  height: 0.5em;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0.87em 0.37em #ffffff, -0.87em 0.37em #ffffff;
+}
+
+.panda-stage--look .panda-eyeball {
+  top: 1.12em;
+}
+
+.panda-stage--cover .panda-hand--l {
+  top: 3.87em;
+  left: 11.75em;
+  height: 6.56em;
+  transform: rotate(-155deg);
+}
+
+.panda-stage--cover .panda-hand--r {
+  top: 3.87em;
+  right: 11.75em;
+  height: 6.56em;
+  transform: rotate(155deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panda-hand,
+  .panda-eyeball {
+    transition: none;
+  }
+}

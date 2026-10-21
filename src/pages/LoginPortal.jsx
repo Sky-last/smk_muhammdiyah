@@ -2,22 +2,27 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Eye, EyeOff, ArrowLeft, LogIn, User, Lock,
-  GraduationCap, BookOpen, Monitor, Wifi, ShieldCheck, Clock
+  BookOpen, Monitor, Clock, CheckCircle2
 } from 'lucide-react';
 import { useAuth, emailForUsername } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
-import './LoginSiswa.css';
+import { useTheme } from '../hooks/useTheme';
+import LightTunnel from '../components/backgrounds/LightTunnel';
+import PandaMascot from '../components/login/PandaMascot';
+import './LoginPortal.css';
 
 export default function LoginPortal() {
   const navigate = useNavigate();
+  const { theme } = useTheme();
   const { signInSiswa, signInEmail, user, profile, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pandaMode, setPandaMode] = useState('idle');
 
-  const isNisnMode = /^\d+$/.test(identifier.trim());
+  const isLight = theme === 'light';
 
   useEffect(() => {
     if (authLoading) return;
@@ -25,31 +30,45 @@ export default function LoginPortal() {
     if (user && profile?.role === 'siswa') navigate('/lms/dashboard', { replace: true });
   }, [user, profile, authLoading, navigate]);
 
+  const handleFieldBlur = (event) => {
+    const form = event.currentTarget.form;
+    if (!form || !form.contains(event.relatedTarget)) {
+      setPandaMode('idle');
+    }
+  };
+
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
 
     const id = identifier.trim();
     if (!id || !password) {
-      setError('NISN / username dan kata sandi wajib diisi.');
+      setError('Username dan kata sandi wajib diisi.');
       return;
     }
 
     setLoading(true);
     try {
       if (/^\d+$/.test(id)) {
-        await signInSiswa(id, password);
-        navigate('/lms/dashboard');
-        return;
+        try {
+          await signInSiswa(id, password);
+        } catch {
+          await signInEmail(emailForUsername(id), password);
+        }
+      } else {
+        await signInEmail(emailForUsername(id), password);
       }
 
-      await signInEmail(emailForUsername(id), password);
       const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (!authUser) {
+        throw new Error('Sesi login tidak terbentuk. Coba lagi.');
+      }
+
       const { data: prof } = await supabase
         .from('profiles')
         .select('role')
         .eq('id', authUser.id)
-        .single();
+        .maybeSingle();
 
       if (prof?.role === 'guru') {
         navigate('/guru/dashboard');
@@ -57,7 +76,7 @@ export default function LoginPortal() {
         navigate('/lms/dashboard');
       } else {
         await supabase.auth.signOut();
-        setError('Akun admin tidak bisa login di sini. Gunakan form Login Admin.');
+        setError('Akun ini tidak memiliki akses ke portal.');
       }
     } catch (err) {
       setError(err.message || 'Kredensial salah. Coba lagi.');
@@ -66,104 +85,105 @@ export default function LoginPortal() {
     }
   };
 
-  const stats = [
-    { icon: <Monitor size={18} />, label: 'LMS Siswa 24/7', color: '#ff6b00' },
-    { icon: <BookOpen size={18} />, label: 'Modul Pembelajaran', color: '#0ea5e9' },
-    { icon: <GraduationCap size={18} />, label: 'Portal Guru Vokasi', color: '#10b981' },
-    { icon: <Clock size={18} />, label: 'Jadwal & Nilai Real-time', color: '#8b5cf6' },
+  const features = [
+    { icon: <Monitor size={16} />, label: 'Akses 24/7' },
+    { icon: <BookOpen size={16} />, label: 'Modul Pembelajaran' },
+    { icon: <Clock size={16} />, label: 'Jadwal & Nilai' },
   ];
 
   return (
-    <div className="login-page-root">
-      <div className="login-bg-decoration">
-        <div className="login-orb login-orb-1" />
-        <div className="login-orb login-orb-2" />
-        <div className="login-orb login-orb-3" />
-        <div className="login-grid-overlay" />
+    <div className="login-page" data-theme={theme}>
+      <div className="login-bg" aria-hidden="true">
+        <LightTunnel
+          className="login-tunnel"
+          lightMode={isLight}
+          cableColor={isLight ? '#c2410c' : '#ff6b00'}
+          pulseColor={isLight ? '#7c2d12' : '#ffb347'}
+          tunnelColor={isLight ? '#0f172a' : '#1e293b'}
+          tunnelOpacity={isLight ? 0 : 0.08}
+          opacity={isLight ? 0.85 : 1}
+          brightness={isLight ? 1.1 : 1.2}
+          cableCount={64}
+          thickness={0.5}
+          pulseDensity={0.6}
+          speed={0.08}
+          pulseSpeed={1.7}
+          glow={1.15}
+          mouseStrength={0.08}
+        />
       </div>
 
-      <Link to="/" className="login-back-btn">
-        <ArrowLeft size={16} />
-        <span>Kembali ke Beranda</span>
+      <Link to="/" className="login-back-btn" aria-label="Kembali ke Beranda" title="Kembali ke Beranda">
+        <ArrowLeft size={18} />
       </Link>
 
-      <div className="login-container">
-        <div className="login-left-panel">
+      <div className="login-shell">
+        <section className="login-brand-panel">
           <div className="login-brand">
-            <div className="login-logo-box">
-              <GraduationCap size={28} />
-            </div>
+            <img
+              src="/logo.png"
+              alt="SMK Muhammadiyah 8 Medan"
+              className="login-logo"
+              width="56"
+              height="56"
+              loading="eager"
+            />
             <div className="login-brand-text">
-              <span className="login-brand-name">Portal Guru & Siswa</span>
+              <span className="login-brand-name">Portal Akademik</span>
               <span className="login-brand-school">SMK Muhammadiyah 8 Medan</span>
             </div>
           </div>
 
-          <div className="login-hero-text">
+          <div className="login-hero">
+            <span className="login-eyebrow">Selamat Datang</span>
             <h1 className="login-hero-title">
-              Satu Pintu Untuk<br />
-              <span className="login-hero-gradient">Guru dan Siswa</span>
+              Masuk ke <span className="login-accent">Portal Akademik</span>
             </h1>
             <p className="login-hero-desc">
-              Siswa masuk dengan NISN, guru masuk dengan username / NUPTK.
-              Sistem otomatis mengarahkan Anda ke portal yang sesuai.
+              Gunakan akun yang telah terdaftar untuk mengakses layanan
+              akademik sekolah.
             </p>
           </div>
 
-          <div className="login-stats-grid">
-            {stats.map((s, i) => (
-              <div key={i} className="login-stat-item">
-                <span className="login-stat-icon" style={{ color: s.color }}>
-                  {s.icon}
-                </span>
-                <span className="login-stat-label">{s.label}</span>
+          <div className="login-features">
+            {features.map((feature) => (
+              <div key={feature.label} className="login-feature">
+                {feature.icon}
+                <span>{feature.label}</span>
               </div>
             ))}
           </div>
 
-          <div className="login-badge-row">
-            <span className="login-badge">
-              <Wifi size={13} />
-              Server Online
-            </span>
-            <span className="login-badge">
-              <ShieldCheck size={13} />
-              Terenkripsi SSL
-            </span>
-          </div>
-        </div>
+        </section>
 
-        <div className="login-right-panel">
-          <div className="login-form-card">
-            <div className="login-form-header">
-              <div className="login-form-icon">
-                <LogIn size={22} />
-              </div>
-              <div>
-                <h2 className="login-form-title">Login Guru / Siswa</h2>
-                <p className="login-form-sub">
-                  {isNisnMode
-                    ? 'Mode siswa terdeteksi — masuk dengan NISN'
-                    : 'Masukkan NISN (siswa) atau username / NUPTK (guru)'}
-                </p>
-              </div>
-            </div>
+        <section className="login-form-panel">
+          <PandaMascot mode={pandaMode} />
+
+          <div className="login-form-glass">
+            <header className="login-form-header">
+              <h2 className="login-form-title">Login</h2>
+            </header>
 
             <form onSubmit={handleLogin} className="login-form" noValidate>
               <div className="login-field">
-                <label className="login-label" htmlFor="portal-identifier">NISN / Username Guru</label>
+                <label className="login-label" htmlFor="portal-identifier">NISN / Username</label>
                 <div className="login-input-wrap">
                   <User size={16} className="login-input-icon" />
                   <input
                     id="portal-identifier"
                     type="text"
                     className="login-input"
-                    placeholder="Contoh: 0068192341 atau guru.demo"
+                    placeholder="Masukkan NISN atau username"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
+                    onFocus={() => setPandaMode('look')}
+                    onBlur={handleFieldBlur}
                     maxLength={40}
                     autoComplete="username"
                   />
+                  {identifier.trim() && (
+                    <CheckCircle2 size={18} className="login-field-check" />
+                  )}
                 </div>
               </div>
 
@@ -178,6 +198,8 @@ export default function LoginPortal() {
                     placeholder="Masukkan kata sandi"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    onFocus={() => setPandaMode('cover')}
+                    onBlur={handleFieldBlur}
                     autoComplete="current-password"
                   />
                   <button
@@ -192,44 +214,24 @@ export default function LoginPortal() {
               </div>
 
               {error && (
-                <div className="login-error-box" role="alert">
+                <div className="login-error" role="alert">
                   {error}
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="login-submit-btn"
-                disabled={loading}
-              >
+              <button type="submit" className="login-submit" disabled={loading}>
                 {loading ? (
                   <span className="login-spinner" />
                 ) : (
                   <>
                     <LogIn size={18} />
-                    <span>Masuk ke Portal</span>
+                    <span>Masuk</span>
                   </>
                 )}
               </button>
             </form>
-
-            <div className="login-hint-box">
-              <p className="login-hint-text">
-                <strong>Demo siswa:</strong> NISN <code>0068192341</code> &bull; Password <code>mapan2026</code>
-              </p>
-              <p className="login-hint-text">
-                <strong>Demo guru:</strong> Username <code>guru.demo</code> &bull; Password <code>guru2026</code>
-              </p>
-            </div>
-
-            <p className="login-admin-link">
-              Administrator?{' '}
-              <Link to="/login/admin" className="login-link">
-                Login Admin di sini
-              </Link>
-            </p>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

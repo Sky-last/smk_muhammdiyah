@@ -25,7 +25,7 @@ export default function LandingPage({ onOpenPpdb }) {
   return (
     <div className="landing-root">
       <Navbar
-        onLogin={() => navigate('/login/siswa')}
+        onLogin={() => navigate('/login')}
         onOpenPpdb={onOpenPpdb}
       />
 

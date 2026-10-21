@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import {
   ArrowDown,
@@ -11,12 +12,14 @@ import {
 } from 'lucide-react'
 import StarBorder from '@/components/ui/star-border'
 import { useContent, HERO_DEFAULTS } from '../../context/ContentContext'
+import { VideoProfileModal } from './VideoProfileModal'
 import './Hero.css'
 
 const statIcons = [Users, Award, Briefcase]
 
 export function Hero({ onOpenPpdb }) {
   const reduceMotion = useReducedMotion()
+  const [videoOpen, setVideoOpen] = useState(false)
   const { hero } = useContent()
   const h = { ...HERO_DEFAULTS, ...(hero || {}) }
   const stats = (h.stats || HERO_DEFAULTS.stats).map((s, i) => ({
@@ -153,6 +156,8 @@ export function Hero({ onOpenPpdb }) {
               type="button"
               className="hero-play"
               aria-label="Tonton video profil sekolah"
+              aria-haspopup="dialog"
+              onClick={() => setVideoOpen(true)}
             >
               <span className="hero-play__icon">
                 <Play fill="currentColor" />
@@ -249,6 +254,12 @@ export function Hero({ onOpenPpdb }) {
           </motion.button>
         </div>
       </div>
+
+      <VideoProfileModal
+        open={videoOpen}
+        onClose={() => setVideoOpen(false)}
+        src={h.videoUrl || '/profil.mp4'}
+      />
     </section>
   )
 }

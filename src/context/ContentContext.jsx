@@ -128,6 +128,7 @@ export const HERO_DEFAULTS = {
   desc: 'SMK Muhammadiyah 8 Medan hadir untuk mencetak lulusan yang cerdas, kreatif, religius, siap kerja, santun, mandiri, dan inovatif.',
   ctaLabel: 'Daftar PPDB 2026',
   videoLabel: 'Tonton\nVideo Profil',
+  videoUrl: '/profil.mp4',
   stats: [
     { value: '4', label: 'Program Keahlian' },
     { value: 'Terakreditasi', label: 'Pendidikan Berkualitas' },
