@@ -411,30 +411,36 @@
   text-wrap: pretty;
 }
 
-/* Chip fitur: lebar natural, tinggi seragam, turun baris bila sempit */
+/* Chip fitur: 3 kolom sama lebar, sejajar dengan kartu form */
 .login-features {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
 }
 
 .login-feature {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 8px 12px;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 10px;
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   background: var(--glass-bg);
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: normal;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.login-feature span {
+  min-width: 0;
 }
 
 .login-feature svg {
@@ -850,7 +856,6 @@
   .login-hero { align-items: center; }
   .login-eyebrow { justify-content: center; }
   .login-hero-desc { max-width: 48ch; text-align: center; }
-  .login-features { justify-content: center; }
 
   .login-form-panel {
     max-width: none;
