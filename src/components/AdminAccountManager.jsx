@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ShieldCheck, UserPlus, Trash2, KeyRound, RefreshCw, AlertCircle, X, Search,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ export default function AdminAccountManager({ onNotify }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState(null);
@@ -47,6 +49,7 @@ export default function AdminAccountManager({ onNotify }) {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setModalError('');
     try {
       const { error: err } = await supabase.rpc('admin_create_account', {
         p_email: form.email.trim(),
@@ -60,6 +63,7 @@ export default function AdminAccountManager({ onNotify }) {
       await load();
     } catch (err) {
       setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -96,6 +100,7 @@ export default function AdminAccountManager({ onNotify }) {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setModalError('');
     try {
       const { error: err } = await supabase.rpc('admin_reset_password', {
         p_user_id: resetTarget.user_id,
@@ -107,6 +112,7 @@ export default function AdminAccountManager({ onNotify }) {
       setResetPw('');
     } catch (err) {
       setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -126,7 +132,11 @@ export default function AdminAccountManager({ onNotify }) {
           </button>
           <button
             className="btn btn-primary"
-            onClick={() => { setError(''); setForm({ ...emptyForm }); }}
+            onClick={() => {
+              setError('');
+              setModalError('');
+              setForm({ ...emptyForm });
+            }}
           >
             <UserPlus size={16} />
             <span>Buat Akun</span>
@@ -196,7 +206,12 @@ export default function AdminAccountManager({ onNotify }) {
                       <button
                         className="apm-btn-small"
                         title="Reset kata sandi"
-                        onClick={() => { setError(''); setResetPw(''); setResetTarget(r); }}
+                        onClick={() => {
+                          setError('');
+                          setModalError('');
+                          setResetPw('');
+                          setResetTarget(r);
+                        }}
                       >
                         <KeyRound size={13} />
                         Reset Sandi
@@ -223,7 +238,7 @@ export default function AdminAccountManager({ onNotify }) {
         tidak terkunci permanen.
       </div>
 
-      {form && (
+      {form && createPortal(
         <div className="apm-modal-overlay" onClick={() => setForm(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -233,40 +248,52 @@ export default function AdminAccountManager({ onNotify }) {
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="apm-form-grid">
-              <div className="apm-field apm-field-full">
-                <label>Nama lengkap *</label>
-                <input className="apm-input" value={form.nama} onChange={set('nama')} placeholder="Mis. Administrator Baru" required />
+            <form onSubmit={handleCreate} className="apm-modal-form">
+              <div className="apm-modal-body">
+                {modalError && (
+                  <div className="apm-error-box" role="alert" style={{ marginBottom: 16 }}>
+                    <AlertCircle size={16} />
+                    <span>{modalError}</span>
+                  </div>
+                )}
+
+                <div className="apm-form-grid">
+                  <div className="apm-field apm-field-full">
+                    <label>Nama lengkap *</label>
+                    <input className="apm-input" value={form.nama} onChange={set('nama')} placeholder="Mis. Administrator Baru" required />
+                  </div>
+                  <div className="apm-field apm-field-full">
+                    <label>Email login *</label>
+                    <input
+                      className="apm-input"
+                      type="email"
+                      value={form.email}
+                      onChange={(e) => setForm((f) => ({ ...f, email: e.target.value.toLowerCase() }))}
+                      placeholder="username@smkmuh8.sch.id / NISN@siswa.smkmuh8.sch.id"
+                      required
+                    />
+                  </div>
+                  <div className="apm-field">
+                    <label>Role *</label>
+                    <select className="apm-select" value={form.role} onChange={set('role')}>
+                      {ROLES.map((role) => (
+                        <option key={role} value={role}>{role}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="apm-field">
+                    <label>Kata sandi awal * (min. 6 karakter)</label>
+                    <input className="apm-input" type="text" value={form.password} onChange={set('password')} required minLength={6} />
+                  </div>
+                  <div className="apm-hint apm-field-full">
+                    Supaya sesuai alur login website: guru/admin memakai
+                    <code> username@smkmuh8.sch.id</code>, siswa memakai
+                    <code> NISN@siswa.smkmuh8.sch.id</code>.
+                  </div>
+                </div>
               </div>
-              <div className="apm-field apm-field-full">
-                <label>Email login *</label>
-                <input
-                  className="apm-input"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value.toLowerCase() }))}
-                  placeholder="username@smkmuh8.sch.id / NISN@siswa.smkmuh8.sch.id"
-                  required
-                />
-              </div>
-              <div className="apm-field">
-                <label>Role *</label>
-                <select className="apm-select" value={form.role} onChange={set('role')}>
-                  {ROLES.map((role) => (
-                    <option key={role} value={role}>{role}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="apm-field">
-                <label>Kata sandi awal * (min. 6 karakter)</label>
-                <input className="apm-input" type="text" value={form.password} onChange={set('password')} required minLength={6} />
-              </div>
-              <div className="apm-hint">
-                Supaya sesuai alur login website: guru/admin memakai
-                <code> username@smkmuh8.sch.id</code>, siswa memakai
-                <code> NISN@siswa.smkmuh8.sch.id</code>.
-              </div>
-              <div className="apm-modal-actions apm-field-full">
+
+              <div className="apm-modal-actions">
                 <button type="button" className="apm-btn-ghost" onClick={() => setForm(null)}>Batal</button>
                 <button type="submit" className="apm-btn-solid" disabled={saving}>
                   <ShieldCheck size={15} />
@@ -275,10 +302,11 @@ export default function AdminAccountManager({ onNotify }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {resetTarget && (
+      {resetTarget && createPortal(
         <div className="apm-modal-overlay" onClick={() => setResetTarget(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -287,24 +315,32 @@ export default function AdminAccountManager({ onNotify }) {
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleReset} className="apm-form-grid">
-              <div className="apm-hint">
-                Akun: <code>{resetTarget.email}</code> ({resetTarget.nama})
+            <form onSubmit={handleReset} className="apm-modal-form">
+              <div className="apm-modal-body">
+                {modalError && (
+                  <div className="apm-error-box" role="alert" style={{ marginBottom: 16 }}>
+                    <AlertCircle size={16} />
+                    <span>{modalError}</span>
+                  </div>
+                )}
+                <div className="apm-hint" style={{ marginBottom: 14 }}>
+                  Akun: <code>{resetTarget.email}</code> ({resetTarget.nama})
+                </div>
+                <div className="apm-field apm-field-full">
+                  <label>Kata sandi baru * (min. 6 karakter)</label>
+                  <input
+                    className="apm-input"
+                    type="text"
+                    value={resetPw}
+                    onChange={(e) => setResetPw(e.target.value)}
+                    placeholder="Kata sandi baru"
+                    required
+                    minLength={6}
+                    autoFocus
+                  />
+                </div>
               </div>
-              <div className="apm-field apm-field-full">
-                <label>Kata sandi baru * (min. 6 karakter)</label>
-                <input
-                  className="apm-input"
-                  type="text"
-                  value={resetPw}
-                  onChange={(e) => setResetPw(e.target.value)}
-                  placeholder="Kata sandi baru"
-                  required
-                  minLength={6}
-                  autoFocus
-                />
-              </div>
-              <div className="apm-modal-actions apm-field-full">
+              <div className="apm-modal-actions">
                 <button type="button" className="apm-btn-ghost" onClick={() => setResetTarget(null)}>Batal</button>
                 <button type="submit" className="apm-btn-solid" disabled={saving}>
                   <KeyRound size={15} />
@@ -313,7 +349,8 @@ export default function AdminAccountManager({ onNotify }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
