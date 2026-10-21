@@ -334,8 +334,27 @@ export function ContentProvider({ children }) {
     if (error) throw error;
   };
 
-  const deletePpdbSubmission = async () => {
-    console.warn('[ppdb] hapus via dashboard Supabase (admin).');
+  const deletePpdbSubmission = async (id) => {
+    // .select() memaksa PostgREST mengembalikan baris yang benar-benar
+    // terhapus; kalau kosong berarti ditolak RLS (bukan sukses diam-diam).
+    const { data: deleted, error } = await supabase
+      .from('ppdb_registrations').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!deleted || deleted.length === 0) {
+      throw new Error('Ditolak database (RLS): akun Anda tidak punya hak hapus data PPDB.');
+    }
+    setPpdbSubmissions((prev) => prev.filter((p) => p.id !== id));
+  };
+
+  const updatePpdbStatus = async (id, status) => {
+    const { error } = await supabase.from('ppdb_registrations').update({ status }).eq('id', id);
+    if (error) throw error;
+    const label =
+      status === 'baru' ? 'Baru Masuk'
+      : status === 'menunggu_verifikasi' ? 'Menunggu Verifikasi'
+      : status === 'diterima' ? 'Diterima'
+      : 'Ditolak';
+    setPpdbSubmissions((prev) => prev.map((p) => (p.id === id ? { ...p, status: label, _rawStatus: status } : p)));
   };
 
   const addContactMessage = async (msg) => {
@@ -350,8 +369,37 @@ export function ContentProvider({ children }) {
     if (error) throw error;
   };
 
-  const deleteContactMessage = async () => {
-    console.warn('[saran] hapus via dashboard Supabase (admin).');
+  const deleteContactMessage = async (id) => {
+    const { data: deleted, error } = await supabase
+      .from('suggestions').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!deleted || deleted.length === 0) {
+      throw new Error('Ditolak database (RLS): akun Anda tidak punya hak hapus pesan.');
+    }
+    setContactMessages((prev) => prev.filter((m) => m.id !== id));
+  };
+
+  const createTeacher = async (data) => {
+    const { data: row, error } = await supabase
+      .from('teachers')
+      .insert({
+        nama: data.nama,
+        jabatan: data.jabatan || null,
+        department: data.department || null,
+        email: data.email || null,
+        jam_kerja: data.jam_kerja || null,
+        bio: data.bio || null,
+        sertifikasi: data.sertifikasi || [],
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return row;
+  };
+
+  const deleteTeacher = async (id) => {
+    const { error } = await supabase.from('teachers').delete().eq('id', id);
+    if (error) throw error;
   };
 
   const importContentJson = async (jsonString) => {
@@ -413,8 +461,11 @@ export function ContentProvider({ children }) {
       updateFacilities,
       addPpdbSubmission,
       deletePpdbSubmission,
+      updatePpdbStatus,
       addContactMessage,
       deleteContactMessage,
+      createTeacher,
+      deleteTeacher,
       exportContentJson,
       importContentJson,
       resetToDefaults,

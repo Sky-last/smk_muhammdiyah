@@ -1,0 +1,375 @@
+/* ============================================================
+   Gaya bersama untuk manajer Data Guru / Data Siswa / Kelola Akun
+   Tema disesuaikan dengan AdminCMSDashboard (konten terang,
+   aksen oranye var(--primary)); header/sidebar gelap tetap milik CMS.
+   ============================================================ */
+
+.apm-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.apm-error-box {
+  margin-top: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #b91c1c;
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.apm-muted {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.apm-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Badge status akun & role ---------- */
+
+.apm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full, 999px);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.apm-badge-ok {
+  background: #d1fae5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+.apm-badge-none {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.apm-badge-role-admin {
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #c4b5fd;
+}
+
+.apm-badge-role-guru {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #7dd3fc;
+}
+
+.apm-badge-role-siswa {
+  background: #d1fae5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+/* ---------- Tombol aksi kecil ---------- */
+
+.apm-btn-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apm-btn-small:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: rgba(255, 107, 0, 0.06);
+}
+
+.apm-btn-accept {
+  border-color: #6ee7b7;
+  color: #047857;
+  background: #ecfdf5;
+}
+
+.apm-btn-accept:hover {
+  border-color: #10b981;
+  color: #047857;
+  background: #d1fae5;
+}
+
+.apm-btn-reject {
+  border-color: #fcd34d;
+  color: #b45309;
+  background: #fffbeb;
+}
+
+.apm-btn-reject:hover {
+  border-color: #f59e0b;
+  color: #92400e;
+  background: #fef3c7;
+}
+
+/* ---------- Modal form ---------- */
+
+.apm-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  /* Scram terang (bukan gelap) agar halaman di belakang tidak terlihat hitam */
+  background: rgba(248, 250, 252, 0.72);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.apm-modal {
+  width: min(540px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  color: #0f172a;
+}
+
+.apm-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.apm-modal-head h4 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.apm-modal-close {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 5px;
+  border-radius: 8px;
+  transition: all 0.15s ease;
+}
+
+.apm-modal-close:hover {
+  color: #0f172a;
+  background: #f1f5f9;
+}
+
+.apm-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.apm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.apm-field-full {
+  grid-column: 1 / -1;
+}
+
+.apm-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.apm-input,
+.apm-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.apm-input:focus,
+.apm-select:focus {
+  border-color: var(--primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.15);
+}
+
+.apm-input::placeholder {
+  color: #94a3b8;
+}
+
+.apm-select {
+  cursor: pointer;
+}
+
+/* ---------- Opsi "buatkan akun" ---------- */
+
+.apm-checkbox {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.apm-checkbox input {
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+}
+
+.apm-account-box {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding: 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #fff7ed;
+}
+
+.apm-hint {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+.apm-hint code {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* ---------- Aksi modal ---------- */
+
+.apm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.apm-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apm-btn-ghost:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.apm-btn-solid {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apm-btn-solid:hover {
+  filter: brightness(1.08);
+}
+
+.apm-btn-solid:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.apm-loading-row {
+  text-align: center;
+  padding: 28px 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* ---------- Kolom pencarian ---------- */
+
+.apm-search-wrap {
+  position: relative;
+  flex: 1;
+  max-width: 340px;
+}
+
+.apm-search-wrap > svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.apm-search-wrap .apm-input {
+  padding-left: 34px;
+  border-radius: var(--radius-full, 999px);
+}
+
+@media (max-width: 640px) {
+  .apm-form-grid,
+  .apm-account-box {
+    grid-template-columns: 1fr;
+  }
+}
