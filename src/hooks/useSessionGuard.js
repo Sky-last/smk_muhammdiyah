@@ -22,15 +22,19 @@ const HEARTBEAT_MS = 30000;
  * Menjaga aturan "1 akun = 1 perangkat".
  * - Saat halaman dibuka: cek sesi (resume). Lewat 5 menit -> dipaksa logout.
  * - Heartbeat 30 detik: kalau sesi dicabut, langsung keluar.
- * - Realtime: perangkat lama tahu seketika ketika perangkat baru login.
+ * - Realtime: perangkat tahu seketika ketika sesinya dicabut.
+ *
+ * Role 'admin' DIKECUALIKAN: admin boleh login di banyak perangkat
+ * (mis. memantau ujian dari komputer lab sambil tetap terbuka di laptop).
  */
-export function useSessionGuard(user) {
+export function useSessionGuard(user, role = '') {
   const [status, setStatus] = useState('checking');
   const kickedRef = useRef(false);
   const userId = user?.id || '';
+  const skip = role === 'admin';
 
   useEffect(() => {
-    if (!userId) return undefined;
+    if (!userId || skip) return undefined;
 
     let alive = true;
     let timer = null;
@@ -131,8 +135,9 @@ export function useSessionGuard(user) {
       window.removeEventListener('pagehide', touch);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [userId]);
+  }, [userId, skip]);
 
-  const effective = userId ? status : 'idle';
+  // Admin tidak pernah diperiksa, jadi jangan pernah ditahan di 'checking'.
+  const effective = (!userId || skip) ? 'ok' : status;
   return { status: effective, isBlocked: effective === 'blocked' };
 }

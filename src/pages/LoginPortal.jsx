@@ -41,22 +41,25 @@ export default function LoginPortal() {
 
     let alive = true;
     (async () => {
-      const result = await ensureSession();
-      if (!alive) return;
+      // Admin dikecualikan dari aturan 1 akun 1 perangkat.
+      if (profile.role !== 'admin') {
+        const result = await ensureSession();
+        if (!alive) return;
 
-      if (result.status === 'expired' || result.status === 'revoked' || result.status === 'conflict') {
-        const message = result.status === 'expired'
-          ? SESSION_NOTICE.expired
-          : result.status === 'revoked'
-            ? SESSION_NOTICE.revoked
-            : conflictNotice(result.otherLabel);
-        writeNotice(message);
-        setNoticeMsg(message);
-        resetSessionCache();
-        try {
-          await supabase.auth.signOut({ scope: 'local' });
-        } catch { /* biarkan form login tampil */ }
-        return;
+        if (result.status === 'expired' || result.status === 'revoked' || result.status === 'conflict') {
+          const message = result.status === 'expired'
+            ? SESSION_NOTICE.expired
+            : result.status === 'revoked'
+              ? SESSION_NOTICE.revoked
+              : conflictNotice(result.otherLabel);
+          writeNotice(message);
+          setNoticeMsg(message);
+          resetSessionCache();
+          try {
+            await supabase.auth.signOut({ scope: 'local' });
+          } catch { /* biarkan form login tampil */ }
+          return;
+        }
       }
 
       if (profile.role === 'guru') navigate('/guru/dashboard', { replace: true });
@@ -125,18 +128,21 @@ export default function LoginPortal() {
 
       // Aturan 1 akun = 1 perangkat: kalau akun masih aktif di perangkat lain,
       // login ini DITOLAK dan sesi yang sedang berjalan tidak diganggu.
-      const sesi = await ensureSession();
-      if (sesi.status === 'conflict') {
-        resetSessionCache();
-        await supabase.auth.signOut({ scope: 'local' });
-        setError(conflictNotice(sesi.otherLabel));
-        return;
-      }
-      if (sesi.status === 'expired' || sesi.status === 'revoked') {
-        resetSessionCache();
-        await supabase.auth.signOut({ scope: 'local' });
-        setError(sesi.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked);
-        return;
+      // Admin dikecualikan, jadi tidak diperiksa.
+      if (prof?.role !== 'admin') {
+        const sesi = await ensureSession();
+        if (sesi.status === 'conflict') {
+          resetSessionCache();
+          await supabase.auth.signOut({ scope: 'local' });
+          setError(conflictNotice(sesi.otherLabel));
+          return;
+        }
+        if (sesi.status === 'expired' || sesi.status === 'revoked') {
+          resetSessionCache();
+          await supabase.auth.signOut({ scope: 'local' });
+          setError(sesi.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked);
+          return;
+        }
       }
 
       navigate(target);

@@ -177,6 +177,11 @@ const hasilClaim = (claim) => {
 };
 
 async function runEnsure() {
+  // Belum login (mis. dibuka dari halaman publik): tidak ada yang perlu
+  // diklaim, dan RPC akan menolak dengan 'not authenticated'.
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return { status: 'ok', anonymous: true };
+
   if (freshLogin) {
     freshLogin = false;
     return hasilClaim(await claimUserSession());
@@ -206,7 +211,18 @@ async function runEnsure() {
  */
 export function ensureSession() {
   if (!bootPromise) {
-    bootPromise = runEnsure().catch(() => ({ status: 'ok', offline: true }));
+    bootPromise = runEnsure()
+      .then((result) => {
+        // Hasil "belum login" tidak boleh di-cache: setelah sign-in,
+        // pemanggil berikutnya harus benar-benar mengklaim sesi.
+        if (result?.anonymous) bootPromise = null;
+        return result;
+      })
+      .catch(() => {
+        // Jangan simpan kegagalan (mis. RPC dipanggil sebelum login).
+        bootPromise = null;
+        return { status: 'ok', offline: true };
+      });
   }
   return bootPromise;
 }

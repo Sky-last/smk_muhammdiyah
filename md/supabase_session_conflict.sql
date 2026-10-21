@@ -9,6 +9,10 @@
 --    boleh masuk. Saat A kembali, A yang dipaksa logout.
 --  * Logout sukarela di A langsung membebaskan slot.
 --
+-- Catatan: fungsi ini tidak melihat role. Pengecualian untuk akun admin
+-- (boleh login di banyak perangkat) dilakukan di sisi klien
+-- (useSessionGuard tidak dijalankan untuk role 'admin').
+--
 -- Perubahan dari versi sebelumnya: claim_user_session tidak lagi
 -- mencabut sesi perangkat lain; ia mengembalikan status 'conflict'.
 -- Jalankan manual di Supabase SQL Editor. Aman diulang.

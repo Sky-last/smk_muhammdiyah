@@ -57,6 +57,8 @@ export default function LoginAdmin() {
         return;
       }
 
+      // Admin dikecualikan dari aturan 1 akun 1 perangkat, jadi tidak ada
+      // pemeriksaan sesi di sini.
       navigate('/admin/dashboard');
     } catch {
       setError('Kredensial tidak valid. Hubungi IT Administrator.');

@@ -5,7 +5,8 @@ import { useSessionGuard } from '../hooks/useSessionGuard';
 
 export default function RequireRole({ role, redirectTo = '/login', children }) {
   const { user, profile, loading } = useAuth();
-  const { status } = useSessionGuard(user);
+  // Admin sengaja dikecualikan dari aturan 1 akun 1 perangkat.
+  const { status } = useSessionGuard(user, profile?.role);
 
   if (loading || (user && !profile)) return null;
   if (!user || profile?.role !== role) {

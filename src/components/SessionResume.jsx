@@ -31,21 +31,26 @@ export default function SessionResume() {
 
     let alive = true;
     (async () => {
-      const result = await ensureSession();
-      if (!alive) return;
+      // Admin tidak terikat aturan 1 akun 1 perangkat: langsung ke dashboard.
+      if (profile.role !== 'admin') {
+        const result = await ensureSession();
+        if (!alive) return;
 
-      try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
+        try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
 
-      if (result.status === 'expired' || result.status === 'revoked' || result.status === 'conflict') {
-        const message = result.status === 'expired'
-          ? SESSION_NOTICE.expired
-          : result.status === 'revoked'
-            ? SESSION_NOTICE.revoked
-            : conflictNotice(result.otherLabel);
-        setNotice(message);
-        resetSessionCache();
-        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
-        return;
+        if (result.status === 'expired' || result.status === 'revoked' || result.status === 'conflict') {
+          const message = result.status === 'expired'
+            ? SESSION_NOTICE.expired
+            : result.status === 'revoked'
+              ? SESSION_NOTICE.revoked
+              : conflictNotice(result.otherLabel);
+          setNotice(message);
+          resetSessionCache();
+          try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+          return;
+        }
+      } else {
+        try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
       }
 
       const target = DASHBOARD_BY_ROLE[profile.role];
