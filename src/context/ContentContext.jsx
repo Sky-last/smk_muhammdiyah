@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { supabase } from '../lib/supabase';
 import { ASSETS } from '../data/assets';
 import { SCHOOL_INFO, MAJORS_DATA, TEACHERS_DATA, SHOWCASE_EPISODES } from '../data/schoolData';
+import { teacherPhoto } from '../lib/teacherPhoto';
 
 const majorImages = {
   TKJ: ASSETS.majors.tkj,
@@ -40,7 +41,7 @@ const mapTeacher = (t) => ({
   name: t.nama,
   role: t.jabatan,
   department: t.department,
-  image: t.foto_url,
+  image: t.foto_url || teacherPhoto([t.nama, t.gelar].filter(Boolean).join(' ')),
   certifications: t.sertifikasi || [],
   bio: t.bio,
   hours: t.jam_kerja,

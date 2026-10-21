@@ -30,6 +30,28 @@
   font-size: 12px;
 }
 
+/* Foto guru di tabel Data Guru; inisial dipakai bila foto tidak tersedia. */
+.apm-avatar {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.apm-avatar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffedd5;
+  color: #c2410c;
+  font-weight: 700;
+  box-shadow: none;
+  border-color: #fed7aa;
+}
+
 .apm-row-actions {
   display: flex;
   align-items: center;

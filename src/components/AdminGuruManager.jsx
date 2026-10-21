@@ -3,6 +3,7 @@ import {
   Users, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { teacherPhoto } from '../lib/teacherPhoto';
 import './AdminPeopleManager.css';
 
 const emptyForm = {
@@ -168,6 +169,7 @@ export default function AdminGuruManager({ onNotify }) {
         <table className="cms-data-table">
           <thead>
             <tr>
+              <th>Foto</th>
               <th>Nama</th>
               <th>Jabatan</th>
               <th>Department</th>
@@ -177,14 +179,22 @@ export default function AdminGuruManager({ onNotify }) {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="5" className="apm-loading-row">Memuat data guru…</td></tr>
+              <tr><td colSpan="6" className="apm-loading-row">Memuat data guru…</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan="5" className="text-center py-4">Belum ada data guru.</td></tr>
+              <tr><td colSpan="6" className="text-center py-4">Belum ada data guru.</td></tr>
             ) : (
               rows.map((t) => {
                 const acc = t.profile_id ? accByProfile[t.profile_id] : null;
+                const foto = t.foto_url || teacherPhoto(`${t.nama} ${t.gelar || ''}`);
                 return (
                   <tr key={t.id}>
+                    <td>
+                      {foto ? (
+                        <img className="apm-avatar" src={foto} alt={t.nama || 'Foto guru'} />
+                      ) : (
+                        <span className="apm-avatar apm-avatar-empty">{(t.nama || '?').charAt(0)}</span>
+                      )}
+                    </td>
                     <td>
                       <strong>{t.nama}</strong>
                       {t.gelar ? <span className="apm-muted">, {t.gelar}</span> : null}
