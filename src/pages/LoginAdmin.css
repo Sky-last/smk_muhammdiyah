@@ -3,7 +3,7 @@
 /* Penyelarasan ukuran kotak dan posisi maskot pada panel admin */
 .admin-shell {
   max-width: 960px;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 380px);
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 350px);
 }
 
 .admin-form-panel {
@@ -14,7 +14,7 @@
   justify-content: center;
   align-self: center;
   width: 100%;
-  max-width: 380px;
+  max-width: 350px;
   margin-inline: auto;
   padding: 0;
   animation: form-panel-in 0.8s 0.2s cubic-bezier(0.16,1,0.3,1) both;
@@ -27,7 +27,7 @@
   bottom: auto !important;
   left: auto !important;
   transform: none !important;
-  width: var(--mascot-w, 240px) !important;
+  width: var(--mascot-w, 280px) !important;
   aspect-ratio: 4 / 3 !important;
   height: auto !important;
   overflow: visible !important;
