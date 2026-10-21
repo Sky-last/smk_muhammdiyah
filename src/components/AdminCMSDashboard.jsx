@@ -160,13 +160,6 @@ function ProfileImageField({ label, value, hint, emptyText, busy, onChange, onPi
           )}
         </div>
       </div>
-      <input
-        type="text"
-        className="mt-2"
-        value={value || ''}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Atau tempel URL gambar (https://...)"
-      />
       <p className="cms-photo-hint">{hint}</p>
     </div>
   );
@@ -251,6 +244,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     updateSectionCopy,
     updateMajors,
     createMajor,
+    deleteMajor,
     updateTeachers,
     updateEskul,
     createEskul,
@@ -505,6 +499,38 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
+  const handleHeroImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading('hero:background');
+    try {
+      const url = await uploadImage('hero', file);
+      setEditHero((current) => ({ ...current, backgroundImage: url }));
+      showNotification('Foto latar terunggah. Klik Simpan Perubahan untuk menerapkan.');
+    } catch (err) {
+      showNotification('Gagal mengunggah foto latar: ' + err.message);
+    } finally {
+      setUploading('');
+    }
+  };
+
+  const handleMajorImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading('jurusan:foto');
+    try {
+      const url = await uploadImage('jurusan', file);
+      updateMajorField('fotoUrl', url);
+      showNotification('Foto jurusan terunggah. Klik Simpan Perubahan untuk menerapkan.');
+    } catch (err) {
+      showNotification('Gagal mengunggah foto jurusan: ' + err.message);
+    } finally {
+      setUploading('');
+    }
+  };
+
   const updateFooterNavRow = (index, field, value) => {
     setEditAppearance((current) => {
       const rows = [...(current.footerNav || [])];
@@ -536,13 +562,25 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  const handleAddGaleri = async () => {
+  const handleAddGaleri = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading('galeri:new');
     try {
-      await createGalleryItem({ judul: 'Foto baru', kategori: 'Kegiatan', sort_order: (editGaleri.length + 1) });
+      const url = await uploadImage('galeri', file);
+      await createGalleryItem({
+        judul: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') || 'Foto baru',
+        kategori: 'Kegiatan',
+        image_url: url,
+        sort_order: editGaleri.length + 1,
+      });
       await refresh();
-      showNotification('Foto baru ditambahkan ke galeri.');
+      showNotification('Foto galeri berhasil ditambahkan.');
     } catch (err) {
       alert('Gagal menambah foto: ' + err.message);
+    } finally {
+      setUploading('');
     }
   };
 
@@ -598,6 +636,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
         warna: '#0284C7',
         warna_soft: '#E0F2FE',
         ikon: 'Network',
+        image_style: 'icon',
       });
       const next = [...editMajors, row];
       setEditMajors(next);
@@ -606,6 +645,42 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     } catch (err) {
       alert('Gagal menambah jurusan: ' + err.message);
     }
+  };
+
+  const handleDeleteMajor = () => {
+    if (editMajors.length <= 1) {
+      showNotification('Minimal harus ada 1 program keahlian.');
+      return;
+    }
+    const target = editMajors[selectedMajorIndex];
+    if (!target) return;
+    if (!target.dbId) {
+      showNotification('Jurusan ini belum tersimpan di database, jadi belum bisa dihapus.');
+      return;
+    }
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Program Keahlian?',
+      message: `Hapus jurusan "${target?.name || target?.code || 'ini'}"? Jurusan ini akan hilang dari beranda dan pilihan PPDB.`,
+      confirmText: 'Hapus Jurusan',
+      cancelText: 'Batal',
+      loading: false,
+      extraDetails: 'Perhatian: data kelas (LMS) yang terhubung dengan jurusan ini juga bisa ikut terhapus.',
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        try {
+          await deleteMajor(target.dbId);
+          setEditMajors((prev) => prev.filter((m) => m.id !== target.id));
+          setSelectedMajorIndex(0);
+          setConfirmState((prev) => ({ ...prev, open: false, loading: false }));
+          showNotification('Program keahlian berhasil dihapus.');
+        } catch (err) {
+          setConfirmState((prev) => ({ ...prev, loading: false }));
+          alert('Gagal menghapus jurusan: ' + err.message);
+        }
+      },
+    });
   };
 
   const handleSaveTeachers = async () => {
@@ -1463,20 +1538,20 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <span>Foto Latar Hero</span>
                         </div>
                         <div className="cms-sub-card-desc">
-                          Kosongkan untuk memakai foto bawaan (/images/hero-bg.jpg). Gunakan URL gambar (mis. dari Supabase Storage).
+                          Unggah foto latar hero. Kosongkan untuk memakai foto bawaan (/images/hero-bg.jpg).
                         </div>
                       </div>
 
                       <div className="cms-form-grid">
-                        <div className="form-group full-width">
-                          <label>URL Gambar Latar</label>
-                          <input
-                            type="text"
-                            value={editHero.backgroundImage || ''}
-                            onChange={(e) => setEditHero({ ...editHero, backgroundImage: e.target.value })}
-                            placeholder="https://... (kosongkan = foto bawaan)"
-                          />
-                        </div>
+                        <ProfileImageField
+                          label="Foto Latar Hero"
+                          value={editHero.backgroundImage}
+                          emptyText="Pakai foto bawaan"
+                          busy={uploading === 'hero:background'}
+                          onChange={(url) => setEditHero({ ...editHero, backgroundImage: url })}
+                          onPick={handleHeroImage}
+                          hint="Disarankan rasio landscape lebar (mis. 1920x1080). JPG/PNG/WEBP, maks. 5 MB. Hapus untuk memakai foto bawaan situs."
+                        />
                       </div>
                     </div>
                   </div>
@@ -1846,7 +1921,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           busy={uploading === 'profil:kartuDepan'}
                           onChange={(url) => setEditProfile({ ...editProfile, kartuDepan: url })}
                           onPick={handleProfileImage('kartuDepan')}
-                          hint="Gambar potret (rasio sekitar 3:4, mis. 1024x1440) supaya pas di kartu 3D. Hapus untuk memakai kartu bawaan situs."
+                          hint="Gambar potret (rasio sekitar 3:4, mis. 1024x1440) supaya pas di kartu 3D. Kosongkan untuk otomatis memakai foto Kepala Sekolah dari tab Tenaga Pendidik, atau memakai kartu bawaan bila belum ada foto."
                         />
 
                         <ProfileImageField
@@ -2170,6 +2245,14 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         <Plus size={16} />
                         <span>Tambah Jurusan</span>
                       </button>
+                      <button
+                        onClick={handleDeleteMajor}
+                        className="btn btn-outline"
+                        style={{ color: '#ef4444' }}
+                      >
+                        <Trash2 size={16} />
+                        <span>Hapus Jurusan Ini</span>
+                      </button>
                       <button onClick={handleSaveMajors} className="btn btn-primary btn-save">
                         <Save size={16} />
                         <span>Simpan Perubahan</span>
@@ -2279,6 +2362,30 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               <option key={name} value={name}>{name}</option>
                             ))}
                           </select>
+                        </div>
+
+                        <ProfileImageField
+                          label="Foto / Ilustrasi Jurusan"
+                          value={editMajors[selectedMajorIndex].fotoUrl}
+                          emptyText="Ilustrasi bawaan"
+                          busy={uploading === 'jurusan:foto'}
+                          onChange={(url) => updateMajorField('fotoUrl', url)}
+                          onPick={handleMajorImage}
+                          hint="Tampil sebagai gambar kartu jurusan di beranda. JPG/PNG/WEBP, maks. 5 MB. Hapus untuk memakai ilustrasi bawaan sesuai kode jurusan."
+                        />
+
+                        <div className="form-group full-width">
+                          <label>Tampilan Gambar Kartu</label>
+                          <select
+                            value={editMajors[selectedMajorIndex].imageStyle === 'full' ? 'full' : 'icon'}
+                            onChange={(e) => updateMajorField('imageStyle', e.target.value)}
+                          >
+                            <option value="icon">Ikon / Ilustrasi (dengan latar)</option>
+                            <option value="full">Gambar Full / Foto asli (tanpa latar)</option>
+                          </select>
+                          <span className="form-helper">
+                            Pilih &quot;Gambar Full&quot; bila memakai foto asli, gambar akan mengisi penuh kartu tanpa bingkai atau latar gelap.
+                          </span>
                         </div>
 
                         <div className="form-group">
@@ -3044,10 +3151,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <p>Kelola foto-foto pada bagian Galeri di beranda. Tabel `gallery` — jalankan md/supabase_gallery.sql di SQL Editor bila belum ada.</p>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={handleAddGaleri} className="btn btn-secondary">
-                        <Plus size={16} />
+                      <label className={`btn btn-secondary ${uploading === 'galeri:new' ? 'is-disabled' : ''}`}>
+                        {uploading === 'galeri:new'
+                          ? <Loader2 size={16} className="cms-spin" />
+                          : <Plus size={16} />}
                         <span>Tambah Foto</span>
-                      </button>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="cms-file-input"
+                          disabled={uploading === 'galeri:new'}
+                          onChange={handleAddGaleri}
+                        />
+                      </label>
                       <button onClick={handleSaveGaleri} className="btn btn-primary btn-save">
                         <Save size={16} />
                         <span>Simpan Perubahan</span>
@@ -3179,22 +3295,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                                     <span>Hapus Foto</span>
                                   </button>
                                 )}
-                                <span className="cms-photo-hint">JPG/PNG/WEBP, maks. 5 MB. Bucket <code>galeri</code> — jalankan md/supabase_cms_media.sql bila belum ada.</span>
+                                <span className="cms-photo-hint">JPG/PNG/WEBP, maks. 5 MB. Foto disimpan di folder <code>public/uploads/galeri</code>.</span>
                               </div>
                             </div>
-                          </div>
-                          <div className="form-group full-width">
-                            <label>Atau URL Gambar eksternal (mis. /images/galeri/1.jpg)</label>
-                            <input
-                              type="text"
-                              value={item.image || ''}
-                              onChange={(e) => {
-                                const next = [...editGaleri];
-                                next[idx] = { ...next[idx], image: e.target.value };
-                                setEditGaleri(next);
-                              }}
-                              placeholder="/images/galeri/1.jpg"
-                            />
                           </div>
                         </div>
                       </div>

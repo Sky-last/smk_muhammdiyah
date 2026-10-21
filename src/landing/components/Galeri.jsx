@@ -10,11 +10,20 @@ import { useContent } from '../../context/ContentContext'
 import './Galeri.css'
 
 const layers = [20, 40, 10, 50, 30]
+const PER_ROW = 5
 
 export function Galeri() {
   const { galeri, sectionCopy } = useContent()
   const c = sectionCopy?.galeri || {}
-  const items = galeri?.length ? galeri : staticGaleri
+  const items = (galeri?.length ? galeri : staticGaleri).filter(
+    (item) => item.image,
+  )
+  const rows = items.reduce((acc, item, index) => {
+    const row = Math.floor(index / PER_ROW)
+    if (!acc[row]) acc[row] = []
+    acc[row].push({ item, index })
+    return acc
+  }, [])
   const sectionRef = useRef(null)
   const inView = useInView(sectionRef, { amount: 0.2 })
   const hasEntered = useRef(false)
@@ -45,35 +54,42 @@ export function Galeri() {
         </div>
 
         <DraggableCardContainer className="galeri__stage">
-          {items.map((item, index) => (
-            <DraggableCardBody
-              key={`${resetKey}-${item.id}`}
-              rotate={item.rotate}
-              zIndex={layers[index] ?? 10}
-              className={`galeri-card galeri-card--${index + 1}`}
-            >
-              <span className="galeri-card__tape" aria-hidden="true" />
-              <img
-                src={item.image}
-                alt={item.title}
-                loading="lazy"
-                draggable={false}
-                className="galeri-card__img"
-              />
-              <div className="galeri-card__meta">
-                <div className="galeri-card__row">
-                  <span className="galeri-card__category">
-                    {item.category}
-                  </span>
-                  <Grip
-                    className="galeri-card__grip"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="galeri-card__title">{item.title}</p>
-                <span className="galeri-card__date">{item.date}</span>
-              </div>
-            </DraggableCardBody>
+          {rows.map((rowItems, rowIndex) => (
+            <div className="galeri__row" key={`row-${rowIndex}`}>
+              {rowItems.map(({ item, index }) => {
+                const column = index % PER_ROW
+                return (
+                  <DraggableCardBody
+                    key={`${resetKey}-${item.id}`}
+                    rotate={item.rotate}
+                    zIndex={layers[column] ?? 10}
+                    className={`galeri-card galeri-card--${column + 1}`}
+                  >
+                    <span className="galeri-card__tape" aria-hidden="true" />
+                    <img
+                      src={item.image}
+                      alt={item.title}
+                      loading="lazy"
+                      draggable={false}
+                      className="galeri-card__img"
+                    />
+                    <div className="galeri-card__meta">
+                      <div className="galeri-card__row">
+                        <span className="galeri-card__category">
+                          {item.category}
+                        </span>
+                        <Grip
+                          className="galeri-card__grip"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <p className="galeri-card__title">{item.title}</p>
+                      <span className="galeri-card__date">{item.date}</span>
+                    </div>
+                  </DraggableCardBody>
+                )
+              })}
+            </div>
           ))}
         </DraggableCardContainer>
 

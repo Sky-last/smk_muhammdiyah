@@ -29,6 +29,8 @@ const mapMajor = (m) => ({
   sppFormatted: rupiah(m.spp_bulanan) + ' / bulan',
   image: majorImages[m.kode] || ASSETS.facilities.gedungUtama,
   facilityImage: m.foto_url || majorImages[m.kode] || ASSETS.facilities.gedungUtama,
+  fotoUrl: m.foto_url || '',
+  imageStyle: m.image_style === 'full' ? 'full' : 'icon',
   description: m.deskripsi,
   curriculum: m.kurikulum || [],
   facilities: m.fasilitas || [],
@@ -522,6 +524,8 @@ export function ContentProvider({ children }) {
         warna: m.color,
         warna_soft: m.colorSoft,
         ikon: m.icon,
+        foto_url: m.fotoUrl || null,
+        image_style: m.imageStyle === 'full' ? 'full' : 'icon',
       }).eq(m.dbId ? 'id' : 'kode', m.dbId || m.code);
       if (error) throw error;
     }
@@ -546,6 +550,15 @@ export function ContentProvider({ children }) {
       .single();
     if (error) throw error;
     return mapMajor(row);
+  };
+
+  const deleteMajor = async (id) => {
+    const { data: deleted, error } = await supabase
+      .from('majors').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!deleted || deleted.length === 0) {
+      throw new Error('Ditolak database (RLS): akun Anda tidak punya hak hapus jurusan.');
+    }
   };
 
   const updateTeachers = async (teachers) => {
@@ -854,6 +867,7 @@ export function ContentProvider({ children }) {
       updateSectionCopy,
       updateMajors,
       createMajor,
+      deleteMajor,
       updateTeachers,
       updateEskul,
       createEskul,

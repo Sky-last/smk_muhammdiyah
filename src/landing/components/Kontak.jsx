@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
-  Globe2,
   Mail,
   MapPin,
   MessageCircle,
@@ -52,7 +51,6 @@ export function Kontak() {
   const whatsapp = schoolInfo?.whatsapp || schoolInfo?.hotlineRaw || ''
   const phone = schoolInfo?.phone || ''
   const email = schoolInfo?.email || ''
-  const website = (schoolInfo?.website || '').replace(/^https?:\/\//, '')
   const mapsUrl = schoolInfo?.mapsUrl || ''
   const address = schoolInfo?.address || ''
 
@@ -78,13 +76,6 @@ export function Kontak() {
       value: email,
       href: `mailto:${email}`,
       icon: Mail,
-    },
-    website && {
-      label: 'Website resmi',
-      value: website,
-      href: `https://${website}`,
-      icon: Globe2,
-      external: true,
     },
   ].filter(Boolean)
 

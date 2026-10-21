@@ -864,7 +864,8 @@ alter table public.majors
   add column if not exists fasilitas jsonb default '[]',
   add column if not exists karir jsonb default '[]',
   add column if not exists sertifikasi jsonb default '[]',
-  add column if not exists foto_url text;
+  add column if not exists foto_url text,
+  add column if not exists image_style text default 'icon';
 
 -- pindahkan data materi lama ke kurikulum
 update public.majors set kurikulum = materi
@@ -1366,3 +1367,25 @@ on conflict do nothing;
 
 -- Selesai. Total: 24 tabel.
 -- Urutan run: schema → rls → lms → file ini. ✅
+
+-- ============================================================
+-- CMS MEDIA STORAGE: galeri, fasilitas, eskul, branding
+-- Idempotent — aman dijalankan berulang.
+-- ============================================================
+insert into storage.buckets (id, name, public) values
+  ('galeri',    'galeri',    true),
+  ('fasilitas', 'fasilitas', true),
+  ('eskul',     'eskul',     true),
+  ('branding',  'branding',  true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "public baca foto cms" on storage.objects;
+create policy "public baca foto cms"
+  on storage.objects for select to anon, authenticated
+  using (bucket_id in ('galeri', 'fasilitas', 'eskul', 'branding'));
+
+drop policy if exists "admin kelola foto cms" on storage.objects;
+create policy "admin kelola foto cms"
+  on storage.objects for all to authenticated
+  using (public.is_admin() and bucket_id in ('galeri', 'fasilitas', 'eskul', 'branding'))
+  with check (public.is_admin() and bucket_id in ('galeri', 'fasilitas', 'eskul', 'branding'));

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ShieldCheck, UserPlus, Trash2, KeyRound, RefreshCw, AlertCircle, X, Search,
 } from 'lucide-react';
@@ -223,7 +224,7 @@ export default function AdminAccountManager({ onNotify }) {
         tidak terkunci permanen.
       </div>
 
-      {form && (
+      {form && createPortal((
         <div className="apm-modal-overlay" onClick={() => setForm(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -276,9 +277,9 @@ export default function AdminAccountManager({ onNotify }) {
             </form>
           </div>
         </div>
-      )}
+      ), document.body)}
 
-      {resetTarget && (
+      {resetTarget && createPortal((
         <div className="apm-modal-overlay" onClick={() => setResetTarget(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -314,7 +315,7 @@ export default function AdminAccountManager({ onNotify }) {
             </form>
           </div>
         </div>
-      )}
+      ), document.body)}
     </div>
   );
 }
