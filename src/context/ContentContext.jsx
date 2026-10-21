@@ -808,41 +808,37 @@ export function ContentProvider({ children }) {
   };
 
   const createTeacher = async (data = {}) => {
-    let nama = data.nama || 'Guru Baru, S.Pd';
-    let attempts = 0;
-    while (attempts < 5) {
-      const { data: row, error } = await supabase
-        .from('teachers')
-        .insert({
-          nama,
-          jabatan: data.jabatan || null,
-          department: data.department || null,
-          email: data.email || null,
-          jam_kerja: data.jam_kerja || null,
-          bio: data.bio || null,
-          sertifikasi: data.sertifikasi || [],
-          is_active: true,
-        })
-        .select()
-        .single();
+    const nama = String(data.nama || '').trim();
+    if (!nama) throw new Error('Nama lengkap guru wajib diisi.');
 
-      if (!error) return row;
+    const { data: row, error } = await supabase
+      .from('teachers')
+      .insert({
+        nama,
+        jabatan: data.jabatan || null,
+        department: data.department || null,
+        email: data.email || null,
+        jam_kerja: data.jam_kerja || null,
+        bio: data.bio || null,
+        sertifikasi: data.sertifikasi || [],
+        is_active: true,
+      })
+      .select()
+      .single();
 
-      // Tangani duplicate key constraint teachers_nama_key (PostgreSQL error code 23505)
+    if (error) {
       const isDuplicate =
         error.code === '23505' ||
         String(error.message || '').includes('teachers_nama_key') ||
         String(error.details || '').includes('Key (nama)');
-
       if (isDuplicate) {
-        attempts++;
-        const rand = Math.floor(100 + Math.random() * 900);
-        nama = `Guru Baru ${Date.now().toString().slice(-4)}${rand}, S.Pd`;
-        continue;
+        throw new Error('Nama guru tersebut sudah terdaftar. Tambahkan gelar atau pembeda pada namanya.');
       }
-
       throw error;
     }
+
+    await fetchAll();
+    return row;
   };
 
   const deleteTeacher = async (id) => {

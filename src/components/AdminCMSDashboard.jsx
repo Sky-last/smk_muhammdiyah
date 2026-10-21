@@ -32,7 +32,8 @@ import {
   KeyRound,
   Camera,
   Loader2,
-  LayoutGrid
+  LayoutGrid,
+  AlertCircle
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { uploadImage } from '../lib/uploadImage';
@@ -50,6 +51,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from './AnimatedThemeToggler';
 import GlassConfirmModal from './ui/GlassConfirmModal';
+import AppModal from './ui/AppModal';
 import MobileBottomNav from './MobileBottomNav';
 
 // Daftar tab untuk tab-bar pill di mobile (meniru bottom-nav referensi).
@@ -190,6 +192,14 @@ const TEACHER_ROLE_OPTIONS = [
   'Guru Bimbingan Konseling',
   'Kepala Tata Usaha & Administrasi',
 ];
+
+const EMPTY_TEACHER_FORM = {
+  nama: '',
+  jabatan: 'Guru Mata Pelajaran',
+  department: '',
+  jam_kerja: '',
+  email: '',
+};
 
 const TEACHER_DEPT_OPTIONS = [
   'Pimpinan Sekolah',
@@ -332,6 +342,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [selectedFacIndex, setSelectedFacIndex] = useState(0);
   const [uploading, setUploading] = useState('');
   const [addingTeacher, setAddingTeacher] = useState(false);
+  const [teacherForm, setTeacherForm] = useState(null);
+  const [teacherFormError, setTeacherFormError] = useState('');
 
 
   const adminBentoItems = useMemo(() => [
@@ -763,34 +775,35 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleAddTeacher = async () => {
-    if (addingTeacher) return;
-    setAddingTeacher(true);
-    try {
-      // Cari nomor tertinggi dari guru yang sudah ada agar tidak menabrak nama guru lain
-      let maxNum = 1;
-      let hasBaseGuruBaru = false;
-      editTeachers.forEach((t) => {
-        const rawName = String(t.name || '').trim();
-        if (rawName.toLowerCase() === 'guru baru, s.pd') {
-          hasBaseGuruBaru = true;
-        }
-        const match = rawName.match(/Guru Baru\s*(\d+)/i);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (num >= maxNum) maxNum = num + 1;
-        }
-      });
-      const nama = hasBaseGuruBaru ? `Guru Baru ${maxNum === 1 ? 2 : maxNum}, S.Pd` : 'Guru Baru, S.Pd';
+  const handleOpenTeacherForm = () => {
+    setTeacherForm({ ...EMPTY_TEACHER_FORM });
+    setTeacherFormError('');
+  };
 
+  const handleCloseTeacherForm = () => {
+    if (addingTeacher) return;
+    setTeacherForm(null);
+    setTeacherFormError('');
+  };
+
+  const handleAddTeacher = async (e) => {
+    e.preventDefault();
+    if (!teacherForm || addingTeacher) return;
+
+    if (!teacherForm.nama.trim()) {
+      setTeacherFormError('Nama lengkap guru wajib diisi.');
+      return;
+    }
+
+    setAddingTeacher(true);
+    setTeacherFormError('');
+    try {
       const row = await createTeacher({
-        nama,
-        jabatan: 'Guru Mata Pelajaran',
-        department: 'Akademik',
-        jam_kerja: 'Senin – Jumat',
-        email: 'guru@smkmuh8medan.sch.id',
-        bio: 'Pendidik berdedikasi tinggi di SMK Muhammadiyah 8 Medan.',
-        sertifikasi: ['Pendidik Profesional'],
+        nama: teacherForm.nama.trim(),
+        jabatan: teacherForm.jabatan.trim() || null,
+        department: teacherForm.department.trim() || null,
+        jam_kerja: teacherForm.jam_kerja.trim() || null,
+        email: teacherForm.email.trim() || null,
       });
       setEditTeachers((prev) => [{
         id: row.id,
@@ -805,9 +818,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       }, ...prev]);
       setTeacherPage(1);
       setTeacherSearch('');
-      showNotification('Guru baru berhasil ditambahkan! Lengkapi datanya lalu tekan Simpan Perubahan.');
+      setTeacherForm(null);
+      showNotification('Data guru berhasil ditambahkan ke database.');
     } catch (err) {
-      alert('Gagal menambah guru: ' + err.message);
+      setTeacherFormError('Gagal menyimpan data guru: ' + err.message);
     } finally {
       setAddingTeacher(false);
     }
@@ -2453,7 +2467,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <p>Kelola profil tenaga pengajar, bidang keahlian, pembagian tugas piket, dan inventaris SDM sekolah.</p>
                     </div>
                     <div className="header-action-btns">
-                      <button onClick={handleAddTeacher} disabled={addingTeacher} className="btn btn-outline">
+                      <button onClick={handleOpenTeacherForm} disabled={addingTeacher} className="btn btn-outline">
                         <Plus size={16} />
                         <span>Tambah Guru Baru</span>
                       </button>
@@ -3535,6 +3549,120 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
         )}
 
         {isAuthenticated && mobileTabBar}
+      </div>
+
+      {/* Modal tambah guru: data baru disimpan setelah form diisi & dikirim */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <AppModal
+          open={Boolean(teacherForm)}
+          onClose={handleCloseTeacherForm}
+          title="Tambah Guru Baru"
+          subtitle="Isi identitas guru terlebih dahulu. Baris database baru dibuat setelah tombol Simpan Guru ditekan."
+          icon={<UserPlus size={18} />}
+          size="md"
+          footer={
+            <>
+              <button
+                type="button"
+                className="gm-btn-ghost"
+                onClick={handleCloseTeacherForm}
+                disabled={addingTeacher}
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                form="cms-teacher-form"
+                className="gm-btn-primary"
+                disabled={addingTeacher}
+              >
+                {addingTeacher ? <Loader2 size={15} className="gm-spin" /> : <Save size={15} />}
+                <span>{addingTeacher ? 'Menyimpan…' : 'Simpan Guru'}</span>
+              </button>
+            </>
+          }
+        >
+          {teacherForm && (
+            <form id="cms-teacher-form" className="cms-form-grid" onSubmit={handleAddTeacher}>
+              {teacherFormError && (
+                <div className="cms-form-error" role="alert">
+                  <AlertCircle size={15} />
+                  <span>{teacherFormError}</span>
+                </div>
+              )}
+
+              <div className="form-group full-width">
+                <label>Nama Lengkap &amp; Gelar *</label>
+                <input
+                  type="text"
+                  value={teacherForm.nama}
+                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, nama: e.target.value }))}
+                  placeholder="Mis. Ahmad Fauzi, S.Kom"
+                  autoFocus
+                  required
+                  disabled={addingTeacher}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Jabatan / Mata Pelajaran</label>
+                <select
+                  value={teacherForm.jabatan}
+                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, jabatan: e.target.value }))}
+                  disabled={addingTeacher}
+                >
+                  <option value="">— Pilih jabatan —</option>
+                  {TEACHER_ROLE_OPTIONS.map((role) => (
+                    <option key={role} value={role}>{role}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Departemen</label>
+                <select
+                  value={teacherForm.department}
+                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, department: e.target.value }))}
+                  disabled={addingTeacher}
+                >
+                  <option value="">— Pilih departemen —</option>
+                  {TEACHER_DEPT_OPTIONS.map((dept) => (
+                    <option key={dept} value={dept}>{dept}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Jam Kerja / Piket</label>
+                <input
+                  type="text"
+                  value={teacherForm.jam_kerja}
+                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, jam_kerja: e.target.value }))}
+                  placeholder="Senin – Jumat, 07.30 – 15.00"
+                  disabled={addingTeacher}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Email Kontak</label>
+                <input
+                  type="email"
+                  value={teacherForm.email}
+                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, email: e.target.value }))}
+                  placeholder="nama@smkmuh8medan.sch.id"
+                  disabled={addingTeacher}
+                />
+              </div>
+
+              <div className="form-group full-width">
+                <span className="form-helper">
+                  Foto profil dapat diunggah dari tabel setelah data guru muncul. Kolom lain bisa
+                  disunting langsung di tabel lalu tekan Simpan Perubahan.
+                </span>
+              </div>
+            </form>
+          )}
+        </AppModal>
       </div>
 
       {/* Glass Confirmation Modal */}

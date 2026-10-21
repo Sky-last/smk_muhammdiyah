@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   GraduationCap, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck,
@@ -34,7 +34,11 @@ export default function AdminSiswaManager({ onNotify }) {
         .from('students')
         .select('id, nisn, nis, nama, no_hp, alamat, profile_id, class_id, classes(nama)')
         .order('nama'),
-      supabase.from('classes').select('id, nama').order('nama'),
+      supabase
+        .from('classes')
+        .select('id, nama, tingkat, tahun_ajaran, major_id, majors(kode, nama)')
+        .order('tingkat')
+        .order('nama'),
       supabase.rpc('admin_list_accounts'),
     ]);
     setError('');
@@ -50,6 +54,18 @@ export default function AdminSiswaManager({ onNotify }) {
 
   const accByProfile = {};
   accounts.forEach((a) => { accByProfile[a.user_id] = a; });
+
+  const classGroups = useMemo(() => {
+    const groups = new Map();
+    classes.forEach((c) => {
+      const label = c.majors
+        ? `${c.majors.kode || ''} — ${c.majors.nama || 'Tanpa nama jurusan'}`.trim()
+        : 'Tanpa Jurusan';
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(c);
+    });
+    return [...groups.entries()];
+  }, [classes]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -173,10 +189,11 @@ export default function AdminSiswaManager({ onNotify }) {
         </div>
       )}
 
-      {classes.length === 0 && !loading && (
+      {classes.length <= 1 && !loading && (
         <div className="apm-hint" style={{ marginTop: 12 }}>
-          Belum ada kelas di database. Kelas bisa ditambahkan lewat SQL Editor
-          (tabel <code>classes</code>); siswa tetap bisa disimpan tanpa kelas.
+          {classes.length === 0 ? 'Belum ada kelas di database.' : 'Baru ada 1 kelas di database.'}{' '}
+          Jalankan <code>md/supabase_seed_classes.sql</code> di SQL Editor untuk mengisi kelas
+          semua jurusan (X, XI, XII), atau tambahkan manual di tabel <code>classes</code>.
         </div>
       )}
 
@@ -308,10 +325,17 @@ export default function AdminSiswaManager({ onNotify }) {
                     <label>Kelas</label>
                     <select className="apm-select" value={form.class_id} onChange={set('class_id')}>
                       <option value="">— Tanpa kelas —</option>
-                      {classes.map((c) => (
-                        <option key={c.id} value={c.id}>{c.nama}</option>
+                      {classGroups.map(([majorLabel, items]) => (
+                        <optgroup key={majorLabel} label={majorLabel}>
+                          {items.map((c) => (
+                            <option key={c.id} value={c.id}>{c.nama}</option>
+                          ))}
+                        </optgroup>
                       ))}
                     </select>
+                    <span className="apm-hint" style={{ marginTop: 6 }}>
+                      Kelas dikelompokkan per jurusan. Tambah/ubah kelas di tabel <code>classes</code>.
+                    </span>
                   </div>
                   <div className="apm-field">
                     <label>No. HP / WhatsApp</label>

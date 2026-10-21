@@ -1224,6 +1224,29 @@ html.dark .cms-summary-row strong.is-ok { color: #4ade80; }
   margin-top: 3px;
 }
 
+.cms-form-error {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.cms-form-error svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+html.dark .cms-form-error {
+  color: #fca5a5;
+}
+
 .cms-sub-section {
   padding: 24px;
   background: var(--card-bg-soft);
