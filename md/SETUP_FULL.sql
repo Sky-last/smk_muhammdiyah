@@ -172,8 +172,13 @@ create table if not exists public.classes (
   tingkat integer check (tingkat in (10,11,12)),
   nama text not null,                      -- mis. 'XII TKJ 1'
   tahun_ajaran text not null,              -- mis. '2026/2027'
+  wali_kelas_id uuid references public.teachers(id) on delete set null,
   created_at timestamptz default now()
 );
+
+-- Untuk database yang tabel classes-nya dibuat sebelum fitur wali kelas ada:
+alter table public.classes
+  add column if not exists wali_kelas_id uuid references public.teachers(id) on delete set null;
 
 create table if not exists public.subjects (
   id uuid primary key default gen_random_uuid(),

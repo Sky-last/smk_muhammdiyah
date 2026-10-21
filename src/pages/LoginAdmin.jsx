@@ -9,7 +9,7 @@ import { clearNotice, cancelFreshLogin } from '../lib/sessionGuard';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
 import LightTunnel from '../components/backgrounds/LightTunnel';
-import PandaMascot from '../components/login/PandaMascot';
+import TeddyMascot from '../components/login/TeddyMascot';
 import './LoginAdmin.css';
 
 export default function LoginAdmin() {
@@ -21,7 +21,7 @@ export default function LoginAdmin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [pandaMode, setPandaMode] = useState('idle');
+  const [focusedField, setFocusedField] = useState(null);
 
   const isLight = theme === 'light';
 
@@ -79,7 +79,7 @@ export default function LoginAdmin() {
   const handleFieldBlur = (event) => {
     const form = event.currentTarget.form;
     if (!form || !form.contains(event.relatedTarget)) {
-      setPandaMode('idle');
+      setFocusedField(null);
     }
   };
 
@@ -106,7 +106,8 @@ export default function LoginAdmin() {
       </div>
 
       <Link to="/" className="login-back-btn" aria-label="Kembali ke Beranda" title="Kembali ke Beranda">
-        <ArrowLeft size={18} />
+        <ArrowLeft size={16} />
+        <span>Beranda</span>
       </Link>
 
       <div className="login-shell admin-shell">
@@ -116,8 +117,8 @@ export default function LoginAdmin() {
               src="/logo.png"
               alt="SMK Muhammadiyah 8 Medan"
               className="login-logo"
-              width="56"
-              height="56"
+              width="82"
+              height="82"
               loading="eager"
             />
             <div className="login-brand-text">
@@ -145,7 +146,7 @@ export default function LoginAdmin() {
         </section>
 
         <section className="login-form-panel admin-form-panel">
-          <PandaMascot mode={pandaMode} />
+          <TeddyMascot focus={focusedField} showPassword={showPassword} />
 
           <div className="login-form-glass">
             <header className="login-form-header">
@@ -164,7 +165,7 @@ export default function LoginAdmin() {
                     placeholder="Masukkan username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    onFocus={() => setPandaMode('look')}
+                    onFocus={() => setFocusedField('identifier')}
                     onBlur={handleFieldBlur}
                     autoComplete="username"
                   />
@@ -182,7 +183,7 @@ export default function LoginAdmin() {
                     placeholder="Masukkan kata sandi"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    onFocus={() => setPandaMode('cover')}
+                    onFocus={() => setFocusedField('password')}
                     onBlur={handleFieldBlur}
                     autoComplete="current-password"
                   />
