@@ -261,7 +261,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 372px);
+  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 340px);
   align-items: stretch;
   column-gap: clamp(24px, 4vw, 48px);
   row-gap: 20px;
@@ -466,7 +466,7 @@
   align-items: center;
   justify-content: flex-end;
   width: 100%;
-  max-width: 372px;
+  max-width: 340px;
   margin-inline: auto;
   margin-bottom: 0;
   padding: 0;
