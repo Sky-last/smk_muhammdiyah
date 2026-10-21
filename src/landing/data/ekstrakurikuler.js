@@ -1,12 +1,3 @@
-const waNumber = '+6282165415890'
-
-function waLink(name) {
-  const text = encodeURIComponent(
-    `Assalamu'alaikum saya ingin bertanya tentang ekstrakurikuler '${name}' di SMK Muhammadiyah 8 Medan.`,
-  )
-  return `https://wa.me/${waNumber}?text=${text}`
-}
-
 export const ekstrakurikuler = [
   {
     id: 'band',
@@ -18,7 +9,6 @@ export const ekstrakurikuler = [
     icon: 'music',
     accent: '#8B5CF6',
     image: '/images/ekskul/band.jpg',
-    href: waLink('Band'),
   },
   {
     id: 'tapak-suci',
@@ -30,7 +20,6 @@ export const ekstrakurikuler = [
     icon: 'shield',
     accent: '#22C55E',
     image: '/images/ekskul/tapak-suci.jpg',
-    href: waLink('Tapak Suci'),
   },
   {
     id: 'paskibra',
@@ -42,7 +31,6 @@ export const ekstrakurikuler = [
     icon: 'flag',
     accent: '#EF4444',
     image: '/images/ekskul/paskibra.jpg',
-    href: waLink('Paskibra'),
   },
   {
     id: 'futsal',
@@ -54,6 +42,5 @@ export const ekstrakurikuler = [
     icon: 'goal',
     accent: '#F59E0B',
     image: '/images/ekskul/futsal.jpg',
-    href: waLink('Futsal'),
   },
 ]

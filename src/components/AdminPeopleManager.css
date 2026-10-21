@@ -243,7 +243,7 @@
 .apm-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 10000;
   background: rgba(15, 23, 42, 0.68);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -605,4 +605,71 @@
   .apm-account-box {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---------- Akordion per kelas (menu Data Kelas) ---------- */
+
+.apm-acc-item {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  margin-top: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.apm-acc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  flex-wrap: wrap;
+}
+
+.apm-acc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 230px;
+  flex-wrap: wrap;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 4px 2px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.apm-acc-toggle:hover .apm-acc-title {
+  color: var(--primary, #c2410c);
+}
+
+.apm-acc-chevron {
+  color: #94a3b8;
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
+}
+
+.apm-acc-item.is-open .apm-acc-chevron {
+  transform: rotate(90deg);
+}
+
+.apm-acc-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.apm-acc-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.apm-acc-body {
+  padding: 12px;
+  border-top: 1px dashed #e2e8f0;
+  background: #f8fafc;
 }

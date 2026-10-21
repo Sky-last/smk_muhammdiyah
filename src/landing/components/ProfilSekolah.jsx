@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Globe, Mail, MapPin, MousePointer2, Phone } from 'lucide-react'
 import { Tabs } from '@/components/ui/tabs'
 import { useTabActive } from '@/components/ui/tab-active'
 import { profil } from '@/data/profil'
 import { useContent } from '../../context/ContentContext'
+import { renderPrincipalCard } from '../../lib/principalCard'
 import './ProfilSekolah.css'
 
 const lanyardModule = import('@/components/ui/lanyard')
@@ -209,9 +210,34 @@ function IdentitasPanel({ data }) {
 }
 
 export function ProfilSekolah() {
-  const { profileExtras, schoolInfo, sectionCopy } = useContent()
+  const { profileExtras, schoolInfo, sectionCopy, teachers, appearance } = useContent()
   const c = sectionCopy?.profil || {}
   const reduceMotion = useReducedMotion()
+
+  const principalPhoto =
+    (teachers || []).find((t) => /kepala sekolah/i.test(t.role || ''))?.image || ''
+  const principalName = schoolInfo?.principal || profil.kepalaSekolah.name
+  const schoolName = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
+  const brandTagline = appearance?.tagline || 'Tunas Bangsa Berkarakter'
+  const brandLogo = appearance?.logoUrl || '/images/logo.png'
+
+  const [generatedCard, setGeneratedCard] = useState('')
+  const genToken = useRef(0)
+  useEffect(() => {
+    if (profileExtras?.kartuDepan) return
+    const token = ++genToken.current
+    renderPrincipalCard({
+      photoUrl: principalPhoto,
+      name: principalName,
+      schoolName,
+      tagline: brandTagline,
+      logoUrl: brandLogo,
+    })
+      .then((url) => {
+        if (token === genToken.current && url) setGeneratedCard(url)
+      })
+      .catch(() => {})
+  }, [profileExtras?.kartuDepan, principalPhoto, principalName, schoolName, brandTagline, brandLogo])
 
   const sekolahName = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
 
@@ -240,7 +266,7 @@ export function ProfilSekolah() {
     message: profileExtras?.kepsekPesan?.length
       ? profileExtras.kepsekPesan
       : profil.kepalaSekolah.message,
-    cardFront: profileExtras?.kartuDepan || CARD_DEPAN,
+    cardFront: profileExtras?.kartuDepan || generatedCard || principalPhoto || CARD_DEPAN,
     cardBack: profileExtras?.kartuBelakang || CARD_BELAKANG,
   }
 

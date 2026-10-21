@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
-import { SESSION_NOTICE } from '../hooks/useSessionGuard';
-import { ensureSession, setNotice } from '../lib/sessionGuard';
+import { SESSION_NOTICE, conflictNotice } from '../hooks/useSessionGuard';
+import { ensureSession, resetSessionCache, setNotice, clearNotice } from '../lib/sessionGuard';
 
 const DASHBOARD_BY_ROLE = {
   guru: '/guru/dashboard',
@@ -31,16 +31,29 @@ export default function SessionResume() {
 
     let alive = true;
     (async () => {
-      const result = await ensureSession();
-      if (!alive) return;
+      const role = profile.role;
+      if (role === 'guru' || role === 'siswa') {
+        const result = await ensureSession();
+        if (!alive) return;
 
-      try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
+        try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
 
-      if (result.status === 'expired' || result.status === 'revoked') {
-        const message = result.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked;
-        setNotice(message);
-        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
-        return;
+        if (result.status === 'expired' || result.status === 'revoked' || result.status === 'conflict') {
+          const message = result.status === 'expired'
+            ? SESSION_NOTICE.expired
+            : result.status === 'revoked'
+              ? SESSION_NOTICE.revoked
+              : conflictNotice(result.otherLabel);
+          setNotice(message);
+          resetSessionCache();
+          try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+          return;
+        }
+      } else {
+        // Admin (dan role lain) bebas dari aturan 1 perangkat: buang notice
+        // sisa sesi guru/siswa supaya tidak muncul di halaman admin.
+        clearNotice();
+        try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
       }
 
       const target = DASHBOARD_BY_ROLE[profile.role];

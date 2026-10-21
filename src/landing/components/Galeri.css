@@ -129,10 +129,14 @@
   --slot: calc((100% - 4 * var(--gap)) / 5);
   --step: calc(var(--slot) + var(--gap));
   --card-w: calc(var(--slot) + 4px);
-  height: 640px;
   max-width: 1080px;
   margin: 18px auto 0;
   perspective: 1400px;
+}
+
+.galeri__row {
+  position: relative;
+  height: 640px;
 }
 
 .galeri-card {
@@ -330,6 +334,9 @@
 @media (max-width: 1023px) {
   .galeri__stage {
     --card-w: clamp(184px, 25vw, 220px);
+  }
+
+  .galeri__row {
     height: 900px;
   }
 
@@ -366,8 +373,11 @@
 @media (max-width: 700px) {
   .galeri__stage {
     --card-w: min(42vw, 184px);
-    height: 960px;
     margin-top: 26px;
+  }
+
+  .galeri__row {
+    height: 960px;
   }
 
   .galeri-card {

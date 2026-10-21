@@ -6,10 +6,15 @@ import {
 
 export const SESSION_NOTICE = {
   expired: `Sesi kamu berakhir karena lebih dari ${GRACE_MINUTES} menit tidak aktif. Silakan masuk lagi.`,
-  revoked: 'Akun ini login di perangkat lain. Sesi di perangkat ini berakhir.',
+  revoked: 'Sesi di perangkat ini sudah berakhir karena akun dipakai di perangkat lain.',
   idle: `Sesi berakhir karena tidak aktif lebih dari ${GRACE_MINUTES} menit.`,
   logout: 'Sesi ini sudah berakhir. Silakan masuk lagi.',
 };
+
+/** Perangkat baru ditolak karena akun masih aktif di perangkat lain. */
+export const conflictNotice = (label) =>
+  `Akun ini sedang aktif di ${label || 'perangkat lain'}. `
+  + `Keluar dulu di perangkat itu, atau tunggu ${GRACE_MINUTES} menit tanpa aktivitas di sana.`;
 
 const HEARTBEAT_MS = 30000;
 
@@ -17,15 +22,26 @@ const HEARTBEAT_MS = 30000;
  * Menjaga aturan "1 akun = 1 perangkat".
  * - Saat halaman dibuka: cek sesi (resume). Lewat 5 menit -> dipaksa logout.
  * - Heartbeat 30 detik: kalau sesi dicabut, langsung keluar.
- * - Realtime: perangkat lama tahu seketika ketika perangkat baru login.
+ * - Realtime: perangkat tahu seketika ketika sesinya dicabut.
+ *
+ * Role 'admin' DIKECUALIKAN: admin boleh login di banyak perangkat
+ * (mis. memantau ujian dari komputer lab sambil tetap terbuka di laptop).
+ * Guard juga hanya berjalan untuk guru/siswa — role lain (termasuk yang
+ * belum termuat) tidak pernah menyentuh sesi server.
+ *
+ * `ready` = role sudah diketahui. Selama profil belum termuat, guard
+ * TIDAK boleh jalan: kalau jalan, admin sempat diperiksa sebagai user
+ * biasa dan langsung ditendang sebelum role-nya ketahuan.
  */
-export function useSessionGuard(user) {
+export function useSessionGuard(user, role = '', ready = true) {
   const [status, setStatus] = useState('checking');
   const kickedRef = useRef(false);
   const userId = user?.id || '';
+  const skip = role !== 'guru' && role !== 'siswa';
+  const active = !!userId && ready && !skip;
 
   useEffect(() => {
-    if (!userId) return undefined;
+    if (!active) return undefined;
 
     let alive = true;
     let timer = null;
@@ -53,6 +69,11 @@ export function useSessionGuard(user) {
       }
       if (result.status === 'revoked') {
         await kick(SESSION_NOTICE.revoked);
+        return;
+      }
+      if (result.status === 'conflict') {
+        // Akun masih dipakai di perangkat lain -> perangkat ini yang mundur.
+        await kick(conflictNotice(result.otherLabel));
         return;
       }
 
@@ -121,8 +142,10 @@ export function useSessionGuard(user) {
       window.removeEventListener('pagehide', touch);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [userId]);
+  }, [userId, active]);
 
-  const effective = userId ? status : 'idle';
+  // Admin (dan profil yang belum termuat) tidak pernah diperiksa, jadi
+  // jangan sampai tertahan di 'checking'.
+  const effective = (!userId || skip) ? 'ok' : (ready ? status : 'checking');
   return { status: effective, isBlocked: effective === 'blocked' };
 }

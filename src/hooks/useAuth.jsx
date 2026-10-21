@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { releaseUserSession, resetSessionCache, clearResumeFlag } from '../lib/sessionGuard';
+import {
+  releaseUserSession, clearLocalSession, resetSessionCache, clearResumeFlag,
+} from '../lib/sessionGuard';
 
 export const emailForNisn = (nisn) => `${String(nisn).trim()}@siswa.smkmuh8.sch.id`;
 
@@ -15,33 +17,39 @@ export function useAuth() {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const activeUidRef = useRef('');
 
   const fetchProfile = useCallback(async (uid) => {
     const { data, error } = await supabase
       .from('profiles')
-      .select('nama, role, foto_url')
+      .select('id, nama, role, foto_url')
       .eq('id', uid)
       .single();
+    // Abaikan hasil profil lama kalau akun sudah berganti.
+    if (activeUidRef.current !== uid) return;
     if (!error) setProfile(data);
     setLoading(false);
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      const u = data.session?.user ?? null;
-      setUser(u);
-      if (u) fetchProfile(u.id);
+    const syncUser = (nextUser) => {
+      const nextId = nextUser?.id || '';
+      activeUidRef.current = nextId;
+      setUser(nextUser);
+      // Profil lama tidak boleh dipakai untuk akun baru: ini sumber race
+      // yang membuat admin sempat dianggap guru/siswa oleh session guard.
+      setProfile((prev) => (prev && prev.id !== nextId ? null : prev));
+
+      if (nextUser) fetchProfile(nextUser.id);
       else setLoading(false);
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      syncUser(data.session?.user ?? null);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      const u = session?.user ?? null;
-      setUser(u);
-      if (u) fetchProfile(u.id);
-      else {
-        setProfile(null);
-        setLoading(false);
-      }
+      syncUser(session?.user ?? null);
     });
     return () => sub.subscription.unsubscribe();
   }, [fetchProfile]);
@@ -60,13 +68,20 @@ export function useAuth() {
   };
 
   const signOut = async () => {
-    // Cabut sesi di server dulu (aturan 1 akun 1 perangkat), baru bersihkan auth.
-    try {
-      await releaseUserSession();
-    } catch { /* offline: sesi akan kedaluwarsa sendiri */ }
+    // Admin tidak terikat aturan 1 akun 1 perangkat: jangan sentuh sesi server.
+    if (profile?.role === 'admin') {
+      clearLocalSession();
+    } else {
+      try {
+        await releaseUserSession();
+      } catch { /* offline: sesi akan kedaluwarsa sendiri */ }
+    }
     resetSessionCache();
     clearResumeFlag();
-    await supabase.auth.signOut();
+    // 'local' = hanya perangkat ini yang keluar. Default Supabase adalah
+    // 'global' yang ikut mencabut sesi akun yang sama di semua perangkat —
+    // ini yang bikin sesi admin saling menendang.
+    await supabase.auth.signOut({ scope: 'local' });
     setUser(null);
     setProfile(null);
   };

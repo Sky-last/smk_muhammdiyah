@@ -5,6 +5,7 @@ import {
   User, Lock
 } from 'lucide-react';
 import { useAuth, emailForUsername } from '../hooks/useAuth';
+import { clearNotice, cancelFreshLogin } from '../lib/sessionGuard';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
 import LightTunnel from '../components/backgrounds/LightTunnel';
@@ -23,6 +24,13 @@ export default function LoginAdmin() {
   const [focusedField, setFocusedField] = useState(null);
 
   const isLight = theme === 'light';
+
+  useEffect(() => {
+    // Admin bebas dari aturan 1 akun 1 perangkat: buang notice sisa
+    // sesi guru/siswa supaya tidak muncul di halaman login admin.
+    clearNotice();
+    cancelFreshLogin();
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;
@@ -52,11 +60,14 @@ export default function LoginAdmin() {
         .maybeSingle();
 
       if (prof?.role !== 'admin') {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         setError('Akun ini tidak memiliki akses admin.');
         return;
       }
 
+      // Admin dikecualikan dari aturan 1 akun 1 perangkat, jadi tidak ada
+      // pemeriksaan sesi di sini.
+      clearNotice();
       navigate('/admin/dashboard');
     } catch {
       setError('Kredensial tidak valid. Hubungi IT Administrator.');

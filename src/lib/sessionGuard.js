@@ -67,6 +67,12 @@ export function localIdleMs() {
   return raw > 0 ? Date.now() - raw : null;
 }
 
+/** Bersihkan penanda sesi lokal tanpa menyentuh server. */
+export function clearLocalSession() {
+  clearSessionId();
+  clearLocalSeen();
+}
+
 export function setNotice(message) {
   try { sessionStorage.setItem(SESSION_NOTICE_KEY, message); } catch { /* ignore */ }
 }
@@ -80,22 +86,40 @@ export function takeNotice() {
   }
 }
 
+export function clearNotice() {
+  try { sessionStorage.removeItem(SESSION_NOTICE_KEY); } catch { /* ignore */ }
+}
+
 const isUnsupported = (error) =>
   /PGRST202|does not exist|Could not find the function|schema cache/i.test(String(error?.message || ''));
 
-/** Klaim sesi untuk perangkat ini; perangkat lain otomatis ditendang. */
+/**
+ * Klaim sesi untuk perangkat ini.
+ * Hasil: { status: 'ok' | 'conflict' | 'unsupported', sessionId, otherLabel, otherLastSeen }
+ *
+ * 'conflict' = akun sedang aktif di perangkat lain (masih dalam masa tenggang).
+ * Perangkat lama MENANG; perangkat ini harus ditolak, bukan menendang yang lama.
+ */
 export async function claimUserSession() {
   const { data, error } = await supabase.rpc('claim_user_session', {
     p_device_id: getDeviceId(),
     p_device_label: deviceLabel(),
+    p_grace_minutes: GRACE_MINUTES,
   });
   if (error) {
-    if (isUnsupported(error)) return { unsupported: true, kicked: 0 };
+    if (isUnsupported(error)) return { status: 'ok', unsupported: true };
     throw error;
   }
   const row = Array.isArray(data) ? data[0] : data;
-  if (row?.session_id) setSessionId(row.session_id);
-  return { sessionId: row?.session_id || '', kicked: Number(row?.kicked) || 0 };
+  const status = row?.status === 'conflict' ? 'conflict' : 'ok';
+  if (status === 'ok' && row?.session_id) setSessionId(row.session_id);
+  return {
+    status,
+    sessionId: row?.session_id || '',
+    otherLabel: row?.other_device_label || '',
+    otherLastSeen: row?.other_last_seen || null,
+    unsupported: false,
+  };
 }
 
 /** Hasil: 'ok' | 'expired' | 'revoked' | 'none' | 'unsupported' */
@@ -126,8 +150,7 @@ export async function touchUserSession() {
 /** Logout sukarela: tandai sesi dicabut di server. */
 export async function releaseUserSession() {
   const sessionId = getSessionId();
-  clearSessionId();
-  clearLocalSeen();
+  clearLocalSession();
   if (!sessionId) return;
   try {
     await supabase.rpc('release_user_session', { p_session_id: sessionId });
@@ -150,12 +173,27 @@ export function cancelFreshLogin() {
   freshLogin = false;
 }
 
+const hasilClaim = (claim) => {
+  if (claim.status === 'conflict') {
+    return {
+      status: 'conflict',
+      otherLabel: claim.otherLabel || '',
+      otherLastSeen: claim.otherLastSeen || null,
+    };
+  }
+  markLocalSeen();
+  return { status: 'ok', unsupported: !!claim.unsupported };
+};
+
 async function runEnsure() {
+  // Belum login (mis. dibuka dari halaman publik): tidak ada yang perlu
+  // diklaim, dan RPC akan menolak dengan 'not authenticated'.
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return { status: 'ok', anonymous: true };
+
   if (freshLogin) {
     freshLogin = false;
-    const claim = await claimUserSession();
-    markLocalSeen();
-    return { status: 'ok', kicked: claim.kicked || 0, unsupported: !!claim.unsupported };
+    return hasilClaim(await claimUserSession());
   }
 
   const state = await resumeUserSession();
@@ -166,10 +204,9 @@ async function runEnsure() {
   }
 
   if (state === 'none') {
-    // Perangkat ini belum punya sesi (baris hilang / browser baru) -> klaim.
-    const claim = await claimUserSession();
-    markLocalSeen();
-    return { status: 'ok', kicked: claim.kicked || 0, unsupported: !!claim.unsupported };
+    // Perangkat ini belum punya sesi (baris hilang / browser baru).
+    // Kalau perangkat lain masih aktif, klaim akan ditolak sebagai 'conflict'.
+    return hasilClaim(await claimUserSession());
   }
 
   if (state === 'unsupported') return { status: 'ok', unsupported: true };
@@ -183,7 +220,18 @@ async function runEnsure() {
  */
 export function ensureSession() {
   if (!bootPromise) {
-    bootPromise = runEnsure().catch(() => ({ status: 'ok', offline: true }));
+    bootPromise = runEnsure()
+      .then((result) => {
+        // Hasil "belum login" tidak boleh di-cache: setelah sign-in,
+        // pemanggil berikutnya harus benar-benar mengklaim sesi.
+        if (result?.anonymous) bootPromise = null;
+        return result;
+      })
+      .catch(() => {
+        // Jangan simpan kegagalan (mis. RPC dipanggil sebelum login).
+        bootPromise = null;
+        return { status: 'ok', offline: true };
+      });
   }
   return bootPromise;
 }

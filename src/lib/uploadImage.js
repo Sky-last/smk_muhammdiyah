@@ -1,5 +1,3 @@
-import { supabase } from './supabase';
-
 const MAX_SIZE = 5 * 1024 * 1024;
 
 const safeFileName = (name) => String(name || 'foto')
@@ -15,15 +13,26 @@ export async function uploadImage(bucket, file) {
     throw new Error('Ukuran gambar maksimal 5 MB.');
   }
 
-  const path = `${Date.now()}-${safeFileName(file.name)}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, file, {
-    cacheControl: '3600',
-    contentType: file.type,
-    upsert: false,
+  const response = await fetch(`/api/upload?bucket=${encodeURIComponent(bucket)}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type,
+      'X-File-Name': encodeURIComponent(safeFileName(file.name)),
+    },
+    body: file,
   });
-  if (error) throw error;
 
-  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-  if (!data?.publicUrl) throw new Error('URL publik foto tidak tersedia.');
-  return data.publicUrl;
+  let payload = {};
+  try {
+    payload = await response.json();
+  } catch {
+    payload = {};
+  }
+
+  if (!response.ok) {
+    throw new Error(payload.error || `Gagal mengunggah gambar (${response.status}).`);
+  }
+  if (!payload.url) throw new Error('URL gambar tidak tersedia.');
+
+  return payload.url;
 }
