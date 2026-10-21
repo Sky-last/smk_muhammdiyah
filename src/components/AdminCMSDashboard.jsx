@@ -510,27 +510,53 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleSaveGaleri = async () => {
+    const list = [...editGaleri];
     try {
-      await updateGallery(editGaleri);
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        if (!item.isDraft) continue;
+        const row = await createGalleryItem({
+          judul: item.title,
+          kategori: item.category,
+          tanggal: item.date,
+          deskripsi: item.description,
+          image_url: item.image || '',
+          rotate: item.rotate,
+          sort_order: i + 1,
+        });
+        list[i] = { ...item, id: row.id, isDraft: false };
+      }
+      await updateGallery(list);
+      setEditGaleri(list);
       showNotification('Galeri kegiatan berhasil disimpan!');
     } catch (err) {
+      setEditGaleri(list);
       alert('Gagal menyimpan galeri: ' + err.message);
     }
   };
 
-  const handleAddGaleri = async () => {
-    try {
-      await createGalleryItem({ judul: 'Foto baru', kategori: 'Kegiatan', sort_order: (editGaleri.length + 1) });
-      await refresh();
-      showNotification('Foto baru ditambahkan ke galeri.');
-    } catch (err) {
-      alert('Gagal menambah foto: ' + err.message);
-    }
+  const handleAddGaleri = () => {
+    setEditGaleri((prev) => [...prev, {
+      id: `draft-${Date.now()}`,
+      title: 'Foto baru',
+      category: 'Kegiatan',
+      date: '',
+      description: '',
+      image: '',
+      rotate: 0,
+      isDraft: true,
+    }]);
+    showNotification('Draf foto ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
   };
 
   const handleDeleteGaleri = async (idx) => {
     const target = editGaleri[idx];
     if (!target) return;
+    if (target.isDraft) {
+      setEditGaleri((prev) => prev.filter((_, i) => i !== idx));
+      showNotification('Draf foto dihapus.');
+      return;
+    }
     if (!confirm(`Hapus "${target.title}" dari galeri? Barisnya dihapus permanen dari database.`)) return;
     try {
       await deleteGalleryItem(target.id);
@@ -562,37 +588,69 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleSaveMajors = async () => {
+    const list = [...editMajors];
     try {
-      await updateMajors(editMajors);
+      for (let i = 0; i < list.length; i++) {
+        const m = list[i];
+        if (!m.isDraft) continue;
+        const saved = await createMajor({
+          kode: m.code,
+          nama: m.name,
+          tagline: m.tagline,
+          deskripsi: m.description,
+          biaya_pendaftaran: m.registrationFee,
+          spp_bulanan: m.monthlySpp,
+          warna: m.color,
+          warna_soft: m.colorSoft,
+          ikon: m.icon,
+          is_active: m.isActive,
+        });
+        list[i] = { ...m, id: saved.id, dbId: saved.dbId, isDraft: false };
+      }
+      await updateMajors(list);
+      setEditMajors(list);
       showNotification('Data Program Keahlian & Biaya SPP berhasil disimpan!');
     } catch (err) {
+      setEditMajors(list);
       alert('Gagal menyimpan jurusan: ' + err.message);
     }
   };
 
-  const handleAddMajor = async () => {
-    try {
-      const row = await createMajor({
-        kode: `BARU${String(Date.now()).slice(-6)}`,
-        nama: 'Program Keahlian Baru',
-        biaya_pendaftaran: 825000,
-        spp_bulanan: 275000,
-        warna: '#0284C7',
-        warna_soft: '#E0F2FE',
-        ikon: 'Network',
-        is_active: false,
-      });
-      const next = [...editMajors, row];
-      setEditMajors(next);
-      setSelectedMajorIndex(next.length - 1);
-      showNotification('Jurusan baru tersimpan sebagai draf (belum tampil di website). Centang "Tampilkan di website" setelah datanya lengkap.');
-    } catch (err) {
-      alert('Gagal menambah jurusan: ' + err.message);
-    }
+  const handleAddMajor = () => {
+    const draft = {
+      id: `draft-${Date.now()}`,
+      code: `BARU${String(Date.now()).slice(-6)}`,
+      name: 'Program Keahlian Baru',
+      tagline: '',
+      color: '#0284C7',
+      colorSoft: '#E0F2FE',
+      icon: 'Network',
+      registrationFee: 825000,
+      monthlySpp: 275000,
+      registrationFormatted: rupiah(825000),
+      sppFormatted: rupiah(275000) + ' / bulan',
+      description: '',
+      curriculum: [],
+      facilities: [],
+      careers: [],
+      certifications: [],
+      isActive: false,
+      isDraft: true,
+    };
+    const next = [...editMajors, draft];
+    setEditMajors(next);
+    setSelectedMajorIndex(next.length - 1);
+    showNotification('Draf jurusan ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
   };
 
   const handleDeleteMajor = (idx) => {
     const target = editMajors[idx];
+    if (target?.isDraft) {
+      setEditMajors((prev) => prev.filter((_, i) => i !== idx));
+      setSelectedMajorIndex(0);
+      showNotification('Draf jurusan dihapus.');
+      return;
+    }
     if (!target?.dbId) {
       showNotification('Jurusan ini bukan data database, jadi tidak bisa dihapus.');
       return;
@@ -623,19 +681,56 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleSaveEskul = async () => {
+    const list = [...editEskul];
     try {
-      await updateEskul(editEskul);
+      for (let i = 0; i < list.length; i++) {
+        const e = list[i];
+        if (!e.isDraft) continue;
+        const saved = await createEskul({
+          nama: e.name,
+          kategori: e.category,
+          image_url: e.image || '',
+          warna: e.color,
+          warna_soft: e.colorSoft,
+          deskripsi: e.description,
+          jadwal: e.schedule,
+          pembina: e.coach,
+          prestasi: e.achievements,
+        });
+        list[i] = { ...e, name: saved.name || e.name, id: saved.id, isDraft: false };
+      }
+      await updateEskul(list);
+      setEditEskul(list);
       showNotification('Data Ekstrakurikuler berhasil disimpan!');
     } catch (err) {
+      setEditEskul(list);
       alert('Gagal menyimpan eskul: ' + err.message);
     }
   };
 
   const handleSaveFacilities = async () => {
+    const list = [...editFacilities];
     try {
-      await updateFacilities(editFacilities);
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i];
+        if (!f.isDraft) continue;
+        const saved = await createFacility({
+          judul: f.title,
+          kategori: f.category,
+          image_url: f.image || '',
+          specs: f.specs,
+          deskripsi: f.description,
+          tags: f.tags,
+          badge: f.badge,
+          sort_order: i + 1,
+        });
+        list[i] = { ...f, tags: saved.tags ?? f.tags, id: saved.id, isDraft: false };
+      }
+      await updateFacilities(list);
+      setEditFacilities(list);
       showNotification('Data Fasilitas Kampus berhasil disimpan!');
     } catch (err) {
+      setEditFacilities(list);
       alert('Gagal menyimpan fasilitas: ' + err.message);
     }
   };
@@ -748,40 +843,49 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleAddEskul = async () => {
-    try {
-      let maxNum = 1;
-      editEskul.forEach((e) => {
-        const match = String(e.name || '').match(/Eskul Baru\s*(\d*)/i);
-        if (match) {
-          const num = match[1] ? parseInt(match[1], 10) : 1;
-          if (num >= maxNum) maxNum = num + 1;
-        }
-      });
-      const nama = `Eskul Baru ${maxNum > 1 ? maxNum : (editEskul.length + 1)}`;
-      const row = await createEskul({
-        nama,
-        kategori: 'Olahraga & Seni',
-        jadwal: 'Sabtu, 14:00 - 16:00 WIB',
-        pembina: 'Pembina Baru, S.Pd',
-        prestasi: 'Prestasi Tingkat Kota',
-        deskripsi: 'Kegiatan ekstrakurikuler pembinaan minat, bakat, dan karakter siswa.',
-      });
-      const updated = [...editEskul, row];
-      setEditEskul(updated);
-      setSelectedEskulIndex(updated.length - 1);
-      showNotification('Ekstrakurikuler baru tersimpan di database.');
-    } catch (err) {
-      alert('Gagal menambah eskul: ' + err.message);
-    }
+  const handleAddEskul = () => {
+    let maxNum = 1;
+    editEskul.forEach((e) => {
+      const match = String(e.name || '').match(/Eskul Baru\s*(\d*)/i);
+      if (match) {
+        const num = match[1] ? parseInt(match[1], 10) : 1;
+        if (num >= maxNum) maxNum = num + 1;
+      }
+    });
+    const nama = `Eskul Baru ${maxNum > 1 ? maxNum : (editEskul.length + 1)}`;
+    const next = [...editEskul, {
+      id: `draft-${Date.now()}`,
+      name: nama,
+      category: 'Olahraga & Seni',
+      image: '',
+      color: '#e55a00',
+      colorSoft: '#fff7ed',
+      description: 'Kegiatan ekstrakurikuler pembinaan minat, bakat, dan karakter siswa.',
+      schedule: 'Sabtu, 14:00 - 16:00 WIB',
+      coach: 'Pembina Baru, S.Pd',
+      achievements: '',
+      members: 0,
+      maxMembers: null,
+      isDraft: true,
+    }];
+    setEditEskul(next);
+    setSelectedEskulIndex(next.length - 1);
+    showNotification('Draf ekstrakurikuler ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
   };
 
   const handleDeleteEskul = (idx) => {
+    const target = editEskul[idx];
+    if (!target) return;
+    if (target.isDraft) {
+      setEditEskul((prev) => prev.filter((_, i) => i !== idx));
+      setSelectedEskulIndex(0);
+      showNotification('Draf ekstrakurikuler dihapus.');
+      return;
+    }
     if (editEskul.length <= 1) {
       showNotification('Minimal harus ada 1 kegiatan ekstrakurikuler.');
       return;
     }
-    const target = editEskul[idx];
     setConfirmState({
       open: true,
       tone: 'danger',
@@ -807,30 +911,36 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     });
   };
 
-  const handleAddFacility = async () => {
-    try {
-      const row = await createFacility({
-        judul: `Fasilitas Baru ${editFacilities.length + 1}`,
-        badge: 'Fasilitas Baru',
-        kategori: 'campus',
-        specs: 'AC, Proyektor Smart, Kapasitas 36 Siswa',
-        deskripsi: 'Fasilitas modern penunjang proses belajar mengajar terstandar.',
-      });
-      const updated = [...editFacilities, row];
-      setEditFacilities(updated);
-      setSelectedFacIndex(updated.length - 1);
-      showNotification('Fasilitas baru tersimpan di database.');
-    } catch (err) {
-      alert('Gagal menambah fasilitas: ' + err.message);
-    }
+  const handleAddFacility = () => {
+    const next = [...editFacilities, {
+      id: `draft-${Date.now()}`,
+      title: `Fasilitas Baru ${editFacilities.length + 1}`,
+      badge: 'Fasilitas Baru',
+      category: 'campus',
+      image: '',
+      specs: 'AC, Proyektor Smart, Kapasitas 36 Siswa',
+      description: 'Fasilitas modern penunjang proses belajar mengajar terstandar.',
+      tags: [],
+      isDraft: true,
+    }];
+    setEditFacilities(next);
+    setSelectedFacIndex(next.length - 1);
+    showNotification('Draf fasilitas ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
   };
 
   const handleDeleteFacility = (idx) => {
+    const target = editFacilities[idx];
+    if (!target) return;
+    if (target.isDraft) {
+      setEditFacilities((prev) => prev.filter((_, i) => i !== idx));
+      setSelectedFacIndex(0);
+      showNotification('Draf fasilitas dihapus.');
+      return;
+    }
     if (editFacilities.length <= 1) {
       showNotification('Minimal harus ada 1 data fasilitas kampus.');
       return;
     }
-    const target = editFacilities[idx];
     setConfirmState({
       open: true,
       tone: 'danger',
