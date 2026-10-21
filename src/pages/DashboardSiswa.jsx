@@ -5,7 +5,7 @@ import {
   FileText, Video, Link2, ClipboardList, Award,
   ChevronRight, Clock, UserCheck, Paperclip, CheckCircle2,
   Search, Inbox, PlayCircle, MessageSquareQuote, AlertTriangle, Lock,
-  CalendarClock, ShieldAlert, LayoutDashboard, Sparkles, ArrowRight, CheckCircle,
+  CalendarClock, ShieldAlert, LayoutDashboard, ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
@@ -24,11 +24,16 @@ import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from '../components/AnimatedThemeToggler';
 import MobileBottomNav from '../components/MobileBottomNav';
 import MagicBento from '../components/ui/MagicBento';
-import { Skeleton, DashboardSkeleton } from '../components/ui/Skeleton';
+import { DashboardSkeleton } from '../components/ui/Skeleton';
 import GlassConfirmModal from '../components/ui/GlassConfirmModal';
 import '../styles/portal-shell.css';
 
 const HARI_ORDER = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+
+const getTodayDayName = () => {
+  const days = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+  return days[new Date().getDay()];
+};
 
 
 const friendlySubmitError = (err) => {
@@ -137,7 +142,6 @@ export default function DashboardSiswa() {
 
   const loadData = useCallback(async () => {
     if (!user) return;
-    setDataLoading(true);
 
     const { data: st } = await supabase
       .from('students')
@@ -242,7 +246,7 @@ export default function DashboardSiswa() {
   }, [user]);
 
   useEffect(() => {
-    if (user && profile?.role === 'siswa') loadData();
+    if (user && profile?.role === 'siswa') queueMicrotask(loadData);
   }, [user, profile, loadData]);
 
   useEffect(() => {
@@ -443,10 +447,7 @@ export default function DashboardSiswa() {
     return getExamSession(exam, clockNow).canStart && jumlahSoal > 0;
   }).length, [examRows, clockNow]);
 
-  const todayDayName = useMemo(() => {
-    const days = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
-    return days[new Date().getDay()];
-  }, []);
+  const todayDayName = useMemo(() => getTodayDayName(), []);
 
   const todaySchedules = useMemo(() => {
     return sortedSchedules.filter((s) => (s.hari || '').toLowerCase() === todayDayName);
@@ -1210,7 +1211,7 @@ export default function DashboardSiswa() {
                       </div>
                       <div className="guru-item-tags">
                         <span className="guru-tag is-soft">
-                          {m.tipe === 'video' ? 'Video' : m.tipe === 'link' ? 'Tautan' : 'Dokumen'}
+                          {m.tipe === 'video' ? 'Video' : m.tipe === 'link' ? 'Tautan' : m.tipe === 'teks' ? 'Teks' : 'Dokumen'}
                         </span>
                       </div>
                       {m.deskripsi && <p className="guru-item-desc">{m.deskripsi}</p>}
@@ -1461,6 +1462,7 @@ export default function DashboardSiswa() {
 
       
       <SubmissionModal
+        key={submitTarget?.assignment?.id || 'empty'}
         open={!!submitTarget}
         assignment={submitTarget?.assignment}
         subjectName={submitTarget?.subjectName}
@@ -1480,6 +1482,7 @@ export default function DashboardSiswa() {
       />
 
       <ExamRunner
+        key={examTarget?.id || 'empty'}
         open={!!examTarget}
         exam={examTarget}
         student={student}

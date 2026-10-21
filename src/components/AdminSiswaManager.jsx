@@ -27,8 +27,6 @@ export default function AdminSiswaManager({ onNotify }) {
   const [resetPw, setResetPw] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
     const [sRes, cRes, aRes] = await Promise.all([
       supabase
         .from('students')
@@ -37,6 +35,7 @@ export default function AdminSiswaManager({ onNotify }) {
       supabase.from('classes').select('id, nama').order('nama'),
       supabase.rpc('admin_list_accounts'),
     ]);
+    setError('');
     if (sRes.error) setError('Gagal memuat data siswa: ' + sRes.error.message);
     if (cRes.error) setError((prev) => prev || 'Gagal memuat daftar kelas: ' + cRes.error.message);
     setRows(sRes.data || []);
@@ -45,7 +44,7 @@ export default function AdminSiswaManager({ onNotify }) {
     setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { queueMicrotask(load); }, [load]);
 
   const accByProfile = {};
   accounts.forEach((a) => { accByProfile[a.user_id] = a; });

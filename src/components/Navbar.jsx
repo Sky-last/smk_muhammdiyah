@@ -15,8 +15,7 @@ import {
   BookOpen, 
   Phone,
   LayoutDashboard,
-  Compass,
-  Sparkle
+  Compass
 } from 'lucide-react';
 import { ASSETS } from '../data/assets';
 import { useAuth } from '../hooks/useAuth';
@@ -43,7 +42,10 @@ export default function Navbar({ onOpenPpdb, onOpenAdmin }) {
 
   const lastScrollYRef = useRef(0);
   const openRef = useRef(open);
-  openRef.current = open;
+
+  useEffect(() => {
+    openRef.current = open;
+  }, [open]);
 
   const { theme, setTheme } = useTheme();
   const { user, profile } = useAuth();

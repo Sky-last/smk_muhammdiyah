@@ -72,7 +72,8 @@ function MarqueeRow({ items, direction }) {
 }
 
 export function TenagaPendidik() {
-  const { teachers } = useContent()
+  const { teachers, sectionCopy } = useContent()
+  const c = sectionCopy?.tenaga || {}
   const list = teachers?.length
     ? teachers.map((t) => ({ id: t.id, name: t.name, role: t.role, photo: t.image }))
     : staticTeachers
@@ -88,14 +89,11 @@ export function TenagaPendidik() {
     >
       <div className="tenaga__inner">
         <div className="tenaga__head">
-          <span className="tenaga__eyebrow">Di balik setiap kelas</span>
+          <span className="tenaga__eyebrow">{c.eyebrow}</span>
           <h2 id="tenaga-title" className="tenaga__title">
-            Tenaga <em>Pendidik</em>
+            {c.titleStart} <em>{c.titleAccent}</em> {c.titleEnd}
           </h2>
-          <p className="tenaga__lead">
-            Semua guru yang ada di SMK Muhammadiyah 8 Medan ini adalah guru-guru
-            yang telah berpengalaman dan profesional di bidangnya masing-masing.
-          </p>
+          <p className="tenaga__lead">{c.lead}</p>
           <div className="tenaga__meta">
             <span>Berpengalaman</span>
             <i aria-hidden="true" />

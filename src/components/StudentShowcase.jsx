@@ -4,13 +4,8 @@ import {
   Sparkles, 
   Play, 
   ExternalLink, 
-  Award, 
   Heart, 
-  Eye, 
-  Layers, 
-  Film, 
   Share2, 
-  CheckCircle2, 
   X,
   Camera,
   Calendar
@@ -34,10 +29,9 @@ export default function StudentShowcase() {
     setLikedMap((prev) => ({ ...prev, [id]: true }));
   };
 
-  const filteredEpisodes = SHOWCASE_EPISODES.slice(0, 1).filter((item) => {
-    if (activeFilter === 'all' || activeFilter === 'dkv') return true;
-    return false;
-  });
+  const filteredEpisodes = SHOWCASE_EPISODES.slice(0, 1).filter(
+    () => activeFilter === 'all' || activeFilter === 'dkv'
+  );
 
   return (
     <section id="showcase" className="showcase-section reveal-on-scroll">

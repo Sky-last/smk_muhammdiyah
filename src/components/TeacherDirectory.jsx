@@ -16,8 +16,7 @@ import {
   GraduationCap,
   Briefcase,
   CheckCircle2,
-  MessageCircle,
-  ExternalLink
+  MessageCircle
 } from 'lucide-react';
 import { TEACHERS_DATA } from '../data/schoolData';
 import { useContent } from '../context/ContentContext';
@@ -75,11 +74,6 @@ export default function TeacherDirectory() {
       return (t.department || '').toUpperCase().includes(deptFilter.toUpperCase());
     });
   }, [teachers, searchQuery, deptFilter]);
-
-  // Reset page to 1 when filter/search changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, deptFilter]);
 
   // Pagination calculations
   const totalPages = Math.ceil(filteredTeachers.length / ITEMS_PER_PAGE) || 1;
@@ -153,14 +147,20 @@ export default function TeacherDirectory() {
               type="text" 
               placeholder="Cari nama guru, sertifikasi, atau mata pelajaran..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Cari guru"
             />
             {searchQuery && (
               <button 
                 type="button" 
                 className="clear-search-btn" 
-                onClick={() => setSearchQuery('')}
+                onClick={() => {
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
                 aria-label="Bersihkan pencarian"
               >
                 <X size={15} />
@@ -178,7 +178,10 @@ export default function TeacherDirectory() {
                   key={dept.key}
                   type="button"
                   className={`dept-pill-btn ${deptFilter === dept.key ? 'active' : ''}`}
-                  onClick={() => setDeptFilter(dept.key)}
+                  onClick={() => {
+                    setDeptFilter(dept.key);
+                    setCurrentPage(1);
+                  }}
                 >
                   <span>{dept.label}</span>
                   <span className="pill-count">{count}</span>

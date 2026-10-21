@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
   Network, 
   Sparkles 
@@ -7,15 +7,9 @@ import { MAJORS_DATA } from '../data/schoolData';
 import { useContent } from '../context/ContentContext';
 import './CurriculumAndTuition.css';
 
-export default function CurriculumAndTuition({ onSelectMajorForPpdb, activeMajorIdProp }) {
+export default function CurriculumAndTuition() {
   const { majors = MAJORS_DATA } = useContent();
   const [activeMajorId, setActiveMajorId] = useState('tkj');
-
-  React.useEffect(() => {
-    if (activeMajorIdProp) {
-      setActiveMajorId(activeMajorIdProp);
-    }
-  }, [activeMajorIdProp]);
 
   const activeMajor = majors.find((m) => m.id === activeMajorId) || majors[0] || MAJORS_DATA[0];
 

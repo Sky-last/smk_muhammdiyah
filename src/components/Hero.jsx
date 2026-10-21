@@ -5,7 +5,7 @@ import { ASSETS } from '../data/assets';
 import { useContent } from '../context/ContentContext';
 import './Hero.css';
 
-export default function Hero({ onOpenPpdb, onScrollToCurriculum }) {
+export default function Hero({ onScrollToCurriculum }) {
   const { schoolInfo = SCHOOL_INFO } = useContent();
 
   // Carousel background slides with authentic school campus photos

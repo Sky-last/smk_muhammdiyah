@@ -24,15 +24,14 @@ export default function AdminAccountManager({ onNotify }) {
   const [resetPw, setResetPw] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
     const { data, error: err } = await supabase.rpc('admin_list_accounts');
+    setError('');
     if (err) setError(err.message);
     setRows(data || []);
     setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { queueMicrotask(load); }, [load]);
 
   const filtered = rows.filter((r) => {
     const q = search.toLowerCase();

@@ -89,31 +89,45 @@ export default function ExamRunner({
   open, exam, student, resumeAttempt, completedAttempt,
   needsCode = false, alreadyUnlocked = false, onUnlocked, onClose, onFinished,
 }) {
-  const [phase, setPhase] = useState('intro'); 
+  const completedId = completedAttempt?.id;
+  const completedStatus = completedAttempt?.status;
+  const completedReason = completedAttempt?.alasan_berhenti;
+  const completedAt = completedAttempt?.dihentikan_at;
+  const completedSubmittedAt = completedAttempt?.dikumpulkan_at;
+  const isTerminated = completedStatus === 'dibatalkan';
+
+  const [phase, setPhase] = useState(isTerminated ? 'terminated' : completedId ? 'submitted' : 'intro'); 
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [index, setIndex] = useState(0);
-  const [attemptId, setAttemptId] = useState(null);
+  const [attemptId, setAttemptId] = useState(completedId || null);
   const [remaining, setRemaining] = useState(0);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(null);
-  const [unlocked, setUnlocked] = useState(false);
+  const [submitted, setSubmitted] = useState(
+    completedId && !isTerminated ? { dikumpulkanAt: completedSubmittedAt || '' } : null,
+  );
+  const [unlocked, setUnlocked] = useState(alreadyUnlocked);
   const [codeInput, setCodeInput] = useState('');
   const [codeBusy, setCodeBusy] = useState(false);
   const [codeError, setCodeError] = useState('');
   const [codeTries, setCodeTries] = useState(0);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [savedFlash, setSavedFlash] = useState('');
-  const [terminatedInfo, setTerminatedInfo] = useState(null);
+  const [terminatedInfo, setTerminatedInfo] = useState(
+    isTerminated ? { alasan: completedReason || 'Ganti tab', at: completedAt, stored: true } : null,
+  );
 
   const startedAtRef = useRef(null);
   const timerRef = useRef(null);
   const submittingRef = useRef(false);
   const terminatedRef = useRef(false);
   const phaseRef = useRef(phase);
-  phaseRef.current = phase;
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
 
   const session = useMemo(() => getExamSession(exam), [exam]);
 
@@ -130,41 +144,6 @@ export default function ExamRunner({
     setSubmitted({ dikumpulkanAt: att?.dikumpulkan_at || new Date().toISOString() });
     setPhase('submitted');
   }, []);
-
-  
-  useEffect(() => {
-    if (!open) return;
-    setPhase('intro');
-    setQuestions([]);
-    setAnswers({});
-    setIndex(0);
-    setAttemptId(null);
-    setRemaining(0);
-    setError('');
-    setSubmitted(null);
-    setConfirmSubmit(false);
-    setSavedFlash('');
-    setTerminatedInfo(null);
-    setUnlocked(alreadyUnlocked);
-    setCodeInput('');
-    setCodeError('');
-    setCodeTries(0);
-    submittingRef.current = false;
-    terminatedRef.current = false;
-
-    if (completedAttempt?.status === 'dibatalkan') {
-      setAttemptId(completedAttempt.id || null);
-      setTerminatedInfo({
-        alasan: completedAttempt.alasan_berhenti || 'Ganti tab',
-        at: completedAttempt.dihentikan_at,
-        stored: true,
-      });
-      setPhase('terminated');
-    } else if (completedAttempt?.id) {
-      markSubmitted(completedAttempt);
-    }
-    
-  }, [open, exam?.id, resumeAttempt?.id, completedAttempt?.id, completedAttempt?.status, alreadyUnlocked]);
 
   
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowRight,
@@ -25,15 +25,18 @@ import {
 } from 'lucide-react'
 import { AnimatedThemeToggler } from '@/components/ui/animated-theme-toggler'
 import { useTheme } from '../../hooks/useTheme'
+import { useContent } from '../../context/ContentContext'
 
-const navItems = [
+const navStructure = [
   {
+    key: 'beranda',
     label: 'Beranda',
     icon: Home,
     href: '#beranda',
     sections: ['beranda'],
   },
   {
+    key: 'profil',
     label: 'Profil',
     icon: Building2,
     href: '#profil',
@@ -69,21 +72,15 @@ const navItems = [
     },
   },
   {
+    key: 'program',
     label: 'Program',
     icon: LayoutGrid,
     href: '#program',
     sections: ['program'],
-    dropdown: {
-      type: 'menu',
-      items: [
-        { label: 'Akuntansi', icon: Calculator, href: '#program' },
-        { label: 'Desain Komunikasi Visual', icon: Palette, href: '#program' },
-        { label: 'Teknik Komputer & Jaringan', icon: Network, href: '#program' },
-        { label: 'Teknik Bisnis Sepeda Motor', icon: Wrench, href: '#program' },
-      ],
-    },
+    dropdown: { type: 'majors' },
   },
   {
+    key: 'sekolah',
     label: 'Sekolah',
     icon: School,
     href: '#ekstrakurikuler',
@@ -103,6 +100,7 @@ const navItems = [
     },
   },
   {
+    key: 'kontak',
     label: 'Kontak',
     icon: Phone,
     href: '#kontak',
@@ -110,7 +108,14 @@ const navItems = [
   },
 ]
 
-const sectionIds = navItems.flatMap((item) => item.sections)
+const sectionIds = navStructure.flatMap((item) => item.sections)
+
+const majorIcons = {
+  AKL: Calculator,
+  DKV: Palette,
+  TKJ: Network,
+  TBSM: Wrench,
+}
 
 const pillTransition = { type: 'spring', stiffness: 380, damping: 32 }
 const dropdownTransition = { duration: 0.18, ease: 'easeOut' }
@@ -124,14 +129,34 @@ function selectNavEntry(entry) {
   )
 }
 
-const searchEntries = navItems.flatMap((item) => [
-  { label: item.label, href: item.href },
-  ...(item.dropdown?.items ?? []).map((sub) => ({
-    label: sub.label,
-    href: sub.href,
-    tabIndex: sub.tabIndex,
-  })),
-])
+function buildNavItems(menuLabels, majors) {
+  return navStructure.map((item) => {
+    const dropdown =
+      item.dropdown?.type === 'majors'
+        ? {
+            type: 'menu',
+            items: (majors || []).map((major) => ({
+              label: major.name,
+              icon: majorIcons[String(major.code || '').toUpperCase()] || GraduationCap,
+              href: '#program',
+            })),
+          }
+        : item.dropdown
+
+    return { ...item, label: menuLabels?.[item.key] || item.label, dropdown }
+  })
+}
+
+function buildSearchEntries(items) {
+  return items.flatMap((item) => [
+    { label: item.label, href: item.href },
+    ...(item.dropdown?.items ?? []).map((sub) => ({
+      label: sub.label,
+      href: sub.href,
+      tabIndex: sub.tabIndex,
+    })),
+  ])
+}
 
 function DropdownMenu({ data, activeSection, activeProfilTab, onSelect }) {
   if (data.type === 'menu') {
@@ -338,6 +363,7 @@ function NavItem({
 
 export function Navbar({ onLogin, onOpenPpdb }) {
   const { theme, setTheme } = useTheme()
+  const { appearance, majors } = useContent()
   const [activeSection, setActiveSection] = useState('beranda')
   const [activeProfilTab, setActiveProfilTab] = useState(0)
   const [hoveredIndex, setHoveredIndex] = useState(null)
@@ -348,6 +374,12 @@ export function Navbar({ onLogin, onOpenPpdb }) {
   const [openMobileMenu, setOpenMobileMenu] = useState(null)
   const searchRef = useRef(null)
   const searchBtnRef = useRef(null)
+
+  const navItems = useMemo(
+    () => buildNavItems(appearance?.menuLabels, majors),
+    [appearance, majors],
+  )
+  const searchEntries = useMemo(() => buildSearchEntries(navItems), [navItems])
 
   const activeNavIndex = navItems.findIndex((item) =>
     item.sections.includes(activeSection),
@@ -518,16 +550,16 @@ export function Navbar({ onLogin, onOpenPpdb }) {
             className="flex shrink-0 items-center gap-3 pl-3"
           >
             <img
-              src="/images/logo.png"
-              alt="Logo SMK Muhammadiyah 8 Medan"
+              src={appearance?.logoUrl || '/images/logo.png'}
+              alt={`Logo ${appearance?.brand || 'SMK Muhammadiyah 8 Medan'}`}
               className="h-9 w-9 rounded-full object-contain"
             />
             <span className="flex flex-col leading-tight">
               <span className="text-sm font-bold tracking-wide text-neutral-900 dark:text-white">
-                SMKM 8 MEDAN
+                {appearance?.brand || 'SMKM 8 MEDAN'}
               </span>
               <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                Tunas Bangsa Berkarakter
+                {appearance?.tagline || 'Tunas Bangsa Berkarakter'}
               </span>
             </span>
           </a>

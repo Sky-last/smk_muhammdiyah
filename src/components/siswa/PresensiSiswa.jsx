@@ -42,6 +42,8 @@ const jamSekarang = () => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+const currentDate = () => new Date();
+
 const friendlyError = (err) => {
   const msg = String(err?.message || '');
   if (err?.code === '23505' || msg.includes('duplicate key')) {
@@ -60,7 +62,7 @@ export default function PresensiSiswa({ student, schedules = [], attendance = []
   const [bulan, setBulan] = useState('semua');
   const [statusFilter, setStatusFilter] = useState('semua');
 
-  const today = useMemo(() => new Date(), []);
+  const today = useMemo(() => currentDate(), []);
   const todayKey = toDateKey(today);
   const hariIni = HARI[today.getDay()];
 
@@ -122,7 +124,7 @@ export default function PresensiSiswa({ student, schedules = [], attendance = []
     setFlash('');
     setBusyId(schedule.id);
     try {
-      const now = new Date();
+      const now = currentDate();
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
       const [jh, jm] = String(schedule.jam_mulai || '00:00').split(':').map(Number);
       const late = nowMinutes > (jh * 60 + jm) + 10;

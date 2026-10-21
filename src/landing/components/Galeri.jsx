@@ -12,7 +12,8 @@ import './Galeri.css'
 const layers = [20, 40, 10, 50, 30]
 
 export function Galeri() {
-  const { galeri } = useContent()
+  const { galeri, sectionCopy } = useContent()
+  const c = sectionCopy?.galeri || {}
   const items = galeri?.length ? galeri : staticGaleri
   const sectionRef = useRef(null)
   const inView = useInView(sectionRef, { amount: 0.2 })
@@ -36,14 +37,11 @@ export function Galeri() {
     >
       <div className="galeri__inner">
         <div className="galeri__head">
-          <span className="galeri__eyebrow">Galeri</span>
+          <span className="galeri__eyebrow">{c.eyebrow}</span>
           <h2 id="galeri-title" className="galeri__title">
-            Jejak kegiatan, <span>cerita</span> yang hidup
+            {c.titleStart} <span>{c.titleAccent}</span> {c.titleEnd}
           </h2>
-          <p className="galeri__lead">
-            Kumpulan momen dari kelas, workshop, dan kegiatan sekolah — dari
-            prestasi hingga keseharian.
-          </p>
+          <p className="galeri__lead">{c.lead}</p>
         </div>
 
         <DraggableCardContainer className="galeri__stage">

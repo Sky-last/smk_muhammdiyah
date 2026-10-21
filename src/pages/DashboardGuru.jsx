@@ -29,7 +29,7 @@ import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from '../components/AnimatedThemeToggler';
 import MobileBottomNav from '../components/MobileBottomNav';
 import MagicBento from '../components/ui/MagicBento';
-import { Skeleton, DashboardSkeleton } from '../components/ui/Skeleton';
+import { DashboardSkeleton } from '../components/ui/Skeleton';
 import GlassConfirmModal from '../components/ui/GlassConfirmModal';
 import '../styles/portal-shell.css';
 
@@ -197,7 +197,6 @@ export default function DashboardGuru() {
 
   const loadData = useCallback(async () => {
     if (!user) return;
-    setDataLoading(true);
 
     const { data: t } = await supabase
       .from('teachers')
@@ -296,7 +295,7 @@ export default function DashboardGuru() {
   }, [user]);
 
   useEffect(() => {
-    if (user && profile?.role === 'guru') loadData();
+    if (user && profile?.role === 'guru') queueMicrotask(loadData);
   }, [user, profile, loadData]);
 
   const loadQuestions = async (examId) => {
@@ -340,29 +339,33 @@ export default function DashboardGuru() {
   };
 
   
-  const taughtClasses = [];
-  const taughtSubjects = [];
-  const classGroups = [];
+  const { taughtClasses, taughtSubjects, classGroups } = useMemo(() => {
+    const classes = [];
+    const subjects = [];
+    const groups = [];
 
-  schedules.forEach((s) => {
-    if (s.class_id && s.classes && !taughtClasses.some((c) => c.id === s.class_id)) {
-      taughtClasses.push({ id: s.class_id, nama: s.classes.nama });
-    }
-    if (s.subject_id && s.subjects && !taughtSubjects.some((m) => m.id === s.subject_id)) {
-      taughtSubjects.push({ id: s.subject_id, nama: s.subjects.nama });
-    }
-    if (s.class_id) {
-      let g = classGroups.find((c) => c.class_id === s.class_id);
-      if (!g) {
-        g = { class_id: s.class_id, nama: s.classes?.nama || 'Kelas', items: [] };
-        classGroups.push(g);
+    schedules.forEach((s) => {
+      if (s.class_id && s.classes && !classes.some((c) => c.id === s.class_id)) {
+        classes.push({ id: s.class_id, nama: s.classes.nama });
       }
-      g.items.push(s);
-    }
-  });
-  classGroups.forEach((g) =>
-    g.items.sort((a, b) => HARI_ORDER.indexOf(a.hari) - HARI_ORDER.indexOf(b.hari) || String(a.jam_mulai).localeCompare(String(b.jam_mulai)))
-  );
+      if (s.subject_id && s.subjects && !subjects.some((m) => m.id === s.subject_id)) {
+        subjects.push({ id: s.subject_id, nama: s.subjects.nama });
+      }
+      if (s.class_id) {
+        let g = groups.find((c) => c.class_id === s.class_id);
+        if (!g) {
+          g = { class_id: s.class_id, nama: s.classes?.nama || 'Kelas', items: [] };
+          groups.push(g);
+        }
+        g.items.push(s);
+      }
+    });
+    groups.forEach((g) =>
+      g.items.sort((a, b) => HARI_ORDER.indexOf(a.hari) - HARI_ORDER.indexOf(b.hari) || String(a.jam_mulai).localeCompare(String(b.jam_mulai)))
+    );
+
+    return { taughtClasses: classes, taughtSubjects: subjects, classGroups: groups };
+  }, [schedules]);
 
   const submissionsFor = (assignmentId) => submissions.filter((s) => s.assignment_id === assignmentId);
   const attemptsFor = (examId) => attempts.filter((a) => a.exam_id === examId);
@@ -387,7 +390,7 @@ export default function DashboardGuru() {
       if (q && !String(a.judul || '').toLowerCase().includes(q)) return false;
       if (fTugasStatus === 'publish' && !a.is_published) return false;
       if (fTugasStatus === 'draft' && a.is_published) return false;
-      if (fTugasStatus === 'perlu' && submissionsFor(a.id).every((s) => s.status !== 'dikumpulkan')) return false;
+      if (fTugasStatus === 'perlu' && !submissions.some((s) => s.assignment_id === a.id && s.status === 'dikumpulkan')) return false;
       return true;
     });
   }, [assignments, qTugas, fTugasStatus, submissions]);
@@ -413,9 +416,6 @@ export default function DashboardGuru() {
   );
 
   
-  useEffect(() => { setPageMateri(1); }, [qMateri, fMateriStatus, fMateriMapel]);
-  useEffect(() => { setPageTugas(1); }, [qTugas, fTugasStatus]);
-
   const filteredClasses = useMemo(() => {
     const q = qKelas.trim().toLowerCase();
     return classGroups.filter((g) => !q || String(g.nama || '').toLowerCase().includes(q));
@@ -456,6 +456,10 @@ export default function DashboardGuru() {
   };
 
   const handleTogglePublish = async (m) => {
+    if (!m.is_published && (!m.subject_id || !m.class_id)) {
+      triggerNotice('Lengkapi mapel dan kelas materi sebelum dipublikasikan.');
+      return;
+    }
     setBusyMaterial(m.id);
     try {
       const { error } = await supabase
@@ -506,6 +510,9 @@ export default function DashboardGuru() {
     setFormError('');
     if (!teacher) return setFormError('Akun ini belum terhubung ke data guru.');
     if (!materialForm.judul.trim()) return setFormError('Judul materi wajib diisi.');
+    if (materialForm.is_published && (!materialForm.subject_id || !materialForm.class_id)) {
+      return setFormError('Lengkapi Mata Pelajaran dan Kelas sebelum mempublikasikan materi ke siswa.');
+    }
     if (materialForm.tipe === 'file' && !pdfFile && !editingMaterial) {
       return setFormError('Pilih berkas PDF terlebih dahulu.');
     }
@@ -518,7 +525,7 @@ export default function DashboardGuru() {
       let fileUrl = null;
       if (materialForm.tipe === 'file') {
         if (pdfFile) {
-          const safeName = pdfFile.name.replace(/[^\w.\-]+/g, '_');
+          const safeName = pdfFile.name.replace(/[^\w.-]+/g, '_');
           const path = `${teacher.id}/${Date.now()}-${safeName}`;
           const { error: upErr } = await supabase.storage.from('materi').upload(path, pdfFile);
           if (upErr) throw upErr;
@@ -591,6 +598,10 @@ export default function DashboardGuru() {
   };
 
   const handleTogglePublishAssignment = async (a) => {
+    if (!a.is_published && (!a.subject_id || !a.class_id)) {
+      triggerNotice('Lengkapi mapel dan kelas tugas sebelum dipublikasikan.');
+      return;
+    }
     setBusyAssignment(a.id);
     try {
       const { error } = await supabase
@@ -641,6 +652,9 @@ export default function DashboardGuru() {
     setFormError('');
     if (!teacher) return setFormError('Akun ini belum terhubung ke data guru.');
     if (!assignmentForm.judul.trim()) return setFormError('Judul tugas wajib diisi.');
+    if (assignmentForm.is_published && (!assignmentForm.subject_id || !assignmentForm.class_id)) {
+      return setFormError('Lengkapi Mata Pelajaran dan Kelas sebelum mempublikasikan tugas ke siswa.');
+    }
 
     setSaving('tugas');
     try {
@@ -1764,11 +1778,11 @@ export default function DashboardGuru() {
           )}
 
           <div className="guru-field">
-            <label>Deskripsi</label>
+            <label>{materialForm.tipe === 'teks' ? 'Isi Materi Teks' : 'Deskripsi'}</label>
             <textarea
               className="guru-input"
-              rows={3}
-              placeholder="Ringkasan materi..."
+              rows={materialForm.tipe === 'teks' ? 6 : 3}
+              placeholder={materialForm.tipe === 'teks' ? 'Tulis isi materi yang akan dibaca siswa...' : 'Ringkasan materi...'}
               value={materialForm.deskripsi}
               onChange={(e) => setMaterialForm({ ...materialForm, deskripsi: e.target.value })}
             />
@@ -2021,6 +2035,7 @@ export default function DashboardGuru() {
 
       
       <GradeModal
+        key={grading?.submission?.id || 'empty'}
         open={!!grading}
         submission={grading?.submission || null}
         assignment={grading?.assignment || null}
@@ -2043,6 +2058,7 @@ export default function DashboardGuru() {
       />
 
       <ExamCodeModal
+        key={codeModal?.id || 'empty'}
         open={!!codeModal}
         exam={codeModal}
         codeRow={codeModal ? examCodes.get(codeModal.id) : null}

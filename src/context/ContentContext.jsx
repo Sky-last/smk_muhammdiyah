@@ -1,7 +1,9 @@
+/* oxlint-disable react/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { ASSETS } from '../data/assets';
 import { SCHOOL_INFO, MAJORS_DATA, TEACHERS_DATA, SHOWCASE_EPISODES } from '../data/schoolData';
+import { teacherPhoto } from '../lib/teacherPhoto';
 
 const majorImages = {
   TKJ: ASSETS.majors.tkj,
@@ -14,6 +16,7 @@ const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
 const mapMajor = (m) => ({
   id: m.kode.toLowerCase(),
+  dbId: m.id,
   code: m.kode,
   name: m.nama,
   tagline: m.tagline,
@@ -24,8 +27,8 @@ const mapMajor = (m) => ({
   monthlySpp: m.spp_bulanan,
   registrationFormatted: rupiah(m.biaya_pendaftaran),
   sppFormatted: rupiah(m.spp_bulanan) + ' / bulan',
-  image: majorImages[m.kode],
-  facilityImage: m.foto_url || majorImages[m.kode],
+  image: majorImages[m.kode] || ASSETS.facilities.gedungUtama,
+  facilityImage: m.foto_url || majorImages[m.kode] || ASSETS.facilities.gedungUtama,
   description: m.deskripsi,
   curriculum: m.kurikulum || [],
   facilities: m.fasilitas || [],
@@ -38,7 +41,7 @@ const mapTeacher = (t) => ({
   name: t.nama,
   role: t.jabatan,
   department: t.department,
-  image: t.foto_url,
+  image: t.foto_url || teacherPhoto([t.nama, t.gelar].filter(Boolean).join(' ')),
   certifications: t.sertifikasi || [],
   bio: t.bio,
   hours: t.jam_kerja,
@@ -49,6 +52,7 @@ const mapEskul = (e) => ({
   id: e.id,
   name: e.nama,
   category: e.kategori,
+  image: e.image_url || '',
   color: e.warna,
   colorSoft: e.warna_soft,
   description: e.deskripsi,
@@ -140,13 +144,203 @@ export const HERO_DEFAULTS = {
 
 const ContentContext = createContext(null);
 
+// Identitas sekolah tersimpan utuh di site_settings key 'sekolah'.
+// Key lama ('topbar', 'kontak', 'profil') hanya dibaca sebagai fallback
+// supaya nilai yang sudah pernah disimpan sebelum ini tidak hilang.
+function mapSchoolInfo(settings) {
+  const s = settings.sekolah || {};
+  const pick = (value, fallback) => (value == null || value === '' ? fallback : value);
+
+  return {
+    ...SCHOOL_INFO,
+    name: pick(s.nama, SCHOOL_INFO.name),
+    shortName: pick(s.singkatan, SCHOOL_INFO.shortName),
+    predicate: pick(s.predikat, SCHOOL_INFO.predicate),
+    accreditation: pick(s.akreditasi, SCHOOL_INFO.akreditasi),
+    curriculum: pick(s.kurikulum, SCHOOL_INFO.curriculum),
+    npsn: pick(s.npsn, pick(settings.topbar?.npsn, SCHOOL_INFO.npsn)),
+    nss: pick(s.nss, SCHOOL_INFO.nss),
+    hotline: pick(s.hotline, pick(settings.topbar?.hotline, SCHOOL_INFO.hotline)),
+    hotlineRaw: pick(s.hotline_raw, SCHOOL_INFO.hotlineRaw),
+    phone: pick(s.telepon, SCHOOL_INFO.phone),
+    email: pick(s.email, SCHOOL_INFO.email),
+    website: pick(s.website, SCHOOL_INFO.website),
+    address: pick(s.alamat, pick(settings.kontak?.alamat, SCHOOL_INFO.address)),
+    mapsUrl: pick(s.maps_url, SCHOOL_INFO.mapsUrl),
+    whatsapp: pick(s.whatsapp, SCHOOL_INFO.whatsapp),
+    instagram: pick(s.instagram, SCHOOL_INFO.instagram),
+    operatingHours: pick(s.jam_pelayanan, pick(settings.kontak?.jam_pelayanan, SCHOOL_INFO.operatingHours)),
+    principal: pick(
+      s.kepala_sekolah,
+      pick(
+        settings.profil?.kepala_sekolah === 'Luliadi, M.Pd' ? '' : settings.profil?.kepala_sekolah,
+        SCHOOL_INFO.principal,
+      ),
+    ),
+    logoUrl: pick(s.logo_url, SCHOOL_INFO.logoUrl),
+    quote: {
+      text: pick(s.kutipan, SCHOOL_INFO.quote.text),
+      author: pick(s.kutipan_penulis, SCHOOL_INFO.quote.author),
+    },
+    principalPhoto: SCHOOL_INFO.principalPhoto,
+  };
+}
+
+function schoolInfoToSettings(info) {
+  const patch = {};
+  const set = (key, value) => {
+    if (value !== undefined) patch[key] = value ?? '';
+  };
+
+  set('nama', info.name);
+  set('singkatan', info.shortName);
+  set('predikat', info.predicate);
+  set('akreditasi', info.accreditation);
+  set('kurikulum', info.curriculum);
+  set('npsn', info.npsn);
+  set('nss', info.nss);
+  set('hotline', info.hotline);
+  set('hotline_raw', info.hotlineRaw);
+  set('telepon', info.phone);
+  set('email', info.email);
+  set('website', info.website);
+  set('alamat', info.address);
+  set('maps_url', info.mapsUrl);
+  set('whatsapp', info.whatsapp);
+  set('instagram', info.instagram);
+  set('jam_pelayanan', info.operatingHours);
+  set('kepala_sekolah', info.principal);
+  set('logo_url', info.logoUrl);
+  if (info.quote) {
+    if (info.quote.text !== undefined) patch.kutipan = info.quote.text ?? '';
+    if (info.quote.author !== undefined) patch.kutipan_penulis = info.quote.author ?? '';
+  }
+
+  return patch;
+}
+
+const APPEARANCE_DEFAULTS = {
+  brand: 'SMKM 8 MEDAN',
+  wordmark: 'SMKM 8 MEDAN',
+  tagline: 'Tunas Bangsa Berkarakter',
+  logoUrl: '',
+  menuLabels: {
+    beranda: 'Beranda',
+    profil: 'Profil',
+    program: 'Program',
+    sekolah: 'Sekolah',
+    kontak: 'Kontak',
+  },
+  footerNav: [
+    { label: 'Beranda', href: '#beranda' },
+    { label: 'Profil Sekolah', href: '#profil' },
+    { label: 'Program Keahlian', href: '#program' },
+    { label: 'Fasilitas', href: '#fasilitas' },
+    { label: 'Ekstrakurikuler', href: '#ekstrakurikuler' },
+    { label: 'Galeri', href: '#galeri' },
+  ],
+  privacyUrl: '#',
+  termsUrl: '#',
+};
+
+function mapAppearance(settings) {
+  const t = settings.tampilan || {};
+  const d = APPEARANCE_DEFAULTS;
+  const pick = (value, fallback) => (value == null || value === '' ? fallback : value);
+
+  return {
+    brand: pick(t.brand, d.brand),
+    wordmark: pick(t.wordmark, d.wordmark),
+    tagline: pick(t.tagline, d.tagline),
+    logoUrl: pick(t.logo_url, d.logoUrl),
+    menuLabels: { ...d.menuLabels, ...(t.menu_labels || {}) },
+    footerNav: Array.isArray(t.footer_nav) && t.footer_nav.length ? t.footer_nav : d.footerNav,
+    privacyUrl: pick(t.privacy_url, d.privacyUrl),
+    termsUrl: pick(t.terms_url, d.termsUrl),
+  };
+}
+
+const SECTION_IDS = ['profil', 'program', 'eskul', 'galeri', 'fasilitas', 'tenaga', 'kontak', 'ppdb'];
+
+const SECTION_COPY_DEFAULTS = {
+  profil: {
+    eyebrow: '',
+    titleStart: 'Profil Sekolah',
+    titleAccent: '',
+    titleEnd: '',
+    lead: 'Sejarah, visi, dan identitas sekolah dalam satu tempat. Kenali lebih dekat sebelum melangkah bersama kami.',
+  },
+  program: {
+    eyebrow: 'Program Keahlian',
+    titleStart: 'Empat jurusan, satu arah:',
+    titleAccent: 'siap kerja',
+    titleEnd: '',
+    lead: 'Pilih jalur yang paling sesuai dengan minatmu. Setiap program dibekali praktik industri dan guru produktif berpengalaman.',
+  },
+  eskul: {
+    eyebrow: 'Ekstrakurikuler',
+    titleStart: 'Ruang untuk',
+    titleAccent: 'tumbuh',
+    titleEnd: 'dan berprestasi',
+    lead: 'Dari panggung musik hingga lapangan futsal, temukan kegiatan yang membuat minat dan bakatmu berkembang bersama teman-teman.',
+  },
+  galeri: {
+    eyebrow: 'Galeri',
+    titleStart: 'Jejak kegiatan,',
+    titleAccent: 'cerita',
+    titleEnd: 'yang hidup',
+    lead: 'Kumpulan momen dari kelas, workshop, dan kegiatan sekolah — dari prestasi hingga keseharian.',
+  },
+  fasilitas: {
+    eyebrow: 'Fasilitas Sekolah',
+    titleStart: 'Ruang untuk bertumbuh,',
+    titleAccent: 'fasilitas',
+    titleEnd: 'untuk berkarya',
+    lead: 'Dari masjid dan lapangan hingga laboratorium komputer — setiap ruang di SMK Muhammadiyah 8 Medan dirancang untuk mendukung belajar, praktik, dan pembinaan karakter siswa.',
+  },
+  tenaga: {
+    eyebrow: 'Di balik setiap kelas',
+    titleStart: 'Tenaga',
+    titleAccent: 'Pendidik',
+    titleEnd: '',
+    lead: 'Semua guru yang ada di SMK Muhammadiyah 8 Medan ini adalah guru-guru yang telah berpengalaman dan profesional di bidangnya masing-masing.',
+  },
+  kontak: {
+    eyebrow: 'Hubungi kami',
+    titleStart: 'Ada yang bisa',
+    titleAccent: 'kami bantu?',
+    titleEnd: '',
+    lead: 'Pertanyaan tentang pendaftaran, program keahlian, atau kunjungan sekolah? Sampaikan lewat kanal di bawah. Tim humas kami akan merespons pada hari sekolah.',
+    status: 'Humas siap membantu',
+  },
+  ppdb: {
+    eyebrow: 'PPDB T.A. 2026/2027 • SMK PUSAT KEUNGGULAN',
+    titleStart: 'PRA',
+    titleAccent: 'PENDAFTARAN',
+    titleEnd: '',
+    lead: 'Pilih jurusan vokasi impianmu dengan rincian biaya transparan dan terjangkau. Klik Daftar Sekarang untuk langsung konsultasi dan registrasi via WhatsApp resmi.',
+  },
+};
+
+function mapSectionCopy(settings) {
+  const stored = settings.copy || {};
+  const result = {};
+  for (const id of SECTION_IDS) {
+    result[id] = { ...SECTION_COPY_DEFAULTS[id], ...(stored[id] || {}) };
+  }
+  return result;
+}
+
 export function ContentProvider({ children }) {
   const [content, setContent] = useState({
     schoolInfo: SCHOOL_INFO,
+    appearance: APPEARANCE_DEFAULTS,
+    sectionCopy: SECTION_COPY_DEFAULTS,
     profileExtras: {
       visi: '', misi: [], tujuan: '',
       sejarahJudul: '', sejarahParagraf: [], sejarahMilestones: [],
       kepsekSambutan: '', kepsekPesan: [],
+      sejarahFoto: '', kartuDepan: '', kartuBelakang: '',
     },
     hero: HERO_DEFAULTS,
     majors: MAJORS_DATA,
@@ -161,8 +355,6 @@ export function ContentProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   const fetchAll = useCallback(async () => {
-    setLoading(true);
-
     const [
       settingsRes,
       majorsRes,
@@ -184,17 +376,7 @@ export function ContentProvider({ children }) {
     const settings = {};
     (settingsRes.data || []).forEach((r) => { settings[r.key] = r.value; });
 
-    const schoolInfo = {
-      ...SCHOOL_INFO,
-      hotline: settings.topbar?.hotline || SCHOOL_INFO.hotline,
-      npsn: settings.topbar?.npsn || SCHOOL_INFO.npsn,
-      address: settings.kontak?.alamat || SCHOOL_INFO.address,
-      operatingHours: settings.kontak?.jam_pelayanan || SCHOOL_INFO.operatingHours,
-      principal: (settings.profil?.kepala_sekolah && settings.profil.kepala_sekolah !== 'Luliadi, M.Pd')
-        ? settings.profil.kepala_sekolah
-        : SCHOOL_INFO.principal,
-      principalPhoto: SCHOOL_INFO.principalPhoto,
-    };
+    const schoolInfo = mapSchoolInfo(settings);
 
     const rawTeachers = (teachersRes.data || []).map(mapTeacher);
     const mappedTeachers = rawTeachers.map((t) => {
@@ -212,6 +394,8 @@ export function ContentProvider({ children }) {
 
     setContent({
       schoolInfo,
+      appearance: mapAppearance(settings),
+      sectionCopy: mapSectionCopy(settings),
       profileExtras: {
         visi: settings.profil?.visi || '',
         misi: settings.profil?.misi || [],
@@ -221,6 +405,9 @@ export function ContentProvider({ children }) {
         sejarahMilestones: settings.profil?.sejarah_milestones || [],
         kepsekSambutan: settings.profil?.kepsek_sambutan || '',
         kepsekPesan: settings.profil?.kepsek_pesan || [],
+        sejarahFoto: settings.profil?.sejarah_foto || '',
+        kartuDepan: settings.profil?.kartu_depan || '',
+        kartuBelakang: settings.profil?.kartu_belakang || '',
       },
       hero: { ...HERO_DEFAULTS, ...(settings.hero || {}) },
       majors: (majorsRes.data && majorsRes.data.length > 0) ? majorsRes.data.map(mapMajor) : MAJORS_DATA,
@@ -246,7 +433,7 @@ export function ContentProvider({ children }) {
     setLoading(false);
   }, []);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => { queueMicrotask(fetchAll); }, [fetchAll]);
 
   // PPDB & pesan masuk hanya bisa dibaca admin (RLS), jadi saat app dibuka
   // dalam keadaan anonim hasilnya kosong. Muat ulang tiap sesi berubah.
@@ -266,18 +453,7 @@ export function ContentProvider({ children }) {
   };
 
   const updateSchoolInfo = async (info) => {
-    if (info.hotline || info.npsn) {
-      await updateSiteSetting('topbar', {
-        ...(info.hotline ? { hotline: info.hotline } : {}),
-        ...(info.npsn ? { npsn: info.npsn } : {}),
-      });
-    }
-    if (info.address || info.operatingHours) {
-      await updateSiteSetting('kontak', {
-        ...(info.address ? { alamat: info.address } : {}),
-        ...(info.operatingHours ? { jam_pelayanan: info.operatingHours } : {}),
-      });
-    }
+    await updateSiteSetting('sekolah', schoolInfoToSettings(info));
   };
 
   const updateProfileExtras = async (extras) => {
@@ -291,6 +467,9 @@ export function ContentProvider({ children }) {
     if (extras.sejarahMilestones !== undefined) patch.sejarah_milestones = extras.sejarahMilestones;
     if (extras.kepsekSambutan !== undefined) patch.kepsek_sambutan = extras.kepsekSambutan;
     if (extras.kepsekPesan !== undefined) patch.kepsek_pesan = extras.kepsekPesan;
+    if (extras.sejarahFoto !== undefined) patch.sejarah_foto = extras.sejarahFoto;
+    if (extras.kartuDepan !== undefined) patch.kartu_depan = extras.kartuDepan;
+    if (extras.kartuBelakang !== undefined) patch.kartu_belakang = extras.kartuBelakang;
     await updateSiteSetting('profil', patch);
   };
 
@@ -298,9 +477,39 @@ export function ContentProvider({ children }) {
     await updateSiteSetting('hero', { ...HERO_DEFAULTS, ...heroData });
   };
 
+  const updateAppearance = async (data) => {
+    await updateSiteSetting('tampilan', {
+      brand: data.brand ?? '',
+      wordmark: data.wordmark ?? '',
+      tagline: data.tagline ?? '',
+      logo_url: data.logoUrl ?? '',
+      menu_labels: data.menuLabels ?? {},
+      footer_nav: data.footerNav ?? [],
+      privacy_url: data.privacyUrl ?? '#',
+      terms_url: data.termsUrl ?? '#',
+    });
+  };
+
+  const updateSectionCopy = async (copy) => {
+    const payload = {};
+    for (const id of SECTION_IDS) {
+      const row = copy?.[id] || {};
+      payload[id] = {
+        eyebrow: row.eyebrow ?? '',
+        titleStart: row.titleStart ?? '',
+        titleAccent: row.titleAccent ?? '',
+        titleEnd: row.titleEnd ?? '',
+        lead: row.lead ?? '',
+        ...(id === 'kontak' ? { status: row.status ?? '' } : {}),
+      };
+    }
+    await updateSiteSetting('copy', payload);
+  };
+
   const updateMajors = async (majors) => {
     for (const m of majors) {
       const { error } = await supabase.from('majors').update({
+        kode: m.code,
         nama: m.name,
         tagline: m.tagline,
         biaya_pendaftaran: m.registrationFee,
@@ -312,10 +521,31 @@ export function ContentProvider({ children }) {
         sertifikasi: m.certifications,
         warna: m.color,
         warna_soft: m.colorSoft,
-      }).eq('kode', m.code);
+        ikon: m.icon,
+      }).eq(m.dbId ? 'id' : 'kode', m.dbId || m.code);
       if (error) throw error;
     }
     await fetchAll();
+  };
+
+  const createMajor = async (data = {}) => {
+    const { data: row, error } = await supabase
+      .from('majors')
+      .insert({
+        kode: String(data.kode || '').toUpperCase(),
+        nama: data.nama || 'Program Keahlian Baru',
+        tagline: data.tagline || '',
+        deskripsi: data.deskripsi || '',
+        biaya_pendaftaran: data.biaya_pendaftaran ?? 0,
+        spp_bulanan: data.spp_bulanan ?? 0,
+        warna: data.warna || '#0284C7',
+        warna_soft: data.warna_soft || '#E0F2FE',
+        ikon: data.ikon || 'Network',
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return mapMajor(row);
   };
 
   const updateTeachers = async (teachers) => {
@@ -340,6 +570,7 @@ export function ContentProvider({ children }) {
       const { error } = await supabase.from('eskul').update({
         nama: e.name,
         kategori: e.category,
+        image_url: e.image || null,
         warna: e.color,
         warna_soft: e.colorSoft,
         deskripsi: e.description,
@@ -354,11 +585,41 @@ export function ContentProvider({ children }) {
     await fetchAll();
   };
 
+  const createEskul = async (data = {}) => {
+    const { data: row, error } = await supabase
+      .from('eskul')
+      .insert({
+        nama: data.nama || 'Eskul Baru',
+        kategori: data.kategori || 'Olahraga & Seni',
+        image_url: data.image_url || null,
+        warna: data.warna || '#e55a00',
+        warna_soft: data.warna_soft || '#fff7ed',
+        deskripsi: data.deskripsi || '',
+        jadwal: data.jadwal || '',
+        pembina: data.pembina || '',
+        prestasi: data.prestasi || '',
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return mapEskul(row);
+  };
+
+  const deleteEskul = async (id) => {
+    const { data: deleted, error } = await supabase
+      .from('eskul').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!deleted || deleted.length === 0) {
+      throw new Error('Ditolak database (RLS): akun Anda tidak punya hak hapus eskul.');
+    }
+  };
+
   const updateFacilities = async (list) => {
     for (const f of list) {
       const { error } = await supabase.from('facilities').update({
         judul: f.title,
         kategori: f.category,
+        image_url: f.image || null,
         specs: f.specs,
         deskripsi: f.description,
         tags: f.tags,
@@ -367,6 +628,37 @@ export function ContentProvider({ children }) {
       if (error) throw error;
     }
     await fetchAll();
+  };
+
+  const createFacility = async (data = {}) => {
+    const tags = (Array.isArray(data.tags) && data.tags.length > 0)
+      ? data.tags
+      : String(data.specs || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const { data: row, error } = await supabase
+      .from('facilities')
+      .insert({
+        judul: data.judul || 'Fasilitas Baru',
+        kategori: data.kategori || 'campus',
+        image_url: data.image_url || null,
+        specs: data.specs || '',
+        deskripsi: data.deskripsi || '',
+        tags,
+        badge: data.badge || 'Fasilitas Baru',
+        sort_order: data.sort_order ?? 99,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return mapFacility(row);
+  };
+
+  const deleteFacility = async (id) => {
+    const { data: deleted, error } = await supabase
+      .from('facilities').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!deleted || deleted.length === 0) {
+      throw new Error('Ditolak database (RLS): akun Anda tidak punya hak hapus fasilitas.');
+    }
   };
 
   const createGalleryItem = async (data = {}) => {
@@ -543,6 +835,8 @@ export function ContentProvider({ children }) {
       content,
       loading,
       schoolInfo: content.schoolInfo,
+      appearance: content.appearance,
+      sectionCopy: content.sectionCopy,
       profileExtras: content.profileExtras,
       hero: content.hero,
       majors: content.majors,
@@ -556,10 +850,17 @@ export function ContentProvider({ children }) {
       updateSchoolInfo,
       updateProfileExtras,
       updateHero,
+      updateAppearance,
+      updateSectionCopy,
       updateMajors,
+      createMajor,
       updateTeachers,
       updateEskul,
+      createEskul,
+      deleteEskul,
       updateFacilities,
+      createFacility,
+      deleteFacility,
       updateGallery,
       createGalleryItem,
       deleteGalleryItem,

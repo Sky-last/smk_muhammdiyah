@@ -11,7 +11,6 @@ import {
   FlaskConical,
   Dumbbell,
   Heart,
-  ChevronRight,
   X,
   ZoomIn
 } from 'lucide-react';

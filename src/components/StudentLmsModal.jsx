@@ -1,30 +1,25 @@
 import React, { useState } from 'react';
-import { 
-  X, 
-  Monitor, 
-  BookOpen, 
-  Clock, 
-  Award, 
-  FileCheck2, 
-  Download, 
-  CheckCircle2, 
-  UploadCloud, 
-  Bell, 
-  Calendar, 
+import {
+  X,
+  BookOpen,
+  Clock,
+  Award,
+  FileCheck2,
+  Download,
+  CheckCircle2,
+  UploadCloud,
   UserCheck,
   Check,
-  Search,
-  ExternalLink
 } from 'lucide-react';
-import { LMS_DAILY_SCHEDULE, SCHOOL_INFO } from '../data/schoolData';
+import { LMS_DAILY_SCHEDULE } from '../data/schoolData';
 import './StudentLmsModal.css';
 
 export default function StudentLmsModal({ isOpen, onClose }) {
-  if (!isOpen) return null;
-
   const [activeTab, setActiveTab] = useState('jadwal'); // 'jadwal', 'tugas', 'nilai', 'materi'
   const [attendanceChecked, setAttendanceChecked] = useState(false);
   const [uploadedFile, setUploadedFile] = useState(null);
+
+  if (!isOpen) return null;
 
   const studentProfile = {
     name: "Rian Pratama",

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { KeyRound, Copy, RefreshCw, Check, Loader2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import AppModal from '../ui/AppModal';
 import { supabase } from '../../lib/supabase';
@@ -25,15 +25,6 @@ export default function ExamCodeModal({ open, exam, codeRow, onClose, onSaved })
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    setCode(codeRow?.code || '');
-    setAktif(codeRow?.is_active ?? true);
-    setWajib(!!exam?.butuh_kode);
-    setError('');
-    setCopied(false);
-  }, [open, codeRow?.code, codeRow?.is_active, exam?.butuh_kode]);
 
   const handleGenerate = async () => {
     setBusy('generate');

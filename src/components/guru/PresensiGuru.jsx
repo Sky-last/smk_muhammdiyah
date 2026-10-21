@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   UserCheck, CalendarDays, Loader2, CheckCircle2, AlertTriangle,
   Users, Save, CheckCheck,
@@ -40,22 +40,21 @@ const friendlyError = (err) => {
   return msg || 'Gagal menyimpan presensi.';
 };
 
+const EMPTY_EDITS = {};
+
 export default function PresensiGuru({ schedules = [], students = [], attendance = [], onChanged }) {
   const [scheduleId, setScheduleId] = useState('');
   const [tanggal, setTanggal] = useState(() => toDateKey(new Date()));
-  const [draft, setDraft] = useState({}); 
+  const [draftState, setDraftState] = useState({ key: '', edits: EMPTY_EDITS });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [flash, setFlash] = useState('');
 
-  
-  useEffect(() => {
-    if (!scheduleId && schedules.length) setScheduleId(schedules[0].id);
-  }, [schedules, scheduleId]);
+  const effectiveScheduleId = scheduleId || schedules[0]?.id || '';
 
   const schedule = useMemo(
-    () => schedules.find((s) => s.id === scheduleId) || null,
-    [schedules, scheduleId],
+    () => schedules.find((s) => s.id === effectiveScheduleId) || null,
+    [schedules, effectiveScheduleId],
   );
 
   const siswaKelas = useMemo(() => {
@@ -74,14 +73,21 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
     return map;
   }, [attendance, schedule, tanggal]);
 
-  
-  useEffect(() => {
+  const draftKey = `${effectiveScheduleId}|${tanggal}`;
+  const draftEdits = draftState.key === draftKey ? draftState.edits : EMPTY_EDITS;
+
+  const draft = useMemo(() => {
     const next = {};
     tersimpan.forEach((a, sid) => { next[sid] = a.status; });
-    setDraft(next);
-    setError('');
-    setFlash('');
-  }, [tersimpan]);
+    return { ...next, ...draftEdits };
+  }, [tersimpan, draftEdits]);
+
+  const updateDraft = (updater) => {
+    setDraftState((prev) => {
+      const base = prev.key === draftKey ? prev.edits : {};
+      return { key: draftKey, edits: typeof updater === 'function' ? updater(base) : updater };
+    });
+  };
 
   const ringkasan = useMemo(() => {
     const c = { hadir: 0, terlambat: 0, izin: 0, sakit: 0, alpa: 0, kosong: 0 };
@@ -122,14 +128,14 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
   }, [attendance, siswaKelas, schedule]);
 
   const setStatus = (studentId, status) => {
-    setDraft((prev) => ({ ...prev, [studentId]: status }));
+    updateDraft((prev) => ({ ...prev, [studentId]: status }));
     setFlash('');
   };
 
   const tandaiSemua = (status) => {
     const next = {};
     siswaKelas.forEach((s) => { next[s.id] = status; });
-    setDraft(next);
+    updateDraft(next);
   };
 
   const handleSave = async () => {
@@ -181,8 +187,12 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
           <select
             id="pgr-jadwal"
             className="guru-select"
-            value={scheduleId}
-            onChange={(e) => setScheduleId(e.target.value)}
+            value={effectiveScheduleId}
+            onChange={(e) => {
+              setScheduleId(e.target.value);
+              setError('');
+              setFlash('');
+            }}
           >
             {schedules.length === 0 && <option value="">Belum ada jadwal</option>}
             {schedules.map((s) => (
@@ -200,7 +210,11 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
             type="date"
             className="guru-input"
             value={tanggal}
-            onChange={(e) => setTanggal(e.target.value)}
+            onChange={(e) => {
+              setTanggal(e.target.value);
+              setError('');
+              setFlash('');
+            }}
           />
         </div>
 

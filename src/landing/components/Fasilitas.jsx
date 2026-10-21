@@ -24,17 +24,31 @@ const icons = {
   library: Library,
 }
 
+const CATEGORY_LOOK = {
+  lab: { icon: 'monitor', accent: '#38bdf8', label: 'Ruang Praktik' },
+  campus: { icon: 'building', accent: '#a78bfa', label: 'Area Kampus' },
+  sports: { icon: 'trophy', accent: '#fb923c', label: 'Olahraga' },
+  worship: { icon: 'landmark', accent: '#34d399', label: 'Ibadah' },
+}
+
+const titleCase = (value) => {
+  const text = String(value || '').trim()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''
+}
+
 export function Fasilitas() {
-  const { facilities } = useContent()
+  const { facilities, schoolInfo, sectionCopy } = useContent()
+  const c = sectionCopy?.fasilitas || {}
   const utama = facilities?.length
     ? facilities.map((f, i) => {
         const base = fasilitasUtama[i % fasilitasUtama.length]
+        const look = CATEGORY_LOOK[String(f.category || '').toLowerCase()] || {}
         return {
           id: f.id ?? base.id,
           name: f.title || base.name,
-          category: f.category || base.category,
-          icon: base.icon,
-          accent: base.accent,
+          category: look.label || titleCase(f.category) || base.category,
+          icon: look.icon || base.icon,
+          accent: look.accent || base.accent,
           image: f.image || base.image,
           imageSmall: f.image || base.imageSmall,
           description: f.description || base.description,
@@ -43,6 +57,7 @@ export function Fasilitas() {
       })
     : fasilitasUtama
   const total = String(utama.length).padStart(2, '0')
+  const mapsUrl = schoolInfo?.mapsUrl || 'https://maps.app.goo.gl/7QVjJmF8Z7sJepAK6'
 
   return (
     <section
@@ -52,15 +67,11 @@ export function Fasilitas() {
     >
       <div className="fasilitas__inner">
         <div className="fasilitas__head">
-          <span className="fasilitas__eyebrow">Fasilitas Sekolah</span>
+          <span className="fasilitas__eyebrow">{c.eyebrow}</span>
           <h2 id="fasilitas-title" className="fasilitas__title">
-            Ruang untuk bertumbuh, <span>fasilitas</span> untuk berkarya
+            {c.titleStart} <span>{c.titleAccent}</span> {c.titleEnd}
           </h2>
-          <p className="fasilitas__lead">
-            Dari masjid dan lapangan hingga laboratorium komputer — setiap
-            ruang di SMK Muhammadiyah 8 Medan dirancang untuk mendukung
-            belajar, praktik, dan pembinaan karakter siswa.
-          </p>
+          <p className="fasilitas__lead">{c.lead}</p>
         </div>
 
         <div className="fasilitas__stage">
@@ -156,7 +167,7 @@ export function Fasilitas() {
           </div>
 
           <a
-            href="https://maps.app.goo.gl/7QVjJmF8Z7sJepAK6"
+            href={mapsUrl}
             target="_blank"
             rel="noreferrer"
             className="fasilitas__map"

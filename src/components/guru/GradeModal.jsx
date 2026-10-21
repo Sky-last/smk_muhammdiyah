@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   ClipboardCheck, User, Hash, Clock, ExternalLink, Paperclip,
   MessageSquare, Star, Loader2
@@ -21,18 +21,10 @@ const formatTanggal = (iso) => {
 };
 
 export default function GradeModal({ open, submission, assignment, onClose, onSave, saving }) {
-  const [nilai, setNilai] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [nilai, setNilai] = useState(submission?.nilai ?? '');
+  const [feedback, setFeedback] = useState(submission?.feedback || '');
   const [openBusy, setOpenBusy] = useState(false);
   const [fileError, setFileError] = useState('');
-
-  useEffect(() => {
-    if (submission) {
-      setNilai(submission.nilai ?? '');
-      setFeedback(submission.feedback || '');
-      setFileError('');
-    }
-  }, [submission]);
 
   if (!submission) return null;
 
