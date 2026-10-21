@@ -29,3 +29,5 @@ _classnames.cjs
 *.njsproj
 *.sln
 *.sw?
+# WorkBuddy / catatan kerja lokal (jangan di-commit)
+.workbuddy-ai/
