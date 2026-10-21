@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { 
   X, 
   Lock, 
@@ -8,7 +8,6 @@ import {
   Upload, 
   RotateCcw, 
   CheckCircle2, 
-  AlertCircle, 
   Building2, 
   GraduationCap, 
   Users, 
@@ -16,7 +15,6 @@ import {
   Layers, 
   Mail, 
   UserPlus, 
-  FileJson, 
   ShieldCheck, 
   Trash2, 
   Plus, 
@@ -28,14 +26,10 @@ import {
   HelpCircle,
   CalendarCheck,
   BarChart3,
-  MapPin,
-  Clock,
-  Quote,
-  BookOpen,
   Award,
-  Filter,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  KeyRound
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import AdminExamSettings from './AdminExamSettings';
@@ -44,13 +38,15 @@ import AdminAnalytics from './AdminAnalytics';
 import { ASSETS } from '../data/assets';
 import { SCHOOL_INFO } from '../data/schoolData';
 import '../styles/portal-shell.css';
+import AdminGuruManager from './AdminGuruManager';
+import AdminSiswaManager from './AdminSiswaManager';
+import AdminAccountManager from './AdminAccountManager';
 import './AdminCMSDashboard.css';
 import { useTheme } from '../hooks/useTheme';
 import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from './AnimatedThemeToggler';
 import GlassConfirmModal from './ui/GlassConfirmModal';
 import MobileBottomNav from './MobileBottomNav';
-import { Skeleton, DashboardSkeleton } from './ui/Skeleton';
 
 // Daftar tab untuk tab-bar pill di mobile (meniru bottom-nav referensi).
 const CMS_TABS = [
@@ -66,6 +62,9 @@ const CMS_TABS = [
   { key: 'presensi', label: 'Presensi', icon: CalendarCheck },
   { key: 'ujian', label: 'Ujian', icon: ShieldCheck },
   { key: 'hosting-guide', label: 'Hosting', icon: HelpCircle },
+  { key: 'data-guru', label: 'Data Guru', icon: Users },
+  { key: 'data-siswa', label: 'Data Siswa', icon: GraduationCap },
+  { key: 'akun', label: 'Kelola Akun', icon: KeyRound },
 ];
 
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
@@ -85,7 +84,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     updateEskul,
     updateFacilities,
     deletePpdbSubmission,
+    updatePpdbStatus,
     deleteContactMessage,
+    createTeacher,
+    deleteTeacher,
     exportContentJson,
     importContentJson,
     resetToDefaults
@@ -304,41 +306,76 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleAddTeacher = () => {
-    const newT = {
-      id: 'guru-' + Date.now(),
-      name: 'Guru Baru, S.Pd',
-      role: 'Guru Mata Pelajaran',
-      department: 'Akademik',
-      hours: 'Senin – Jumat',
-      email: 'guru@smkmuh8medan.sch.id',
-      bio: 'Pendidik berdedikasi tinggi di SMK Muhammadiyah 8 Medan.',
-      certifications: ['Pendidik Profesional']
-    };
-    const updated = [newT, ...editTeachers];
-    setEditTeachers(updated);
-    setSelectedTeacherIndex(0);
+  const handleAddTeacher = async () => {
+    try {
+      const row = await createTeacher({
+        nama: 'Guru Baru, S.Pd',
+        jabatan: 'Guru Mata Pelajaran',
+        department: 'Akademik',
+        jam_kerja: 'Senin – Jumat',
+        email: 'guru@smkmuh8medan.sch.id',
+        bio: 'Pendidik berdedikasi tinggi di SMK Muhammadiyah 8 Medan.',
+        sertifikasi: ['Pendidik Profesional'],
+      });
+      setEditTeachers((prev) => [{
+        id: row.id,
+        name: row.nama,
+        role: row.jabatan,
+        department: row.department,
+        image: row.foto_url,
+        certifications: row.sertifikasi || [],
+        bio: row.bio,
+        hours: row.jam_kerja,
+        email: row.email,
+      }, ...prev]);
+      setSelectedTeacherIndex(0);
+      showNotification('Guru baru tersimpan di database. Lengkapi datanya lalu tekan Simpan.');
+    } catch (err) {
+      alert('Gagal menambah guru: ' + err.message);
+    }
   };
 
-  const handleDeleteTeacher = (idx) => {
+  const handleDeleteTeacher = async (idx) => {
     const target = editTeachers[idx];
-    setConfirmState({
-      open: true,
-      tone: 'danger',
-      title: 'Hapus Guru dari Daftar?',
-      message: `Apakah Anda yakin ingin menghapus "${target?.name || 'guru ini'}" dari direktori?`,
-      confirmText: 'Hapus Guru',
-      cancelText: 'Batal',
-      loading: false,
-      extraDetails: null,
-      onConfirm: () => {
-        const updated = editTeachers.filter((_, i) => i !== idx);
-        setEditTeachers(updated);
-        setSelectedTeacherIndex(null);
-        setConfirmState((prev) => ({ ...prev, open: false }));
-        showNotification('Data guru berhasil dihapus.');
-      },
-    });
+    if (!target) return;
+    if (!confirm('Hapus guru ini dari direktori? Barisnya akan dihapus permanen dari database.')) return;
+    try {
+      await deleteTeacher(target.id);
+      setEditTeachers((prev) => prev.filter((_, i) => i !== idx));
+      setSelectedTeacherIndex(null);
+      showNotification('Guru berhasil dihapus dari database.');
+    } catch (err) {
+      alert('Gagal menghapus guru: ' + err.message);
+    }
+  };
+
+  const handlePpdbStatus = async (id, status) => {
+    try {
+      await updatePpdbStatus(id, status);
+      showNotification('Status pendaftar PPDB diperbarui.');
+    } catch (err) {
+      alert('Gagal mengubah status: ' + err.message);
+    }
+  };
+
+  const handleDeletePpdb = async (id, nama) => {
+    if (!confirm(`Hapus pendaftaran PPDB atas nama ${nama}? Tindakan ini permanen.`)) return;
+    try {
+      await deletePpdbSubmission(id);
+      showNotification('Pendaftar PPDB berhasil dihapus.');
+    } catch (err) {
+      alert('Gagal menghapus pendaftar: ' + err.message);
+    }
+  };
+
+  const handleDeleteMessage = async (id, nama) => {
+    if (!confirm(`Hapus pesan masuk dari ${nama}?`)) return;
+    try {
+      await deleteContactMessage(id);
+      showNotification('Pesan masuk berhasil dihapus.');
+    } catch (err) {
+      alert('Gagal menghapus pesan: ' + err.message);
+    }
   };
 
   
@@ -1690,6 +1727,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
               )}
 
               
+              {activeTab === 'data-guru' && (
+                <AdminGuruManager onNotify={showNotification} />
+              )}
+
+              {activeTab === 'data-siswa' && (
+                <AdminSiswaManager onNotify={showNotification} />
+              )}
+
+              {activeTab === 'akun' && (
+                <AdminAccountManager onNotify={showNotification} />
+              )}
+
               {activeTab === 'ppdb' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -1743,13 +1792,33 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               </td>
                               <td><span className="badge-status">{sub.status || 'Baru'}</span></td>
                               <td>
-                                <button 
-                                  onClick={() => deletePpdbSubmission(sub.id)}
-                                  className="btn-icon-delete"
-                                  title="Hapus data pendaftar"
-                                >
-                                  <Trash2 size={16} />
-                                </button>
+                                <div className="apm-row-actions">
+                                  {sub._rawStatus !== 'diterima' && (
+                                    <button
+                                      onClick={() => handlePpdbStatus(sub.id, 'diterima')}
+                                      className="apm-btn-small apm-btn-accept"
+                                      title="Tandai diterima"
+                                    >
+                                      Terima
+                                    </button>
+                                  )}
+                                  {sub._rawStatus !== 'ditolak' && (
+                                    <button
+                                      onClick={() => handlePpdbStatus(sub.id, 'ditolak')}
+                                      className="apm-btn-small apm-btn-reject"
+                                      title="Tandai ditolak"
+                                    >
+                                      Tolak
+                                    </button>
+                                  )}
+                                  <button 
+                                    onClick={() => handleDeletePpdb(sub.id, sub.fullName)}
+                                    className="btn-icon-delete"
+                                    title="Hapus data pendaftar"
+                                  >
+                                    <Trash2 size={16} />
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))
@@ -1807,7 +1876,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                                 </a>
                               )}
                               <button 
-                                onClick={() => deleteContactMessage(msg.id)}
+                                onClick={() => handleDeleteMessage(msg.id, msg.name)}
                                 className="btn-icon-delete"
                                 title="Hapus pesan"
                               >
