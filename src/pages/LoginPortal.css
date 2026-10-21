@@ -458,6 +458,13 @@
   }
 }
 
+/* Angkat baris chip dari dasar shell agar tidak terlalu jauh dari teks */
+@media (min-width: 961px) {
+  .login-features {
+    margin-bottom: clamp(36px, 6.5vh, 64px);
+  }
+}
+
 /* ─── Panel kanan (maskot + form) ──────────────────────────────────── */
 .login-form-panel {
   position: relative;
