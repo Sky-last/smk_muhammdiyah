@@ -205,7 +205,8 @@ function IdentitasPanel({ data }) {
 }
 
 export function ProfilSekolah() {
-  const { profileExtras, schoolInfo } = useContent()
+  const { profileExtras, schoolInfo, sectionCopy } = useContent()
+  const c = sectionCopy?.profil || {}
   const reduceMotion = useReducedMotion()
 
   const sejarah = {
@@ -293,12 +294,11 @@ export function ProfilSekolah() {
       <div className="profil__inner">
         <motion.div className="profil__head" {...reveal(0)}>
           <h2 id="profil-title" className="profil__title">
-            Profil Sekolah <span>{schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'}</span>
+            {c.titleStart}{' '}
+            <span>{c.titleAccent || schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'}</span>{' '}
+            {c.titleEnd}
           </h2>
-          <p className="profil__lead">
-            Sejarah, visi, dan identitas sekolah dalam satu tempat. Kenali lebih
-            dekat sebelum melangkah bersama kami.
-          </p>
+          <p className="profil__lead">{c.lead}</p>
         </motion.div>
 
         <motion.div {...reveal(0.1)}>

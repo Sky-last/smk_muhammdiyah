@@ -256,10 +256,82 @@ function mapAppearance(settings) {
   };
 }
 
+const SECTION_IDS = ['profil', 'program', 'eskul', 'galeri', 'fasilitas', 'tenaga', 'kontak', 'ppdb'];
+
+const SECTION_COPY_DEFAULTS = {
+  profil: {
+    eyebrow: '',
+    titleStart: 'Profil Sekolah',
+    titleAccent: '',
+    titleEnd: '',
+    lead: 'Sejarah, visi, dan identitas sekolah dalam satu tempat. Kenali lebih dekat sebelum melangkah bersama kami.',
+  },
+  program: {
+    eyebrow: 'Program Keahlian',
+    titleStart: 'Empat jurusan, satu arah:',
+    titleAccent: 'siap kerja',
+    titleEnd: '',
+    lead: 'Pilih jalur yang paling sesuai dengan minatmu. Setiap program dibekali praktik industri dan guru produktif berpengalaman.',
+  },
+  eskul: {
+    eyebrow: 'Ekstrakurikuler',
+    titleStart: 'Ruang untuk',
+    titleAccent: 'tumbuh',
+    titleEnd: 'dan berprestasi',
+    lead: 'Dari panggung musik hingga lapangan futsal, temukan kegiatan yang membuat minat dan bakatmu berkembang bersama teman-teman.',
+  },
+  galeri: {
+    eyebrow: 'Galeri',
+    titleStart: 'Jejak kegiatan,',
+    titleAccent: 'cerita',
+    titleEnd: 'yang hidup',
+    lead: 'Kumpulan momen dari kelas, workshop, dan kegiatan sekolah — dari prestasi hingga keseharian.',
+  },
+  fasilitas: {
+    eyebrow: 'Fasilitas Sekolah',
+    titleStart: 'Ruang untuk bertumbuh,',
+    titleAccent: 'fasilitas',
+    titleEnd: 'untuk berkarya',
+    lead: 'Dari masjid dan lapangan hingga laboratorium komputer — setiap ruang di SMK Muhammadiyah 8 Medan dirancang untuk mendukung belajar, praktik, dan pembinaan karakter siswa.',
+  },
+  tenaga: {
+    eyebrow: 'Di balik setiap kelas',
+    titleStart: 'Tenaga',
+    titleAccent: 'Pendidik',
+    titleEnd: '',
+    lead: 'Semua guru yang ada di SMK Muhammadiyah 8 Medan ini adalah guru-guru yang telah berpengalaman dan profesional di bidangnya masing-masing.',
+  },
+  kontak: {
+    eyebrow: 'Hubungi kami',
+    titleStart: 'Ada yang bisa',
+    titleAccent: 'kami bantu?',
+    titleEnd: '',
+    lead: 'Pertanyaan tentang pendaftaran, program keahlian, atau kunjungan sekolah? Sampaikan lewat kanal di bawah. Tim humas kami akan merespons pada hari sekolah.',
+    status: 'Humas siap membantu',
+  },
+  ppdb: {
+    eyebrow: 'PPDB T.A. 2026/2027 • SMK PUSAT KEUNGGULAN',
+    titleStart: 'PRA',
+    titleAccent: 'PENDAFTARAN',
+    titleEnd: '',
+    lead: 'Pilih jurusan vokasi impianmu dengan rincian biaya transparan dan terjangkau. Klik Daftar Sekarang untuk langsung konsultasi dan registrasi via WhatsApp resmi.',
+  },
+};
+
+function mapSectionCopy(settings) {
+  const stored = settings.copy || {};
+  const result = {};
+  for (const id of SECTION_IDS) {
+    result[id] = { ...SECTION_COPY_DEFAULTS[id], ...(stored[id] || {}) };
+  }
+  return result;
+}
+
 export function ContentProvider({ children }) {
   const [content, setContent] = useState({
     schoolInfo: SCHOOL_INFO,
     appearance: APPEARANCE_DEFAULTS,
+    sectionCopy: SECTION_COPY_DEFAULTS,
     profileExtras: {
       visi: '', misi: [], tujuan: '',
       sejarahJudul: '', sejarahParagraf: [], sejarahMilestones: [],
@@ -318,6 +390,7 @@ export function ContentProvider({ children }) {
     setContent({
       schoolInfo,
       appearance: mapAppearance(settings),
+      sectionCopy: mapSectionCopy(settings),
       profileExtras: {
         visi: settings.profil?.visi || '',
         misi: settings.profil?.misi || [],
@@ -404,6 +477,22 @@ export function ContentProvider({ children }) {
       privacy_url: data.privacyUrl ?? '#',
       terms_url: data.termsUrl ?? '#',
     });
+  };
+
+  const updateSectionCopy = async (copy) => {
+    const payload = {};
+    for (const id of SECTION_IDS) {
+      const row = copy?.[id] || {};
+      payload[id] = {
+        eyebrow: row.eyebrow ?? '',
+        titleStart: row.titleStart ?? '',
+        titleAccent: row.titleAccent ?? '',
+        titleEnd: row.titleEnd ?? '',
+        lead: row.lead ?? '',
+        ...(id === 'kontak' ? { status: row.status ?? '' } : {}),
+      };
+    }
+    await updateSiteSetting('copy', payload);
   };
 
   const updateMajors = async (majors) => {
@@ -735,6 +824,7 @@ export function ContentProvider({ children }) {
       loading,
       schoolInfo: content.schoolInfo,
       appearance: content.appearance,
+      sectionCopy: content.sectionCopy,
       profileExtras: content.profileExtras,
       hero: content.hero,
       majors: content.majors,
@@ -749,6 +839,7 @@ export function ContentProvider({ children }) {
       updateProfileExtras,
       updateHero,
       updateAppearance,
+      updateSectionCopy,
       updateMajors,
       createMajor,
       updateTeachers,

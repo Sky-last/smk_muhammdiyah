@@ -12,97 +12,59 @@ import {
   Sparkles,
   PhoneCall
 } from 'lucide-react';
-import { SCHOOL_INFO } from '../data/schoolData';
+import { SCHOOL_INFO, MAJORS_DATA } from '../data/schoolData';
+import { useContent } from '../context/ContentContext';
 import './PpdbModal.css';
 
-const PPDB_PLANS = [
-  {
-    id: 'tkj',
-    code: 'TKJ',
-    title: 'Teknik Komputer dan Jaringan',
-    badge: 'Spesialis Jaringan',
-    icon: Network,
-    themeColor: '#0284c7',
-    themeBg: '#e0f2fe',
-    themeGlow: 'rgba(2, 132, 199, 0.28)',
-    regFee: 'Rp 825.000,00',
-    sppFee: 'Rp 275.000,00',
-    features: [
-      'Administrasi Infrastruktur Jaringan',
-      'Teknologi Jaringan Berbasis Luas',
-      'Teknologi Layanan Jaringan',
-      'Perakitan Komputer',
-      'Sistem Operasi Jaringan'
-    ]
-  },
-  {
-    id: 'dkv',
-    code: 'DKV',
-    title: 'Desain Komunikasi Visual',
-    badge: 'Paling Diminati',
-    isPopular: true,
-    icon: Palette,
-    themeColor: '#ff6b00',
-    themeBg: '#fff7ed',
-    themeGlow: 'rgba(255, 107, 0, 0.32)',
-    regFee: 'Rp 825.000,00',
-    sppFee: 'Rp 300.000,00',
-    features: [
-      'Digital Marketing & Konten',
-      'Mendesain Grafis & Vektor',
-      'Videografi & Sinematografi',
-      'Fotografi Studio & Lighting',
-      'Animator 2D & 3D Modeling'
-    ]
-  },
-  {
-    id: 'akl',
-    code: 'AKL',
-    title: 'Akuntansi',
-    badge: 'Finansial & Perbankan',
-    icon: Calculator,
-    themeColor: '#059669',
-    themeBg: '#ecfdf5',
-    themeGlow: 'rgba(5, 150, 105, 0.28)',
-    regFee: 'Rp 825.000,00',
-    sppFee: 'Rp 275.000,00',
-    features: [
-      'Bisnis dan Administrasi Umum',
-      'Akuntansi Dagang dan Manufaktur',
-      'Akuntansi Lembaga Pemerintah',
-      'Komputer Akuntansi (MYOB/Accurate)'
-    ]
-  },
-  {
-    id: 'tsm',
-    code: 'TBSM',
-    title: 'Teknik Sepeda Motor',
-    badge: 'Teknisi Otomotif',
-    icon: Wrench,
-    themeColor: '#e11d48',
-    themeBg: '#ffe4e6',
-    themeGlow: 'rgba(225, 29, 72, 0.28)',
-    regFee: 'Rp 825.000,00',
-    sppFee: 'Rp 275.000,00',
-    features: [
-      'Service Berkala Sepeda Motor',
-      'Perbaikan Unit Mekanisme Katup',
-      'Overhaul Engine & Komponennya',
-      'Perbaikan Blok dan Silinder',
-      'Perbaikan Sistem Kelistrikan',
-      'Sistem Chasis Sepeda Motor'
-    ]
-  }
-];
+const MAJOR_ICONS = { Network, Palette, Calculator, Wrench };
+const POPULAR_MAJOR_CODE = 'DKV';
+
+const DEFAULT_COLOR = '#0284c7';
+
+function rgba(hex, alpha) {
+  const value = String(hex || '').replace('#', '');
+  const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value;
+  const num = parseInt(full.slice(0, 6), 16);
+  if (Number.isNaN(num) || full.length < 6) return `rgba(2, 132, 199, ${alpha})`;
+  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+}
+
+const price = (amount, fallback) => {
+  const value = Number(amount);
+  if (value > 0) return `Rp ${value.toLocaleString('id-ID')},00`;
+  return fallback || 'Gratis';
+};
 
 export default function PpdbModal({ isOpen, onClose }) {
+  const { majors, schoolInfo, sectionCopy } = useContent();
+
   if (!isOpen) return null;
 
-  const hotline = SCHOOL_INFO?.hotlineRaw || '6281370806663';
+  const school = schoolInfo || SCHOOL_INFO;
+  const copy = sectionCopy?.ppdb || {};
+  const hotline = school.hotlineRaw || school.whatsapp || '6281370806663';
+
+  const source = majors?.length ? majors : MAJORS_DATA;
+  const plans = source.map((major) => {
+    const themeColor = major.color || DEFAULT_COLOR;
+    return {
+      id: major.id,
+      code: major.code,
+      title: major.name,
+      isPopular: String(major.code || '').toUpperCase() === POPULAR_MAJOR_CODE,
+      icon: MAJOR_ICONS[major.icon] || Network,
+      themeColor,
+      themeBg: major.colorSoft || rgba(themeColor, 0.12),
+      themeGlow: rgba(themeColor, 0.3),
+      regFee: price(major.registrationFee, major.registrationFormatted),
+      sppFee: price(major.monthlySpp, major.sppFormatted),
+      features: major.curriculum?.length ? major.curriculum : (major.careers || [])
+    };
+  });
 
   const getWhatsappUrl = (majorTitle) => {
-    const message = `Halo Admin PPDB SMK Muhammadiyah 8 Medan, saya ingin mendaftar untuk jurusan *${majorTitle}*. Mohon informasi panduan pra-pendaftaran dan persyaratan berkasnya. Terima kasih!`;
-    return `https://wa.me/${hotline}?text=${encodeURIComponent(message)}`;
+    const message = `Halo Admin PPDB ${school.name}, saya ingin mendaftar untuk jurusan *${majorTitle}*. Mohon informasi panduan pra-pendaftaran dan persyaratan berkasnya. Terima kasih!`;
+    return `https://wa.me/${hotline.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
   };
 
   const modalContent = (
@@ -121,19 +83,19 @@ export default function PpdbModal({ isOpen, onClose }) {
         <div className="ppdb-pra-header-block">
           <div className="ppdb-pra-top-badge">
             <Sparkles size={14} className="text-orange" />
-            <span>PPDB T.A. 2026/2027 • SMK PUSAT KEUNGGULAN</span>
+            <span>{copy.eyebrow}</span>
           </div>
           <h2 className="ppdb-pra-main-title">
-            PRA <span className="title-gradient">PENDAFTARAN</span>
+            {copy.titleStart} <span className="title-gradient">{copy.titleAccent}</span> {copy.titleEnd}
           </h2>
           <p className="ppdb-pra-sub-title">
-            Pilih jurusan vokasi impianmu dengan rincian biaya transparan dan terjangkau. Klik <strong>Daftar Sekarang</strong> untuk langsung konsultasi dan registrasi via WhatsApp resmi.
+            {copy.lead}
           </p>
         </div>
 
         {/* 4 Cards Responsive Grid */}
         <div className="ppdb-pra-cards-grid">
-          {PPDB_PLANS.map((plan) => {
+          {plans.map((plan) => {
             const IconComponent = plan.icon;
             return (
               <div 
@@ -187,6 +149,7 @@ export default function PpdbModal({ isOpen, onClose }) {
                 </div>
 
                 {/* Curriculum Competencies Checklist */}
+                {plan.features.length > 0 && (
                 <div className="ppdb-pra-competencies">
                   <span className="competencies-header-lbl">Kompetensi Keahlian:</span>
                   <ul className="ppdb-pra-features-list">
@@ -198,6 +161,7 @@ export default function PpdbModal({ isOpen, onClose }) {
                     ))}
                   </ul>
                 </div>
+                )}
 
                 {/* Action CTA Button */}
                 <a 
@@ -219,7 +183,7 @@ export default function PpdbModal({ isOpen, onClose }) {
         <div className="ppdb-pra-footer-bar">
           <div className="footer-support-item">
             <PhoneCall size={15} className="text-orange" />
-            <span>Butuh informasi lebih lanjut? Hubungi Hotline: <strong>{SCHOOL_INFO?.hotline}</strong> (Senin – Sabtu: 07.30 – 16.00 WIB)</span>
+            <span>Butuh informasi lebih lanjut? Hubungi Hotline: <strong>{school.hotline}</strong>{school.operatingHours ? ` (${school.operatingHours})` : ''}</span>
           </div>
         </div>
       </div>

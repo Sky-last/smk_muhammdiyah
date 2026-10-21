@@ -44,7 +44,8 @@ function useDarkTheme() {
 
 export function Kontak() {
   const isDark = useDarkTheme()
-  const { addContactMessage, schoolInfo } = useContent()
+  const { addContactMessage, schoolInfo, sectionCopy } = useContent()
+  const c = sectionCopy?.kontak || {}
   const [form, setForm] = useState({ name: '', contact: '', message: '' })
 
   const schoolName = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
@@ -148,21 +149,17 @@ export function Kontak() {
       <div className="kontak__inner">
         <div className="kontak__head">
           <div className="kontak__head-main">
-            <span className="kontak__eyebrow">Hubungi kami</span>
+            <span className="kontak__eyebrow">{c.eyebrow}</span>
             <h2 id="kontak-title" className="kontak__title">
-              Ada yang bisa <span>kami bantu?</span>
+              {c.titleStart} <span>{c.titleAccent}</span> {c.titleEnd}
             </h2>
           </div>
 
           <div className="kontak__head-side">
-            <p className="kontak__lead">
-              Pertanyaan tentang pendaftaran, program keahlian, atau kunjungan
-              sekolah? Sampaikan lewat kanal di bawah. Tim humas kami akan
-              merespons pada hari sekolah.
-            </p>
+            <p className="kontak__lead">{c.lead}</p>
             <span className="kontak__status">
               <span className="kontak__status-dot" aria-hidden="true" />
-              Humas siap membantu
+              {c.status}
             </span>
           </div>
         </div>

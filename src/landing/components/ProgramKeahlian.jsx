@@ -42,21 +42,19 @@ function mapMajorToProgram(m) {
 export function ProgramKeahlian() {
   const stageRef = useRef(null)
   const inView = useInView(stageRef, { amount: 0.35 })
-  const { majors } = useContent()
+  const { majors, sectionCopy } = useContent()
   const programKeahlian = majors?.length ? majors.map(mapMajorToProgram) : staticPrograms
+  const c = sectionCopy?.program || {}
 
   return (
     <section id="program" className="program" aria-labelledby="program-title">
       <div className="program__inner">
         <div className="program__head">
-          <span className="program__eyebrow">Program Keahlian</span>
+          <span className="program__eyebrow">{c.eyebrow}</span>
           <h2 id="program-title" className="program__title">
-            Empat jurusan, satu arah: <span>siap kerja</span>
+            {c.titleStart} <span>{c.titleAccent}</span> {c.titleEnd}
           </h2>
-          <p className="program__lead">
-            Pilih jalur yang paling sesuai dengan minatmu. Setiap program
-            dibekali praktik industri dan guru produktif berpengalaman.
-          </p>
+          <p className="program__lead">{c.lead}</p>
         </div>
 
         <div

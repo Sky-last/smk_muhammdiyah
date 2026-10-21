@@ -25,7 +25,8 @@ const icons = {
 }
 
 export function Fasilitas() {
-  const { facilities } = useContent()
+  const { facilities, sectionCopy } = useContent()
+  const c = sectionCopy?.fasilitas || {}
   const utama = facilities?.length
     ? facilities.map((f, i) => {
         const base = fasilitasUtama[i % fasilitasUtama.length]
@@ -52,15 +53,11 @@ export function Fasilitas() {
     >
       <div className="fasilitas__inner">
         <div className="fasilitas__head">
-          <span className="fasilitas__eyebrow">Fasilitas Sekolah</span>
+          <span className="fasilitas__eyebrow">{c.eyebrow}</span>
           <h2 id="fasilitas-title" className="fasilitas__title">
-            Ruang untuk bertumbuh, <span>fasilitas</span> untuk berkarya
+            {c.titleStart} <span>{c.titleAccent}</span> {c.titleEnd}
           </h2>
-          <p className="fasilitas__lead">
-            Dari masjid dan lapangan hingga laboratorium komputer — setiap
-            ruang di SMK Muhammadiyah 8 Medan dirancang untuk mendukung
-            belajar, praktik, dan pembinaan karakter siswa.
-          </p>
+          <p className="fasilitas__lead">{c.lead}</p>
         </div>
 
         <div className="fasilitas__stage">

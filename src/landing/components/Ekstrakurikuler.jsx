@@ -11,7 +11,8 @@ function waLink(name) {
 }
 
 export function Ekstrakurikuler() {
-  const { eskul } = useContent()
+  const { eskul, sectionCopy } = useContent()
+  const c = sectionCopy?.eskul || {}
   const source = eskul?.length ? eskul : ekstrakurikuler
   const items = source.map((item, i) => ({
     image: item.image || ekstrakurikuler[i % ekstrakurikuler.length].image,
@@ -30,14 +31,11 @@ export function Ekstrakurikuler() {
     >
       <div className="ekskul__inner">
         <div className="ekskul__head">
-          <span className="ekskul__eyebrow">Ekstrakurikuler</span>
+          <span className="ekskul__eyebrow">{c.eyebrow}</span>
           <h2 id="ekskul-title" className="ekskul__title">
-            Ruang untuk <span>tumbuh</span> dan berprestasi
+            {c.titleStart} <span>{c.titleAccent}</span> {c.titleEnd}
           </h2>
-          <p className="ekskul__lead">
-            Dari panggung musik hingga lapangan futsal, temukan kegiatan yang
-            membuat minat dan bakatmu berkembang bersama teman-teman.
-          </p>
+          <p className="ekskul__lead">{c.lead}</p>
         </div>
 
         <AccordionGallery
