@@ -330,6 +330,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [selectedEskulIndex, setSelectedEskulIndex] = useState(0);
   const [selectedFacIndex, setSelectedFacIndex] = useState(0);
   const [uploading, setUploading] = useState('');
+  const [addingTeacher, setAddingTeacher] = useState(false);
 
 
   const adminBentoItems = useMemo(() => [
@@ -730,9 +731,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
 
   
   const handleAddTeacher = async () => {
+    if (addingTeacher) return;
+    setAddingTeacher(true);
     try {
+      // Nama draf dibuat unik terhadap baris yang sudah ada agar insert tidak
+      // menabrak unique index "teachers_nama_key" di database.
+      let nama = 'Guru Baru, S.Pd';
+      let nomor = 2;
+      while (editTeachers.some((t) => t.name === nama)) {
+        nama = `Guru Baru ${nomor}, S.Pd`;
+        nomor += 1;
+      }
       const row = await createTeacher({
-        nama: 'Guru Baru, S.Pd',
+        nama,
         jabatan: 'Guru Mata Pelajaran',
         department: 'Akademik',
         jam_kerja: 'Senin – Jumat',
@@ -754,6 +765,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       showNotification('Guru baru tersimpan di database. Lengkapi datanya lalu tekan Simpan.');
     } catch (err) {
       alert('Gagal menambah guru: ' + err.message);
+    } finally {
+      setAddingTeacher(false);
     }
   };
 
@@ -2358,7 +2371,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <p>Kelola profil tenaga pengajar, bidang keahlian, pembagian tugas piket, dan inventaris SDM sekolah.</p>
                     </div>
                     <div className="header-action-btns">
-                      <button onClick={handleAddTeacher} className="btn btn-outline">
+                      <button onClick={handleAddTeacher} disabled={addingTeacher} className="btn btn-outline">
                         <Plus size={16} />
                         <span>Tambah Guru Baru</span>
                       </button>
