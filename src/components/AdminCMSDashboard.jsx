@@ -767,14 +767,22 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     if (addingTeacher) return;
     setAddingTeacher(true);
     try {
-      // Nama draf dibuat unik terhadap baris yang sudah ada agar insert tidak
-      // menabrak unique index "teachers_nama_key" di database.
-      let nama = 'Guru Baru, S.Pd';
-      let nomor = 2;
-      while (editTeachers.some((t) => t.name === nama)) {
-        nama = `Guru Baru ${nomor}, S.Pd`;
-        nomor += 1;
-      }
+      // Cari nomor tertinggi dari guru yang sudah ada agar tidak menabrak nama guru lain
+      let maxNum = 1;
+      let hasBaseGuruBaru = false;
+      editTeachers.forEach((t) => {
+        const rawName = String(t.name || '').trim();
+        if (rawName.toLowerCase() === 'guru baru, s.pd') {
+          hasBaseGuruBaru = true;
+        }
+        const match = rawName.match(/Guru Baru\s*(\d+)/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num >= maxNum) maxNum = num + 1;
+        }
+      });
+      const nama = hasBaseGuruBaru ? `Guru Baru ${maxNum === 1 ? 2 : maxNum}, S.Pd` : 'Guru Baru, S.Pd';
+
       const row = await createTeacher({
         nama,
         jabatan: 'Guru Mata Pelajaran',
@@ -795,7 +803,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
         hours: row.jam_kerja,
         email: row.email,
       }, ...prev]);
-      showNotification('Guru baru tersimpan di database. Lengkapi datanya lalu tekan Simpan.');
+      setTeacherPage(1);
+      setTeacherSearch('');
+      showNotification('Guru baru berhasil ditambahkan! Lengkapi datanya lalu tekan Simpan Perubahan.');
     } catch (err) {
       alert('Gagal menambah guru: ' + err.message);
     } finally {
@@ -848,8 +858,17 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   
   const handleAddEskul = async () => {
     try {
+      let maxNum = 1;
+      editEskul.forEach((e) => {
+        const match = String(e.name || '').match(/Eskul Baru\s*(\d*)/i);
+        if (match) {
+          const num = match[1] ? parseInt(match[1], 10) : 1;
+          if (num >= maxNum) maxNum = num + 1;
+        }
+      });
+      const nama = `Eskul Baru ${maxNum > 1 ? maxNum : (editEskul.length + 1)}`;
       const row = await createEskul({
-        nama: `Eskul Baru ${editEskul.length + 1}`,
+        nama,
         kategori: 'Olahraga & Seni',
         jadwal: 'Sabtu, 14:00 - 16:00 WIB',
         pembina: 'Pembina Baru, S.Pd',

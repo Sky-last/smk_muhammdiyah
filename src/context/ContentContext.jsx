@@ -606,23 +606,41 @@ export function ContentProvider({ children }) {
   };
 
   const createEskul = async (data = {}) => {
-    const { data: row, error } = await supabase
-      .from('eskul')
-      .insert({
-        nama: data.nama || 'Eskul Baru',
-        kategori: data.kategori || 'Olahraga & Seni',
-        image_url: data.image_url || null,
-        warna: data.warna || '#e55a00',
-        warna_soft: data.warna_soft || '#fff7ed',
-        deskripsi: data.deskripsi || '',
-        jadwal: data.jadwal || '',
-        pembina: data.pembina || '',
-        prestasi: data.prestasi || '',
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    return mapEskul(row);
+    let nama = data.nama || 'Eskul Baru';
+    let attempts = 0;
+    while (attempts < 5) {
+      const { data: row, error } = await supabase
+        .from('eskul')
+        .insert({
+          nama,
+          kategori: data.kategori || 'Olahraga & Seni',
+          image_url: data.image_url || null,
+          warna: data.warna || '#e55a00',
+          warna_soft: data.warna_soft || '#fff7ed',
+          deskripsi: data.deskripsi || '',
+          jadwal: data.jadwal || '',
+          pembina: data.pembina || '',
+          prestasi: data.prestasi || '',
+        })
+        .select()
+        .single();
+
+      if (!error) return mapEskul(row);
+
+      const isDuplicate =
+        error.code === '23505' ||
+        String(error.message || '').includes('nama') ||
+        String(error.details || '').includes('Key (nama)');
+
+      if (isDuplicate) {
+        attempts++;
+        const rand = Math.floor(100 + Math.random() * 900);
+        nama = `Eskul Baru ${Date.now().toString().slice(-4)}${rand}`;
+        continue;
+      }
+
+      throw error;
+    }
   };
 
   const deleteEskul = async (id) => {
@@ -789,22 +807,42 @@ export function ContentProvider({ children }) {
     setContactMessages((prev) => prev.filter((m) => m.id !== id));
   };
 
-  const createTeacher = async (data) => {
-    const { data: row, error } = await supabase
-      .from('teachers')
-      .insert({
-        nama: data.nama,
-        jabatan: data.jabatan || null,
-        department: data.department || null,
-        email: data.email || null,
-        jam_kerja: data.jam_kerja || null,
-        bio: data.bio || null,
-        sertifikasi: data.sertifikasi || [],
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    return row;
+  const createTeacher = async (data = {}) => {
+    let nama = data.nama || 'Guru Baru, S.Pd';
+    let attempts = 0;
+    while (attempts < 5) {
+      const { data: row, error } = await supabase
+        .from('teachers')
+        .insert({
+          nama,
+          jabatan: data.jabatan || null,
+          department: data.department || null,
+          email: data.email || null,
+          jam_kerja: data.jam_kerja || null,
+          bio: data.bio || null,
+          sertifikasi: data.sertifikasi || [],
+          is_active: true,
+        })
+        .select()
+        .single();
+
+      if (!error) return row;
+
+      // Tangani duplicate key constraint teachers_nama_key (PostgreSQL error code 23505)
+      const isDuplicate =
+        error.code === '23505' ||
+        String(error.message || '').includes('teachers_nama_key') ||
+        String(error.details || '').includes('Key (nama)');
+
+      if (isDuplicate) {
+        attempts++;
+        const rand = Math.floor(100 + Math.random() * 900);
+        nama = `Guru Baru ${Date.now().toString().slice(-4)}${rand}, S.Pd`;
+        continue;
+      }
+
+      throw error;
+    }
   };
 
   const deleteTeacher = async (id) => {
