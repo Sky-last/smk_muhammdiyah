@@ -16,14 +16,21 @@ const icons = {
 const iconByCode = { tkj: 'network', dkv: 'palette', akl: 'calculator', tbsm: 'wrench' }
 const invertByCode = { akl: true, tbsm: true }
 
-function waLink(name) {
+function waLink(number, name) {
+  const digits = String(number || '').replace(/\D/g, '')
+  if (!digits) return '#program'
   const text = encodeURIComponent(
     `Assalamu'alaikum saya ingin bertanya, apakah pendaftaran untuk jurusan '${name}' masih terbuka?`,
   )
-  return `https://wa.me/+6282165415890?text=${text}`
+  return `https://wa.me/${digits}?text=${text}`
 }
 
-function mapMajorToProgram(m) {
+function iconFor(m, code) {
+  const fromDb = String(m.icon || '').toLowerCase()
+  return icons[fromDb] ? fromDb : (iconByCode[code] || 'network')
+}
+
+function mapMajorToProgram(m, whatsapp) {
   const code = String(m.code || m.id || '').toLowerCase()
   return {
     id: m.id,
@@ -31,19 +38,21 @@ function mapMajorToProgram(m) {
     name: m.name,
     description: m.description || m.tagline || '',
     features: (m.curriculum || []).slice(0, 4),
-    icon: iconByCode[code] || 'network',
+    icon: iconFor(m, code),
     accent: m.color || '#38BDF8',
     image: m.facilityImage || m.image,
     imageInvert: invertByCode[code] || false,
-    href: waLink(m.name),
+    href: waLink(whatsapp, m.name),
   }
 }
 
 export function ProgramKeahlian() {
   const stageRef = useRef(null)
   const inView = useInView(stageRef, { amount: 0.35 })
-  const { majors, sectionCopy } = useContent()
-  const programKeahlian = majors?.length ? majors.map(mapMajorToProgram) : staticPrograms
+  const { majors, schoolInfo, sectionCopy } = useContent()
+  const programKeahlian = majors?.length
+    ? majors.map((m) => mapMajorToProgram(m, schoolInfo?.whatsapp || schoolInfo?.hotlineRaw))
+    : staticPrograms
   const c = sectionCopy?.program || {}
 
   return (

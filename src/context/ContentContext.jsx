@@ -156,6 +156,7 @@ function mapSchoolInfo(settings) {
     shortName: pick(s.singkatan, SCHOOL_INFO.shortName),
     predicate: pick(s.predikat, SCHOOL_INFO.predicate),
     accreditation: pick(s.akreditasi, SCHOOL_INFO.akreditasi),
+    curriculum: pick(s.kurikulum, SCHOOL_INFO.curriculum),
     npsn: pick(s.npsn, pick(settings.topbar?.npsn, SCHOOL_INFO.npsn)),
     nss: pick(s.nss, SCHOOL_INFO.nss),
     hotline: pick(s.hotline, pick(settings.topbar?.hotline, SCHOOL_INFO.hotline)),
@@ -194,6 +195,7 @@ function schoolInfoToSettings(info) {
   set('singkatan', info.shortName);
   set('predikat', info.predicate);
   set('akreditasi', info.accreditation);
+  set('kurikulum', info.curriculum);
   set('npsn', info.npsn);
   set('nss', info.nss);
   set('hotline', info.hotline);
@@ -337,6 +339,7 @@ export function ContentProvider({ children }) {
       visi: '', misi: [], tujuan: '',
       sejarahJudul: '', sejarahParagraf: [], sejarahMilestones: [],
       kepsekSambutan: '', kepsekPesan: [],
+      sejarahFoto: '', kartuDepan: '', kartuBelakang: '',
     },
     hero: HERO_DEFAULTS,
     majors: MAJORS_DATA,
@@ -401,6 +404,9 @@ export function ContentProvider({ children }) {
         sejarahMilestones: settings.profil?.sejarah_milestones || [],
         kepsekSambutan: settings.profil?.kepsek_sambutan || '',
         kepsekPesan: settings.profil?.kepsek_pesan || [],
+        sejarahFoto: settings.profil?.sejarah_foto || '',
+        kartuDepan: settings.profil?.kartu_depan || '',
+        kartuBelakang: settings.profil?.kartu_belakang || '',
       },
       hero: { ...HERO_DEFAULTS, ...(settings.hero || {}) },
       majors: (majorsRes.data && majorsRes.data.length > 0) ? majorsRes.data.map(mapMajor) : MAJORS_DATA,
@@ -460,6 +466,9 @@ export function ContentProvider({ children }) {
     if (extras.sejarahMilestones !== undefined) patch.sejarah_milestones = extras.sejarahMilestones;
     if (extras.kepsekSambutan !== undefined) patch.kepsek_sambutan = extras.kepsekSambutan;
     if (extras.kepsekPesan !== undefined) patch.kepsek_pesan = extras.kepsekPesan;
+    if (extras.sejarahFoto !== undefined) patch.sejarah_foto = extras.sejarahFoto;
+    if (extras.kartuDepan !== undefined) patch.kartu_depan = extras.kartuDepan;
+    if (extras.kartuBelakang !== undefined) patch.kartu_belakang = extras.kartuBelakang;
     await updateSiteSetting('profil', patch);
   };
 
@@ -511,6 +520,7 @@ export function ContentProvider({ children }) {
         sertifikasi: m.certifications,
         warna: m.color,
         warna_soft: m.colorSoft,
+        ikon: m.icon,
       }).eq(m.dbId ? 'id' : 'kode', m.dbId || m.code);
       if (error) throw error;
     }

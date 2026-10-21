@@ -3,24 +3,28 @@ import { ekstrakurikuler } from '@/data/ekstrakurikuler'
 import { useContent } from '../../context/ContentContext'
 import './Ekstrakurikuler.css'
 
-function waLink(name) {
+function waLink(number, schoolName, name) {
+  const digits = String(number || '').replace(/\D/g, '')
+  if (!digits) return '#ekstrakurikuler'
   const text = encodeURIComponent(
-    `Assalamu'alaikum saya ingin bertanya tentang ekstrakurikuler '${name}' di SMK Muhammadiyah 8 Medan.`,
+    `Assalamu'alaikum saya ingin bertanya tentang ekstrakurikuler '${name}' di ${schoolName}.`,
   )
-  return `https://wa.me/+6282165415890?text=${text}`
+  return `https://wa.me/${digits}?text=${text}`
 }
 
 export function Ekstrakurikuler() {
-  const { eskul, sectionCopy } = useContent()
+  const { eskul, schoolInfo, sectionCopy } = useContent()
   const c = sectionCopy?.eskul || {}
   const source = eskul?.length ? eskul : ekstrakurikuler
+  const whatsapp = schoolInfo?.whatsapp || schoolInfo?.hotlineRaw || ''
+  const schoolName = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
   const items = source.map((item, i) => ({
     image: item.image || ekstrakurikuler[i % ekstrakurikuler.length].image,
     label: item.name,
-    link: item.href || waLink(item.name),
+    link: item.href || waLink(whatsapp, schoolName, item.name),
     target: '_blank',
     rel: 'noreferrer',
-    alt: `Ekstrakurikuler ${item.name} SMK Muhammadiyah 8 Medan`,
+    alt: `Ekstrakurikuler ${item.name} ${schoolName}`,
   }))
 
   return (

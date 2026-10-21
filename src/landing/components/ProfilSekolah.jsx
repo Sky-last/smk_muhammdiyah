@@ -23,11 +23,15 @@ function supportsWebGL() {
   }
 }
 
-function StaticPrincipalCard() {
+const CARD_DEPAN = '/images/kartu-kepala-sekolah.jpg?v=2'
+const CARD_BELAKANG = '/images/kartu-kepala-sekolah-belakang.jpg'
+const FOTO_SEJARAH = '/images/gedung-kelas.jpg'
+
+function StaticPrincipalCard({ src }) {
   return (
     <img
       className="profil-head__card"
-      src="/images/kartu-kepala-sekolah.jpg?v=2"
+      src={src}
       alt=""
       width={1024}
       height={1440}
@@ -49,10 +53,10 @@ function PrincipalCard({ data }) {
       </p>
       <div className="profil-head__stage">
         {webgl ? (
-          <Suspense fallback={<StaticPrincipalCard />}>
+          <Suspense fallback={<StaticPrincipalCard src={data.cardFront} />}>
             <Lanyard
-              frontImage="/images/kartu-kepala-sekolah.jpg?v=2"
-              backImage="/images/kartu-kepala-sekolah-belakang.jpg"
+              frontImage={data.cardFront}
+              backImage={data.cardBack}
               imageFit="contain"
               cardColor="#0b1524"
               orientation="portrait"
@@ -73,7 +77,7 @@ function PrincipalCard({ data }) {
             />
           </Suspense>
         ) : (
-          <StaticPrincipalCard />
+          <StaticPrincipalCard src={data.cardFront} />
         )}
       </div>
       <p className="profil-head__hint" aria-hidden="true">
@@ -95,8 +99,8 @@ function SejarahPanel({ data }) {
     <article className="profil-panel profil-split">
       <div className="profil-split__media">
         <img
-          src="/images/gedung-kelas.jpg"
-          alt="Gedung SMK Muhammadiyah 8 Medan"
+          src={data.image}
+          alt={data.imageAlt}
           loading="lazy"
         />
       </div>
@@ -209,6 +213,8 @@ export function ProfilSekolah() {
   const c = sectionCopy?.profil || {}
   const reduceMotion = useReducedMotion()
 
+  const sekolahName = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
+
   const sejarah = {
     title: profileExtras?.sejarahJudul || profil.sejarah.title,
     paragraphs: profileExtras?.sejarahParagraf?.length
@@ -217,6 +223,8 @@ export function ProfilSekolah() {
     milestones: profileExtras?.sejarahMilestones?.length
       ? profileExtras.sejarahMilestones
       : profil.sejarah.milestones,
+    image: profileExtras?.sejarahFoto || FOTO_SEJARAH,
+    imageAlt: `Gedung ${sekolahName}`,
   }
 
   const visiMisi = {
@@ -232,6 +240,8 @@ export function ProfilSekolah() {
     message: profileExtras?.kepsekPesan?.length
       ? profileExtras.kepsekPesan
       : profil.kepalaSekolah.message,
+    cardFront: profileExtras?.kartuDepan || CARD_DEPAN,
+    cardBack: profileExtras?.kartuBelakang || CARD_BELAKANG,
   }
 
   const identitas = {
@@ -242,6 +252,9 @@ export function ProfilSekolah() {
       if (row.label === 'NSS' && schoolInfo?.nss) return { ...row, value: schoolInfo.nss }
       if (row.label === 'Akreditasi' && schoolInfo?.accreditation) {
         return { ...row, value: schoolInfo.accreditation }
+      }
+      if (row.label === 'Kurikulum' && schoolInfo?.curriculum) {
+        return { ...row, value: schoolInfo.curriculum }
       }
       return row
     }),

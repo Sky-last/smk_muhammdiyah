@@ -7,6 +7,7 @@ export const SCHOOL_INFO = {
   shortName: "SMK MAPAN",
   predicate: "SMK Pusat Keunggulan",
   accreditation: "A (Unggul) BAN-SM",
+  curriculum: "Kurikulum Merdeka",
   npsn: "10211244",
   nss: "3344076007096",
   hotline: "0813-7080-6663",

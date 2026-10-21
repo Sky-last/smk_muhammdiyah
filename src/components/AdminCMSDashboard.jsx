@@ -98,6 +98,13 @@ const MAJOR_LIST_FIELDS = [
   { key: 'certifications', label: 'Sertifikasi & Kompetensi', placeholder: 'MikroTik MTCNA' }
 ];
 
+const MAJOR_ICON_OPTIONS = ['Network', 'Palette', 'Calculator', 'Wrench'];
+
+// <input type="color"> hanya menerima hex 6 digit.
+const safeHex = (value, fallback) => (
+  /^#[0-9a-fA-F]{6}$/.test(String(value || '').trim()) ? String(value).trim() : fallback
+);
+
 // Ubah array dari database jadi teks multi-baris untuk form.
 const profileToEdit = (p) => ({
   ...p,
@@ -119,6 +126,51 @@ const parseProfileTexts = (p) => ({
     .filter((m) => m.year && m.label),
   kepsekPesan: (p.kepsekPesanText || '').split('\n').map((s) => s.trim()).filter(Boolean),
 });
+
+// Gambar statis di bagian Profil beranda (foto sejarah + kartu kepala sekolah).
+function ProfileImageField({ label, value, hint, emptyText, busy, onChange, onPick }) {
+  return (
+    <div className="form-group full-width">
+      <label><Camera size={14} /> {label}</label>
+      <div className="cms-photo-field">
+        <div className="cms-photo-preview">
+          {value ? (
+            <img src={value} alt={label} />
+          ) : (
+            <span className="cms-photo-empty"><Camera size={22} /> {emptyText}</span>
+          )}
+        </div>
+        <div className="cms-photo-actions">
+          <label className={`btn btn-outline btn-sm cms-upload-btn ${busy ? 'is-disabled' : ''}`}>
+            {busy ? <Loader2 size={14} className="cms-spin" /> : <Upload size={14} />}
+            <span>{value ? 'Ganti Gambar' : 'Unggah Gambar'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="cms-file-input"
+              disabled={busy}
+              onChange={onPick}
+            />
+          </label>
+          {value && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => onChange('')}>
+              <Trash2 size={14} />
+              <span>Hapus</span>
+            </button>
+          )}
+        </div>
+      </div>
+      <input
+        type="text"
+        className="mt-2"
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Atau tempel URL gambar (https://...)"
+      />
+      <p className="cms-photo-hint">{hint}</p>
+    </div>
+  );
+}
 
 const TEACHER_ROLE_OPTIONS = [
   'Kepala Sekolah',
@@ -437,6 +489,22 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
+  const handleProfileImage = (field) => async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(`profil:${field}`);
+    try {
+      const url = await uploadImage('branding', file);
+      setEditProfile((current) => ({ ...current, [field]: url }));
+      showNotification('Gambar terunggah. Klik Simpan Perubahan untuk menerapkan.');
+    } catch (err) {
+      showNotification('Gagal mengunggah gambar: ' + err.message);
+    } finally {
+      setUploading('');
+    }
+  };
+
   const updateFooterNavRow = (index, field, value) => {
     setEditAppearance((current) => {
       const rows = [...(current.footerNav || [])];
@@ -505,6 +573,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     } finally {
       setUploading('');
     }
+  };
+
+  const updateMajorField = (field, value) => {
+    setEditMajors((prev) => prev.map((m, i) => (i === selectedMajorIndex ? { ...m, [field]: value } : m)));
   };
 
   const handleSaveMajors = async () => {
@@ -1479,6 +1551,16 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           />
                         </div>
 
+                        <div className="form-group">
+                          <label>Kurikulum yang Digunakan</label>
+                          <input 
+                            type="text" 
+                            value={editSchool.curriculum || ''} 
+                            onChange={(e) => setEditSchool({ ...editSchool, curriculum: e.target.value })}
+                            placeholder="Contoh: Kurikulum Merdeka"
+                          />
+                        </div>
+
                         <div className="form-group full-width">
                           <label>Nomor Pokok Sekolah Nasional (NPSN)</label>
                           <input 
@@ -1737,6 +1819,16 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           />
                         </div>
 
+                        <ProfileImageField
+                          label="Foto Gedung / Ilustrasi Sejarah"
+                          value={editProfile.sejarahFoto}
+                          emptyText="Pakai foto bawaan"
+                          busy={uploading === 'profil:sejarahFoto'}
+                          onChange={(url) => setEditProfile({ ...editProfile, sejarahFoto: url })}
+                          onPick={handleProfileImage('sejarahFoto')}
+                          hint="Disarankan rasio landscape (mis. 1200x800). JPG/PNG/WEBP, maks. 5 MB. Hapus untuk memakai foto bawaan situs."
+                        />
+
                         <div className="form-group full-width">
                           <label>Kalimat Sambutan Singkat Kepala Sekolah</label>
                           <input
@@ -1746,6 +1838,26 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                             placeholder="Contoh: Selamat datang di SMK Muhammadiyah 8 Medan, SMK Pusat Keunggulan."
                           />
                         </div>
+
+                        <ProfileImageField
+                          label="Kartu Kepala Sekolah — Sisi Depan"
+                          value={editProfile.kartuDepan}
+                          emptyText="Pakai kartu bawaan"
+                          busy={uploading === 'profil:kartuDepan'}
+                          onChange={(url) => setEditProfile({ ...editProfile, kartuDepan: url })}
+                          onPick={handleProfileImage('kartuDepan')}
+                          hint="Gambar potret (rasio sekitar 3:4, mis. 1024x1440) supaya pas di kartu 3D. Hapus untuk memakai kartu bawaan situs."
+                        />
+
+                        <ProfileImageField
+                          label="Kartu Kepala Sekolah — Sisi Belakang"
+                          value={editProfile.kartuBelakang}
+                          emptyText="Pakai sisi belakang bawaan"
+                          busy={uploading === 'profil:kartuBelakang'}
+                          onChange={(url) => setEditProfile({ ...editProfile, kartuBelakang: url })}
+                          onPick={handleProfileImage('kartuBelakang')}
+                          hint="Muncul saat kartu dibalik. Gunakan rasio yang sama dengan sisi depan."
+                        />
                       </div>
                     </div>
                   </div>
@@ -2118,6 +2230,55 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               setEditMajors(updated);
                             }}
                           />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Warna Kartu Jurusan</label>
+                          <div className="cms-color-field">
+                            <input
+                              type="color"
+                              value={safeHex(editMajors[selectedMajorIndex].color, '#0284C7')}
+                              onChange={(e) => updateMajorField('color', e.target.value)}
+                            />
+                            <input
+                              type="text"
+                              value={editMajors[selectedMajorIndex].color || ''}
+                              onChange={(e) => updateMajorField('color', e.target.value)}
+                              placeholder="#0284C7"
+                            />
+                          </div>
+                          <span className="form-helper">Dipakai kartu jurusan di beranda dan modal PPDB.</span>
+                        </div>
+
+                        <div className="form-group">
+                          <label>Warna Latar Lembut</label>
+                          <div className="cms-color-field">
+                            <input
+                              type="color"
+                              value={safeHex(editMajors[selectedMajorIndex].colorSoft, '#E0F2FE')}
+                              onChange={(e) => updateMajorField('colorSoft', e.target.value)}
+                            />
+                            <input
+                              type="text"
+                              value={editMajors[selectedMajorIndex].colorSoft || ''}
+                              onChange={(e) => updateMajorField('colorSoft', e.target.value)}
+                              placeholder="#E0F2FE"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="form-group">
+                          <label>Ikon Jurusan</label>
+                          <select
+                            value={MAJOR_ICON_OPTIONS.includes(editMajors[selectedMajorIndex].icon)
+                              ? editMajors[selectedMajorIndex].icon
+                              : 'Network'}
+                            onChange={(e) => updateMajorField('icon', e.target.value)}
+                          >
+                            {MAJOR_ICON_OPTIONS.map((name) => (
+                              <option key={name} value={name}>{name}</option>
+                            ))}
+                          </select>
                         </div>
 
                         <div className="form-group">
