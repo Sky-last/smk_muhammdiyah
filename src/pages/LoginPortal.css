@@ -254,8 +254,8 @@
 
 /* ─── Shell (container utama) ──────────────────────────────────────── */
 .login-shell {
-  /* Ukuran beruang mengikuti tinggi layar, jadi tidak terpotong di laptop */
-  --mascot-w: clamp(170px, 28vh, 250px);
+  /* Ukuran beruang proporsional & lebih besar, pas di atas kartu form */
+  --mascot-w: clamp(260px, 34vh, 300px);
   --mascot-h: calc(var(--mascot-w) * 0.75);
 
   position: relative;
