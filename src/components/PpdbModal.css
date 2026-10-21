@@ -3,17 +3,26 @@
 /* =================================================== */
 
 .ppdb-pra-modal-dialog {
-  max-width: 1220px;
+  max-width: 1200px;
   width: 95%;
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  background: linear-gradient(175deg, #ffffff 0%, #f8fafc 100%);
   border-radius: 28px;
-  padding: 40px 32px 36px;
+  padding: 44px 36px 40px;
   position: relative;
   max-height: 92vh;
   overflow-y: auto;
-  box-shadow: 0 30px 80px -15px rgba(15, 23, 42, 0.3);
+  box-shadow:
+    0 40px 90px -15px rgba(15, 23, 42, 0.32),
+    0 8px 24px -8px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255,255,255,0.9);
   margin: auto;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  animation: ppdb-modal-in 0.35s cubic-bezier(0.16,1,0.3,1);
+}
+
+@keyframes ppdb-modal-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* Close Button */
@@ -105,7 +114,7 @@
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.06);
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -119,13 +128,32 @@
   height: 4px;
   background: var(--card-theme);
   transition: height 0.3s ease;
+  border-radius: 4px 4px 0 0;
+}
+
+/* Bottom glow */
+.ppdb-pra-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  opacity: 0;
+  background: radial-gradient(ellipse at 50% 0%, var(--card-theme-glow), transparent 70%);
+  pointer-events: none;
+  transition: opacity 0.35s ease;
 }
 
 /* Card Hover Effect */
 .ppdb-pra-card:hover {
-  transform: translateY(-8px);
+  transform: translateY(-10px);
   border-color: var(--card-theme);
-  box-shadow: 0 20px 36px -10px var(--card-theme-glow), 0 4px 12px rgba(15, 23, 42, 0.05);
+  box-shadow:
+    0 24px 44px -12px var(--card-theme-glow),
+    0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+.ppdb-pra-card:hover::after {
+  opacity: 1;
 }
 
 .ppdb-pra-card:hover::before {
@@ -164,14 +192,14 @@
 }
 
 .card-icon-bubble {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 14px;
   background: var(--card-theme-bg);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease;
+  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.3s ease;
 }
 
 .ppdb-pra-card:hover .card-icon-bubble {
@@ -203,18 +231,20 @@
 
 /* Modern Pricing Box */
 .ppdb-pra-pricing-box {
-  background: #f8fafc;
+  background: linear-gradient(160deg, #f8fafc 0%, #f1f5f9 100%);
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   margin-bottom: 18px;
-  transition: background 0.3s ease, border-color 0.3s ease;
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .ppdb-pra-card:hover .ppdb-pra-pricing-box {
   background: #ffffff;
-  border-color: rgba(226, 232, 240, 1);
-  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.02);
+  border-color: rgba(226, 232, 240, 0.8);
+  box-shadow:
+    inset 0 2px 4px rgba(15, 23, 42, 0.02),
+    0 2px 8px rgba(15,23,42,0.04);
 }
 
 .pricing-row {
@@ -308,23 +338,41 @@
   color: #ffffff;
   font-size: 0.84rem;
   font-weight: 700;
-  padding: 11px 16px;
-  border-radius: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
   text-decoration: none;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 4px 14px var(--card-theme-glow);
+  box-shadow: 0 6px 16px var(--card-theme-glow);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   border: none;
   cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shine sweep on button */
+.ppdb-pra-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.2), transparent);
+  transition: left 0.4s ease;
+}
+
+.ppdb-pra-btn:hover::before {
+  left: 120%;
 }
 
 .ppdb-pra-btn:hover {
-  filter: brightness(1.1);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px var(--card-theme-glow);
+  filter: brightness(1.08);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px var(--card-theme-glow);
   color: #ffffff;
 }
 
@@ -370,31 +418,43 @@
 /* Responsive Queries                                  */
 /* =================================================== */
 
-@media (max-width: 1120px) {
+@media (max-width: 1100px) {
   .ppdb-pra-cards-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    gap: 18px;
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .ppdb-pra-modal-dialog {
-    padding: 32px 16px 28px;
-    border-radius: 20px;
+    padding: 32px 20px 28px;
+    border-radius: 24px;
     width: 96%;
   }
 
   .ppdb-pra-main-title {
-    font-size: 1.55rem;
+    font-size: 1.65rem;
   }
 
   .ppdb-pra-sub-title {
-    font-size: 0.825rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .ppdb-pra-modal-dialog {
+    padding: 28px 14px 24px;
+    border-radius: 20px;
+    width: 97%;
+  }
+
+  .ppdb-pra-main-title {
+    font-size: 1.5rem;
   }
 
   .ppdb-pra-cards-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
   .ppdb-pra-card-title {
@@ -402,7 +462,7 @@
   }
 
   .footer-support-item {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     padding: 8px 12px;
     text-align: center;
     flex-direction: column;

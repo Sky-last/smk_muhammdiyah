@@ -16,7 +16,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
 import LightTunnel from '../components/backgrounds/LightTunnel';
-import PandaMascot from '../components/login/PandaMascot';
+import TeddyMascot from '../components/login/TeddyMascot';
 import './LoginPortal.css';
 
 export default function LoginPortal() {
@@ -28,7 +28,7 @@ export default function LoginPortal() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [pandaMode, setPandaMode] = useState('idle');
+  const [focusedField, setFocusedField] = useState(null);
   const [notice, setNoticeMsg] = useState(() => takeNotice());
 
   const isLight = theme === 'light';
@@ -64,7 +64,7 @@ export default function LoginPortal() {
   const handleFieldBlur = (event) => {
     const form = event.currentTarget.form;
     if (!form || !form.contains(event.relatedTarget)) {
-      setPandaMode('idle');
+      setFocusedField(null);
     }
   };
 
@@ -128,6 +128,8 @@ export default function LoginPortal() {
   return (
     <div className="login-page" data-theme={theme}>
       <div className="login-bg" aria-hidden="true">
+        <div className="login-bg-grid" />
+        <div className="login-bg-orb3" />
         <LightTunnel
           className="login-tunnel"
           lightMode={isLight}
@@ -148,7 +150,8 @@ export default function LoginPortal() {
       </div>
 
       <Link to="/" className="login-back-btn" aria-label="Kembali ke Beranda" title="Kembali ke Beranda">
-        <ArrowLeft size={18} />
+        <ArrowLeft size={16} />
+        <span>Beranda</span>
       </Link>
 
       <div className="login-shell">
@@ -191,11 +194,12 @@ export default function LoginPortal() {
         </section>
 
         <section className="login-form-panel">
-          <PandaMascot mode={pandaMode} />
+          <TeddyMascot focus={focusedField} showPassword={showPassword} />
 
           <div className="login-form-glass">
             <header className="login-form-header">
               <h2 className="login-form-title">Login</h2>
+              <p className="login-form-subtitle">Masuk ke akun portal Anda</p>
             </header>
 
             <form onSubmit={handleLogin} className="login-form" noValidate>
@@ -210,7 +214,7 @@ export default function LoginPortal() {
                     placeholder="Masukkan NISN atau username"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    onFocus={() => setPandaMode('look')}
+                    onFocus={() => setFocusedField('identifier')}
                     onBlur={handleFieldBlur}
                     maxLength={40}
                     autoComplete="username"
@@ -232,7 +236,7 @@ export default function LoginPortal() {
                     placeholder="Masukkan kata sandi"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    onFocus={() => setPandaMode('cover')}
+                    onFocus={() => setFocusedField('password')}
                     onBlur={handleFieldBlur}
                     autoComplete="current-password"
                   />
