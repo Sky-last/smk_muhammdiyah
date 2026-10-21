@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Users, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck,
+  Users, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, Camera, Loader2,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { teacherPhoto } from '../lib/teacherPhoto';
+import { uploadImage } from '../lib/uploadImage';
 import './AdminPeopleManager.css';
 
 const emptyForm = {
@@ -14,6 +15,7 @@ const emptyForm = {
   department: '',
   email: '',
   jam_kerja: '',
+  foto_url: '',
   buat_akun: true,
   username: '',
   password: '',
@@ -26,9 +28,11 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
   const [error, setError] = useState('');
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [form, setForm] = useState(null); // null | { mode:'add' } | { mode:'edit', id, ... }
   const [resetTarget, setResetTarget] = useState(null); // { user_id, email, nama }
   const [resetPw, setResetPw] = useState('');
+  const photoInputRef = useRef(null);
 
   const load = useCallback(async () => {
     const [tRes, aRes] = await Promise.all([
@@ -52,14 +56,31 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  const handlePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoUploading(true);
+    setModalError('');
+    try {
+      const url = await uploadImage('teacher-photos', file);
+      setForm((f) => (f ? { ...f, foto_url: url } : f));
+    } catch (err) {
+      setModalError('Gagal mengunggah foto: ' + err.message);
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (photoUploading) return;
     setSaving(true);
     setError('');
     setModalError('');
     try {
       if (form.mode === 'add') {
-        const { error: err } = await supabase.rpc('admin_create_guru', {
+        const { data: teacherId, error: err } = await supabase.rpc('admin_create_guru', {
           p_nama: form.nama.trim(),
           p_gelar: form.gelar.trim() || null,
           p_jabatan: form.jabatan.trim() || null,
@@ -71,6 +92,15 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
           p_buat_akun: form.buat_akun,
         });
         if (err) throw err;
+        if (form.foto_url && teacherId) {
+          const { error: photoErr } = await supabase
+            .from('teachers')
+            .update({ foto_url: form.foto_url })
+            .eq('id', teacherId);
+          if (photoErr) {
+            onNotify?.('Guru dibuat, tetapi foto gagal disimpan: ' + photoErr.message);
+          }
+        }
         onNotify?.(form.buat_akun
           ? 'Guru baru beserta akun loginnya berhasil dibuat.'
           : 'Data guru baru berhasil ditambahkan.');
@@ -84,6 +114,7 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
             department: form.department.trim() || null,
             email: form.email.trim() || null,
             jam_kerja: form.jam_kerja.trim() || null,
+            foto_url: form.foto_url || null,
           })
           .eq('id', form.id);
         if (err) throw err;
@@ -240,6 +271,7 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
                               department: t.department || '',
                               email: t.email || '',
                               jam_kerja: t.jam_kerja || '',
+                              foto_url: t.foto_url || '',
                             });
                           }}
                         >
@@ -298,6 +330,52 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
                 )}
 
                 <div className="apm-form-grid">
+                  <div className="apm-field apm-field-full">
+                    <label>Foto guru</label>
+                    <div className="apm-photo-field">
+                      <div className="apm-photo-preview">
+                        {form.foto_url ? (
+                          <img src={form.foto_url} alt="Pratinjau foto guru" />
+                        ) : (
+                          <span className="apm-photo-initial">
+                            {(form.nama || '?').trim().charAt(0).toUpperCase() || '?'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="apm-photo-actions">
+                        <button
+                          type="button"
+                          className="apm-btn-small"
+                          onClick={() => photoInputRef.current?.click()}
+                          disabled={photoUploading}
+                        >
+                          {photoUploading ? <Loader2 size={13} className="apm-spin" /> : <Camera size={13} />}
+                          <span>{photoUploading ? 'Mengunggah…' : form.foto_url ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                        </button>
+                        {form.foto_url && !photoUploading && (
+                          <button
+                            type="button"
+                            className="apm-btn-small apm-btn-danger-soft"
+                            onClick={() => setForm((f) => ({ ...f, foto_url: '' }))}
+                          >
+                            <Trash2 size={13} />
+                            <span>Hapus Foto</span>
+                          </button>
+                        )}
+                        <input
+                          ref={photoInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="apm-file-input"
+                          onChange={handlePhoto}
+                        />
+                        <p className="apm-hint">
+                          JPG/PNG/WEBP maks. 5 MB. Foto langsung tampil di direktori guru dan
+                          halaman website setelah disimpan.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
                   <div className="apm-field apm-field-full">
                     <label>Nama lengkap *</label>
                     <input className="apm-input" value={form.nama} onChange={set('nama')} placeholder="Mis. Ahmad Fauzi, S.Kom" required />
@@ -363,9 +441,15 @@ export default function AdminGuruManager({ onNotify, onDataChange }) {
 
               <div className="apm-modal-actions">
                 <button type="button" className="apm-btn-ghost" onClick={() => setForm(null)}>Batal</button>
-                <button type="submit" className="apm-btn-solid" disabled={saving}>
+                <button type="submit" className="apm-btn-solid" disabled={saving || photoUploading}>
                   <Users size={15} />
-                  <span>{saving ? 'Menyimpan…' : form.mode === 'add' ? 'Simpan & Buat' : 'Simpan Perubahan'}</span>
+                  <span>
+                    {photoUploading
+                      ? 'Menunggu unggahan…'
+                      : saving
+                        ? 'Menyimpan…'
+                        : form.mode === 'add' ? 'Simpan & Buat' : 'Simpan Perubahan'}
+                  </span>
                 </button>
               </div>
             </form>
