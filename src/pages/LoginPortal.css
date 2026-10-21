@@ -261,16 +261,16 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 360px);
-  align-items: center;
-  column-gap: clamp(24px, 4vw, 56px);
-  row-gap: 24px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 310px);
+  align-items: stretch;
+  column-gap: clamp(24px, 4vw, 52px);
+  row-gap: 20px;
   width: 100%;
-  max-width: 980px;
+  max-width: 900px;
   margin-block: auto;
-  padding: clamp(24px, 4vh, 40px) clamp(24px, 3.5vw, 44px);
+  padding: clamp(22px, 3.8vh, 36px) clamp(22px, 3.2vw, 40px);
   border: 1px solid var(--shell-border);
-  border-radius: 28px;
+  border-radius: 26px;
   background: var(--shell-bg);
   background-image: linear-gradient(135deg, rgba(255,255,255,0.04) 0%, transparent 50%, rgba(255,255,255,0.02) 100%);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
@@ -299,14 +299,14 @@
   to   { opacity: 1; transform: translateX(0); }
 }
 
-/* ─── Panel kiri (brand) ───────────────────────────────────────────── */
+/* ─── Panel kiri (brand: logo di atas, 3 kotak di dasar sejajar form) ─ */
 .login-brand-panel {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: clamp(14px, 2.4vh, 22px);
-  /* Sejajarkan titik tengah konten dengan titik tengah kartu login */
-  padding-top: calc(var(--mascot-h) - 4px);
+  justify-content: space-between;
+  height: 100%;
+  gap: clamp(16px, 2.5vh, 26px);
+  padding-top: 0;
   animation: panel-slide-in 0.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
@@ -458,9 +458,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   width: 100%;
-  max-width: 360px;
+  max-width: 310px;
   margin-inline: auto;
   padding: 0;
   animation: form-panel-in 0.8s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -498,10 +498,10 @@
   position: relative;
   z-index: 3;
   width: 100%;
-  padding: 20px 22px 18px;
+  padding: 16px 18px 14px;
   overflow: hidden;
   border: 1px solid var(--form-border);
-  border-radius: 20px;
+  border-radius: 18px;
   background: var(--form-bg);
   -webkit-backdrop-filter: blur(32px) saturate(200%);
   backdrop-filter: blur(32px) saturate(200%);
@@ -540,20 +540,20 @@
 .login-form-header {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  margin-bottom: 14px;
+  gap: 2px;
+  margin-bottom: 10px;
 }
 
 .login-form-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.28rem;
   font-weight: 800;
   letter-spacing: -0.015em;
   color: var(--text);
 }
 
 .login-form-subtitle {
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -561,17 +561,17 @@
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .login-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .login-label {
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 650;
   letter-spacing: 0.01em;
   color: var(--label);
@@ -585,9 +585,9 @@
 
 .login-input-icon {
   position: absolute;
-  left: 13px;
-  width: 15px;
-  height: 15px;
+  left: 11px;
+  width: 13px;
+  height: 13px;
   color: var(--muted);
   pointer-events: none;
   transition: color 0.2s ease;
@@ -599,14 +599,14 @@
 
 .login-input {
   width: 100%;
-  height: 44px;
-  padding: 0 42px 0 38px;
+  height: 38px;
+  padding: 0 34px 0 30px;
   border: 1px solid var(--input-border);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--input-bg);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 500;
   outline: none;
   transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
@@ -633,7 +633,7 @@
 
 .login-field-check {
   position: absolute;
-  right: 14px;
+  right: 12px;
   color: #10b981;
   pointer-events: none;
   animation: check-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -720,24 +720,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
-  min-height: 46px;
-  margin-top: 4px;
-  padding: 11px 18px;
+  min-height: 38px;
+  margin-top: 2px;
+  padding: 8px 14px;
   overflow: hidden;
   border: none;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--cta-from, #e85d04) 0%, var(--cta-to, #ff8c2a) 100%);
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
   box-shadow:
-    0 10px 20px rgba(194, 65, 12, 0.28),
+    0 10px 18px rgba(194, 65, 12, 0.28),
     0 3px 6px rgba(194, 65, 12, 0.15),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
   transition: background 0.25s ease, transform 0.22s ease, box-shadow 0.22s ease;
