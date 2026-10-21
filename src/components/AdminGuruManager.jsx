@@ -19,7 +19,7 @@ const emptyForm = {
   password: '',
 };
 
-export default function AdminGuruManager({ onNotify }) {
+export default function AdminGuruManager({ onNotify, onDataChange }) {
   const [rows, setRows] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -91,6 +91,7 @@ export default function AdminGuruManager({ onNotify }) {
       }
       setForm(null);
       await load();
+      await onDataChange?.();
     } catch (err) {
       setError(err.message);
       setModalError(err.message);
@@ -115,6 +116,7 @@ export default function AdminGuruManager({ onNotify }) {
       if (err2) throw err2;
       onNotify?.('Data guru berhasil dihapus.');
       await load();
+      await onDataChange?.();
     } catch (err) {
       setError(err.message);
     }

@@ -32,8 +32,7 @@ import {
   KeyRound,
   Camera,
   Loader2,
-  LayoutGrid,
-  AlertCircle
+  LayoutGrid
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { uploadImage } from '../lib/uploadImage';
@@ -51,7 +50,6 @@ import { useTheme } from '../hooks/useTheme';
 import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from './AnimatedThemeToggler';
 import GlassConfirmModal from './ui/GlassConfirmModal';
-import AppModal from './ui/AppModal';
 import MobileBottomNav from './MobileBottomNav';
 
 // Daftar tab untuk tab-bar pill di mobile (meniru bottom-nav referensi).
@@ -174,53 +172,6 @@ function ProfileImageField({ label, value, hint, emptyText, busy, onChange, onPi
   );
 }
 
-const TEACHER_ROLE_OPTIONS = [
-  'Kepala Sekolah',
-  'Wakil Kepala Sekolah & Pengajar Senior',
-  'Wakil Kepala Bidang Kesiswaan',
-  'Guru Produktif TKJ',
-  'Guru Produktif DKV',
-  'Guru Produktif Akuntansi',
-  'Guru Produktif TBSM',
-  'Guru Mata Pelajaran',
-  'Guru Bahasa Inggris',
-  'Guru Bahasa Indonesia',
-  'Guru Matematika',
-  "Guru Al-Qur'an & PAI",
-  'Guru PKN & Sejarah',
-  'Guru Penjaskes & Olahraga',
-  'Guru Bimbingan Konseling',
-  'Kepala Tata Usaha & Administrasi',
-];
-
-const EMPTY_TEACHER_FORM = {
-  nama: '',
-  jabatan: 'Guru Mata Pelajaran',
-  department: '',
-  jam_kerja: '',
-  email: '',
-};
-
-const TEACHER_DEPT_OPTIONS = [
-  'Pimpinan Sekolah',
-  'Kesiswaan & Ekstrakurikuler',
-  'Teknik Komputer & Jaringan',
-  'Desain Komunikasi Visual',
-  'Akuntansi & Keuangan Lembaga',
-  'Akuntansi & Bisnis',
-  'Teknik Sepeda Motor',
-  'Bahasa & Literasi Global',
-  'Bahasa & Al-Islam',
-  'Sains & Matematika',
-  'Pendidikan Agama Islam',
-  'Ilmu Sosial & Humaniora',
-  'Kebugaran & Prestasi Atlet',
-  'Layanan Siswa & Konseling',
-  'Tata Usaha & Keuangan',
-  'Akademik',
-  'Umum',
-];
-
 const DEPT_FILTER_ALIASES = {
   TKJ: ['TKJ', 'KOMPUTER'],
   TSM: ['TSM', 'TBSM', 'SEPEDA MOTOR'],
@@ -263,7 +214,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     updateMajors,
     createMajor,
     deleteMajor,
-    updateTeachers,
     updateEskul,
     createEskul,
     deleteEskul,
@@ -277,8 +227,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     deletePpdbSubmission,
     updatePpdbStatus,
     deleteContactMessage,
-    createTeacher,
-    deleteTeacher,
     exportContentJson,
     importContentJson,
     resetToDefaults
@@ -329,7 +277,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   useEffect(() => { queueMicrotask(() => setEditCopy({ ...sectionCopy })); }, [sectionCopy]);
 
   const [editMajors, setEditMajors] = useState([...allMajors]);
-  const [editTeachers, setEditTeachers] = useState([...teachers]);
   const [editEskul, setEditEskul] = useState([...eskul]);
   const [editFacilities, setEditFacilities] = useState([...facilities]);
   const hydratedRef = useRef(false);
@@ -341,12 +288,11 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     hydratedRef.current = true;
     queueMicrotask(() => {
       setEditMajors([...allMajors]);
-      setEditTeachers([...teachers]);
       setEditEskul([...eskul]);
       setEditFacilities([...facilities]);
       setEditGaleri([...galeri]);
     });
-  }, [contentLoading, allMajors, teachers, eskul, facilities, galeri]);
+  }, [contentLoading, allMajors, eskul, facilities, galeri]);
 
   
   const [selectedMajorIndex, setSelectedMajorIndex] = useState(0);
@@ -357,9 +303,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [selectedEskulIndex, setSelectedEskulIndex] = useState(0);
   const [selectedFacIndex, setSelectedFacIndex] = useState(0);
   const [uploading, setUploading] = useState('');
-  const [addingTeacher, setAddingTeacher] = useState(false);
-  const [teacherForm, setTeacherForm] = useState(null);
-  const [teacherFormError, setTeacherFormError] = useState('');
 
 
   const adminBentoItems = useMemo(() => [
@@ -382,9 +325,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       glowColor: '168, 85, 247',
       label: 'SDM Sekolah',
       title: 'Guru & Tenaga Kependidikan',
-      value: editTeachers.length,
+      value: teachers.length,
       note: 'Terdaftar Aktif',
-      badge: `${editTeachers.length} Pengajar`,
+      badge: `${teachers.length} Pengajar`,
       description: 'Direktori pendidik, mata pelajaran, dan jadwal',
       onClick: () => setActiveTab('teachers')
     },
@@ -413,7 +356,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       description: 'Laboratorium, bengkel praktek, dan sarana ibadah',
       onClick: () => setActiveTab('facilities')
     }
-  ], [editMajors.length, editTeachers.length, ppdbSubmissions.length, editFacilities.length]);
+  ], [editMajors.length, teachers.length, ppdbSubmissions.length, editFacilities.length]);
 
   if (!isOpen) return null;
 
@@ -679,15 +622,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     });
   };
 
-  const handleSaveTeachers = async () => {
-    try {
-      await updateTeachers(editTeachers);
-      showNotification('Direktori Guru & Staf berhasil disimpan!');
-    } catch (err) {
-      alert('Gagal menyimpan data guru: ' + err.message);
-    }
-  };
-
   const handleSaveEskul = async () => {
     try {
       await updateEskul(editEskul);
@@ -703,22 +637,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       showNotification('Data Fasilitas Kampus berhasil disimpan!');
     } catch (err) {
       alert('Gagal menyimpan fasilitas: ' + err.message);
-    }
-  };
-
-  const handleTeacherPhoto = async (teacherId, e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setUploading(`teacher:${teacherId}`);
-    try {
-      const url = await uploadImage('teacher-photos', file);
-      setEditTeachers((prev) => prev.map((t) => (t.id === teacherId ? { ...t, image: url } : t)));
-      showNotification('Foto guru diunggah. Tekan Simpan Perubahan untuk menerapkan.');
-    } catch (err) {
-      alert('Gagal mengunggah foto guru: ' + err.message);
-    } finally {
-      setUploading('');
     }
   };
 
@@ -800,71 +718,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleOpenTeacherForm = () => {
-    setTeacherForm({ ...EMPTY_TEACHER_FORM });
-    setTeacherFormError('');
-  };
-
-  const handleCloseTeacherForm = () => {
-    if (addingTeacher) return;
-    setTeacherForm(null);
-    setTeacherFormError('');
-  };
-
-  const handleAddTeacher = async (e) => {
-    e.preventDefault();
-    if (!teacherForm || addingTeacher) return;
-
-    if (!teacherForm.nama.trim()) {
-      setTeacherFormError('Nama lengkap guru wajib diisi.');
-      return;
-    }
-
-    setAddingTeacher(true);
-    setTeacherFormError('');
-    try {
-      const row = await createTeacher({
-        nama: teacherForm.nama.trim(),
-        jabatan: teacherForm.jabatan.trim() || null,
-        department: teacherForm.department.trim() || null,
-        jam_kerja: teacherForm.jam_kerja.trim() || null,
-        email: teacherForm.email.trim() || null,
-      });
-      setEditTeachers((prev) => [{
-        id: row.id,
-        name: row.nama,
-        role: row.jabatan,
-        department: row.department,
-        image: row.foto_url,
-        certifications: row.sertifikasi || [],
-        bio: row.bio,
-        hours: row.jam_kerja,
-        email: row.email,
-      }, ...prev]);
-      setTeacherPage(1);
-      setTeacherSearch('');
-      setTeacherForm(null);
-      showNotification('Data guru berhasil ditambahkan ke database.');
-    } catch (err) {
-      setTeacherFormError('Gagal menyimpan data guru: ' + err.message);
-    } finally {
-      setAddingTeacher(false);
-    }
-  };
-
-  const handleDeleteTeacher = async (idx) => {
-    const target = editTeachers[idx];
-    if (!target) return;
-    if (!confirm('Hapus guru ini dari direktori? Barisnya akan dihapus permanen dari database.')) return;
-    try {
-      await deleteTeacher(target.id);
-      setEditTeachers((prev) => prev.filter((_, i) => i !== idx));
-      showNotification('Guru berhasil dihapus dari database.');
-    } catch (err) {
-      alert('Gagal menghapus guru: ' + err.message);
-    }
-  };
-
   const handlePpdbStatus = async (id, status) => {
     try {
       await updatePpdbStatus(id, status);
@@ -1004,7 +857,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const filteredTeachers = editTeachers.filter(t => {
+  const filteredTeachers = teachers.filter(t => {
     const s = teacherSearch.toLowerCase();
     const matchSearch = (t.name || '').toLowerCase().includes(s) || 
       (t.role || '').toLowerCase().includes(s) ||
@@ -1154,7 +1007,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 {CMS_TABS.map((t) => {
                   const Icon = t.icon;
                   let badgeCount = null;
-                  if (t.key === 'teachers') badgeCount = editTeachers.length;
+                  if (t.key === 'teachers') badgeCount = teachers.length;
                   if (t.key === 'eskul') badgeCount = editEskul.length;
                   if (t.key === 'facilities') badgeCount = editFacilities.length;
                   if (t.key === 'ppdb' && ppdbSubmissions.length > 0) badgeCount = ppdbSubmissions.length;
@@ -1369,7 +1222,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <div className="cms-summary-head"><Layers size={18} /> Ringkasan Konten</div>
                       <div className="cms-summary-rows">
                         <div className="cms-summary-row"><span>Program Keahlian</span><strong>{editMajors.length}</strong></div>
-                        <div className="cms-summary-row"><span>Guru & Staf</span><strong>{editTeachers.length}</strong></div>
+                        <div className="cms-summary-row"><span>Guru & Staf</span><strong>{teachers.length}</strong></div>
                         <div className="cms-summary-row"><span>Ekstrakurikuler</span><strong>{editEskul.length}</strong></div>
                         <div className="cms-summary-row"><span>Fasilitas</span><strong>{editFacilities.length}</strong></div>
                       </div>
@@ -2489,16 +2342,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   <div className="panel-title-strip">
                     <div>
                       <h3>Direktori Pendidik & Tenaga Kependidikan</h3>
-                      <p>Kelola profil tenaga pengajar, bidang keahlian, pembagian tugas piket, dan inventaris SDM sekolah.</p>
+                      <p>
+                        Tampilan baca-saja. Tambah, ubah, atau hapus data guru lewat tab Data Guru —
+                        perubahannya langsung tampil di bagian Tenaga Pendidik pada website.
+                      </p>
                     </div>
                     <div className="header-action-btns">
-                      <button onClick={handleOpenTeacherForm} disabled={addingTeacher} className="btn btn-outline">
-                        <Plus size={16} />
-                        <span>Tambah Guru Baru</span>
-                      </button>
-                      <button onClick={handleSaveTeachers} className="btn btn-primary btn-save">
-                        <Save size={16} />
-                        <span>Simpan Perubahan</span>
+                      <button onClick={() => setActiveTab('data-guru')} className="btn btn-primary">
+                        <Users size={16} />
+                        <span>Kelola di Data Guru</span>
                       </button>
                     </div>
                   </div>
@@ -2531,8 +2383,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     <div className="teacher-filter-pills">
                       {['ALL', 'TKJ', 'TSM', 'DKV', 'AKUNTANSI', 'UMUM'].map((dept) => {
                         const count = dept === 'ALL' 
-                          ? editTeachers.length 
-                          : editTeachers.filter(t => matchDeptFilter(t.department, dept)).length;
+                          ? teachers.length 
+                          : teachers.filter(t => matchDeptFilter(t.department, dept)).length;
                         return (
                           <button
                             key={dept}
@@ -2578,13 +2430,12 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <th>Jabatan / Mata Pelajaran</th>
                           <th>Departemen</th>
                           <th>Jam Kerja / Piket</th>
-                          <th style={{ width: '60px', textAlign: 'center' }}>Aksi</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredTeachers.length === 0 ? (
                           <tr>
-                            <td colSpan="6" className="text-center py-5">
+                            <td colSpan="5" className="text-center py-5">
                               <div className="empty-search-state">
                                 <Users size={32} className="text-muted" />
                                 <p style={{ marginTop: '8px', color: 'var(--text-soft)' }}>
@@ -2601,7 +2452,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           </tr>
                         ) : (
                           paginatedTeachers.map((t, idx) => {
-                            const realIdx = editTeachers.findIndex(x => x.id === t.id);
                             const initial = (t.name || 'G').trim()[0].toUpperCase();
                             const rowNumber = startTeacherIdx + idx + 1;
                             return (
@@ -2609,109 +2459,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                                 <td className="text-muted text-sm font-semibold">{rowNumber}</td>
                                 <td>
                                   <div className="teacher-name-cell">
-                                    <label
-                                      className={`teacher-avatar-edit ${uploading === `teacher:${t.id}` ? 'is-busy' : ''}`}
-                                      title="Ganti foto guru"
-                                    >
+                                    <span className="teacher-avatar-static" aria-hidden="true">
                                       {t.image ? (
-                                        <img src={t.image} alt={t.name || 'Foto guru'} />
+                                        <img src={t.image} alt="" />
                                       ) : (
                                         <span className="teacher-avatar-badge">{initial}</span>
                                       )}
-                                      <span className="teacher-avatar-edit-badge">
-                                        {uploading === `teacher:${t.id}`
-                                          ? <Loader2 size={12} className="cms-spin" />
-                                          : <Camera size={12} />}
-                                      </span>
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        className="cms-file-input"
-                                        disabled={uploading === `teacher:${t.id}`}
-                                        onChange={(e) => handleTeacherPhoto(t.id, e)}
-                                      />
-                                    </label>
-                                    <input 
-                                      type="text"
-                                      className="inline-table-input font-medium"
-                                      value={t.name || ''}
-                                      placeholder="Nama Guru"
-                                      onChange={(e) => {
-                                        const updated = [...editTeachers];
-                                        if (realIdx >= 0) {
-                                          updated[realIdx].name = e.target.value;
-                                          setEditTeachers(updated);
-                                        }
-                                      }}
-                                    />
+                                    </span>
+                                    <span className="font-medium">{t.name || '—'}</span>
                                   </div>
                                 </td>
-                                <td>
-                                  <select
-                                    className="inline-table-input"
-                                    value={t.role || ''}
-                                    onChange={(e) => {
-                                      const updated = [...editTeachers];
-                                      if (realIdx >= 0) {
-                                        updated[realIdx].role = e.target.value;
-                                        setEditTeachers(updated);
-                                      }
-                                    }}
-                                  >
-                                    <option value="">— Pilih jabatan —</option>
-                                    {t.role && !TEACHER_ROLE_OPTIONS.includes(t.role) && (
-                                      <option value={t.role}>{t.role}</option>
-                                    )}
-                                    {TEACHER_ROLE_OPTIONS.map((role) => (
-                                      <option key={role} value={role}>{role}</option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td>
-                                  <select
-                                    className="inline-table-input"
-                                    value={t.department || ''}
-                                    onChange={(e) => {
-                                      const updated = [...editTeachers];
-                                      if (realIdx >= 0) {
-                                        updated[realIdx].department = e.target.value;
-                                        setEditTeachers(updated);
-                                      }
-                                    }}
-                                  >
-                                    <option value="">— Pilih departemen —</option>
-                                    {t.department && !TEACHER_DEPT_OPTIONS.includes(t.department) && (
-                                      <option value={t.department}>{t.department}</option>
-                                    )}
-                                    {TEACHER_DEPT_OPTIONS.map((dept) => (
-                                      <option key={dept} value={dept}>{dept}</option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td>
-                                  <input 
-                                    type="text"
-                                    className="inline-table-input text-sm"
-                                    value={t.hours || ''}
-                                    placeholder="Senin – Jumat 07.15 – 15.30"
-                                    onChange={(e) => {
-                                      const updated = [...editTeachers];
-                                      if (realIdx >= 0) {
-                                        updated[realIdx].hours = e.target.value;
-                                        setEditTeachers(updated);
-                                      }
-                                    }}
-                                  />
-                                </td>
-                                <td style={{ textAlign: 'center' }}>
-                                  <button 
-                                    onClick={() => handleDeleteTeacher(realIdx)}
-                                    className="btn-icon-delete"
-                                    title="Hapus Guru"
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
-                                </td>
+                                <td>{t.role || '—'}</td>
+                                <td>{t.department || '—'}</td>
+                                <td className="text-sm">{t.hours || '—'}</td>
                               </tr>
                             );
                           })
@@ -3338,7 +3098,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
               )}
 
               {activeTab === 'data-guru' && (
-                <AdminGuruManager onNotify={showNotification} />
+                <AdminGuruManager onNotify={showNotification} onDataChange={refresh} />
               )}
 
               {activeTab === 'data-siswa' && (
@@ -3574,120 +3334,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
         )}
 
         {isAuthenticated && mobileTabBar}
-      </div>
-
-      {/* Modal tambah guru: data baru disimpan setelah form diisi & dikirim */}
-      <div onClick={(e) => e.stopPropagation()}>
-        <AppModal
-          open={Boolean(teacherForm)}
-          onClose={handleCloseTeacherForm}
-          title="Tambah Guru Baru"
-          subtitle="Isi identitas guru terlebih dahulu. Baris database baru dibuat setelah tombol Simpan Guru ditekan."
-          icon={<UserPlus size={18} />}
-          size="md"
-          footer={
-            <>
-              <button
-                type="button"
-                className="gm-btn-ghost"
-                onClick={handleCloseTeacherForm}
-                disabled={addingTeacher}
-              >
-                Batal
-              </button>
-              <button
-                type="submit"
-                form="cms-teacher-form"
-                className="gm-btn-primary"
-                disabled={addingTeacher}
-              >
-                {addingTeacher ? <Loader2 size={15} className="gm-spin" /> : <Save size={15} />}
-                <span>{addingTeacher ? 'Menyimpan…' : 'Simpan Guru'}</span>
-              </button>
-            </>
-          }
-        >
-          {teacherForm && (
-            <form id="cms-teacher-form" className="cms-form-grid" onSubmit={handleAddTeacher}>
-              {teacherFormError && (
-                <div className="cms-form-error" role="alert">
-                  <AlertCircle size={15} />
-                  <span>{teacherFormError}</span>
-                </div>
-              )}
-
-              <div className="form-group full-width">
-                <label>Nama Lengkap &amp; Gelar *</label>
-                <input
-                  type="text"
-                  value={teacherForm.nama}
-                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, nama: e.target.value }))}
-                  placeholder="Mis. Ahmad Fauzi, S.Kom"
-                  autoFocus
-                  required
-                  disabled={addingTeacher}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Jabatan / Mata Pelajaran</label>
-                <select
-                  value={teacherForm.jabatan}
-                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, jabatan: e.target.value }))}
-                  disabled={addingTeacher}
-                >
-                  <option value="">— Pilih jabatan —</option>
-                  {TEACHER_ROLE_OPTIONS.map((role) => (
-                    <option key={role} value={role}>{role}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>Departemen</label>
-                <select
-                  value={teacherForm.department}
-                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, department: e.target.value }))}
-                  disabled={addingTeacher}
-                >
-                  <option value="">— Pilih departemen —</option>
-                  {TEACHER_DEPT_OPTIONS.map((dept) => (
-                    <option key={dept} value={dept}>{dept}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>Jam Kerja / Piket</label>
-                <input
-                  type="text"
-                  value={teacherForm.jam_kerja}
-                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, jam_kerja: e.target.value }))}
-                  placeholder="Senin – Jumat, 07.30 – 15.00"
-                  disabled={addingTeacher}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>Email Kontak</label>
-                <input
-                  type="email"
-                  value={teacherForm.email}
-                  onChange={(e) => setTeacherForm((prev) => ({ ...prev, email: e.target.value }))}
-                  placeholder="nama@smkmuh8medan.sch.id"
-                  disabled={addingTeacher}
-                />
-              </div>
-
-              <div className="form-group full-width">
-                <span className="form-helper">
-                  Foto profil dapat diunggah dari tabel setelah data guru muncul. Kolom lain bisa
-                  disunting langsung di tabel lalu tekan Simpan Perubahan.
-                </span>
-              </div>
-            </form>
-          )}
-        </AppModal>
       </div>
 
       {/* Glass Confirmation Modal */}
