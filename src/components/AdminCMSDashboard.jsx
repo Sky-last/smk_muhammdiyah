@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   X, 
   Lock, 
@@ -29,7 +29,8 @@ import {
   Award,
   ChevronLeft,
   ChevronRight,
-  KeyRound
+  KeyRound,
+  Camera
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import AdminExamSettings from './AdminExamSettings';
@@ -52,11 +53,13 @@ import MobileBottomNav from './MobileBottomNav';
 const CMS_TABS = [
   { key: 'overview', label: 'Ringkasan', icon: Layers },
   { key: 'statistik', label: 'Statistik', icon: BarChart3 },
+  { key: 'hero', label: 'Hero', icon: Sparkles },
   { key: 'school', label: 'Profil', icon: Building2 },
   { key: 'majors', label: 'Jurusan', icon: GraduationCap },
   { key: 'teachers', label: 'Guru', icon: Users },
   { key: 'eskul', label: 'Eskul', icon: Trophy },
   { key: 'facilities', label: 'Fasilitas', icon: Building2 },
+  { key: 'galeri', label: 'Galeri', icon: Camera },
   { key: 'ppdb', label: 'PPDB', icon: UserPlus },
   { key: 'messages', label: 'Pesan', icon: Mail },
   { key: 'presensi', label: 'Presensi', icon: CalendarCheck },
@@ -67,22 +70,51 @@ const CMS_TABS = [
   { key: 'akun', label: 'Kelola Akun', icon: KeyRound },
 ];
 
+// Ubah array dari database jadi teks multi-baris untuk form.
+const profileToEdit = (p) => ({
+  ...p,
+  sejarahParagrafText: (p?.sejarahParagraf || []).join('\n'),
+  sejarahMilestonesText: (p?.sejarahMilestones || []).map((m) => `${m.year}|${m.label}`).join('\n'),
+  kepsekPesanText: (p?.kepsekPesan || []).join('\n'),
+});
+
+// Parse kembali teks multi-baris dari form jadi array untuk disimpan.
+const parseProfileTexts = (p) => ({
+  ...p,
+  sejarahParagraf: (p.sejarahParagrafText || '').split('\n').map((s) => s.trim()).filter(Boolean),
+  sejarahMilestones: (p.sejarahMilestonesText || '')
+    .split('\n')
+    .map((line) => {
+      const [year, ...rest] = line.split('|');
+      return { year: (year || '').trim(), label: rest.join('|').trim() };
+    })
+    .filter((m) => m.year && m.label),
+  kepsekPesan: (p.kepsekPesanText || '').split('\n').map((s) => s.trim()).filter(Boolean),
+});
+
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const { 
     schoolInfo, 
     profileExtras, 
+    hero,
     majors, 
     teachers, 
     eskul, 
     facilities, 
+    galeri,
     ppdbSubmissions, 
     contactMessages,
     updateSchoolInfo,
     updateProfileExtras,
+    updateHero,
     updateMajors,
     updateTeachers,
     updateEskul,
     updateFacilities,
+    updateGallery,
+    createGalleryItem,
+    deleteGalleryItem,
+    refresh,
     deletePpdbSubmission,
     updatePpdbStatus,
     deleteContactMessage,
@@ -121,7 +153,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
 
   
   const [editSchool, setEditSchool] = useState({ ...schoolInfo });
-  const [editProfile, setEditProfile] = useState({ ...profileExtras });
+  const [editProfile, setEditProfile] = useState(() => profileToEdit(profileExtras));
+  const [editHero, setEditHero] = useState({ ...hero });
+
+  // Sinkronkan form hero saat data terbaru datang dari database.
+  useEffect(() => { setEditHero({ ...hero }); }, [hero]);
+  useEffect(() => { setEditProfile(profileToEdit(profileExtras)); }, [profileExtras]);
+  const [editGaleri, setEditGaleri] = useState([...galeri]);
+  useEffect(() => { setEditGaleri([...galeri]); }, [galeri]);
+
   const [editMajors, setEditMajors] = useState([...majors]);
   const [editTeachers, setEditTeachers] = useState([...teachers]);
   const [editEskul, setEditEskul] = useState([...eskul]);
@@ -236,8 +276,49 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   
   const handleSaveSchoolInfo = () => {
     updateSchoolInfo(editSchool);
-    updateProfileExtras(editProfile);
+    updateProfileExtras(parseProfileTexts(editProfile));
     showNotification('Identitas & Profil Sekolah berhasil disimpan!');
+  };
+
+  const handleSaveHero = async () => {
+    try {
+      await updateHero(editHero);
+      showNotification('Hero beranda berhasil disimpan!');
+    } catch (err) {
+      showNotification('Gagal menyimpan hero: ' + err.message);
+    }
+  };
+
+  const handleSaveGaleri = async () => {
+    try {
+      await updateGallery(editGaleri);
+      showNotification('Galeri kegiatan berhasil disimpan!');
+    } catch (err) {
+      alert('Gagal menyimpan galeri: ' + err.message);
+    }
+  };
+
+  const handleAddGaleri = async () => {
+    try {
+      await createGalleryItem({ judul: 'Foto baru', kategori: 'Kegiatan', sort_order: (editGaleri.length + 1) });
+      await refresh();
+      showNotification('Foto baru ditambahkan ke galeri.');
+    } catch (err) {
+      alert('Gagal menambah foto: ' + err.message);
+    }
+  };
+
+  const handleDeleteGaleri = async (idx) => {
+    const target = editGaleri[idx];
+    if (!target) return;
+    if (!confirm(`Hapus "${target.title}" dari galeri? Barisnya dihapus permanen dari database.`)) return;
+    try {
+      await deleteGalleryItem(target.id);
+      setEditGaleri((prev) => prev.filter((_, i) => i !== idx));
+      showNotification('Foto galeri berhasil dihapus.');
+    } catch (err) {
+      alert('Gagal menghapus foto: ' + err.message);
+    }
   };
 
   const handleSaveMajors = () => {
@@ -855,6 +936,195 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 <AdminAnalytics />
               )}
 
+              {activeTab === 'hero' && (
+                <div className="cms-panel animate-fade-in">
+                  <div className="panel-title-strip">
+                    <div>
+                      <h3>Hero Beranda Website</h3>
+                      <p>Atur teks utama, tombol CTA, kartu statistik, tagline, dan foto latar hero di halaman beranda.</p>
+                    </div>
+                    <button onClick={handleSaveHero} className="btn btn-primary btn-save">
+                      <Save size={16} />
+                      <span>Simpan Perubahan</span>
+                    </button>
+                  </div>
+
+                  <div className="cms-sub-cards-stack mt-4">
+                    {/* Sub-Card 1: Teks Utama & CTA */}
+                    <div className="cms-sub-card">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <Sparkles size={18} />
+                          <span>Teks Utama & Tombol CTA</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Judul besar terdiri dari 3 baris; baris tengah ditampilkan dengan aksen warna.
+                        </div>
+                      </div>
+
+                      <div className="cms-form-grid">
+                        <div className="form-group full-width">
+                          <label>Label Kecil (Eyebrow)</label>
+                          <input
+                            type="text"
+                            value={editHero.eyebrow || ''}
+                            onChange={(e) => setEditHero({ ...editHero, eyebrow: e.target.value })}
+                            placeholder="Contoh: SMK Pusat Keunggulan"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Judul Baris 1</label>
+                          <input
+                            type="text"
+                            value={editHero.titleLine1 || ''}
+                            onChange={(e) => setEditHero({ ...editHero, titleLine1: e.target.value })}
+                            placeholder="Contoh: Tempat Tumbuhnya"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Judul Baris 2 (Aksen Warna)</label>
+                          <input
+                            type="text"
+                            value={editHero.titleAccent || ''}
+                            onChange={(e) => setEditHero({ ...editHero, titleAccent: e.target.value })}
+                            placeholder="Contoh: Generasi Hebat"
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Judul Baris 3</label>
+                          <input
+                            type="text"
+                            value={editHero.titleLine2 || ''}
+                            onChange={(e) => setEditHero({ ...editHero, titleLine2: e.target.value })}
+                            placeholder="Contoh: Masa Depan"
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Deskripsi Hero</label>
+                          <textarea
+                            rows="3"
+                            value={editHero.desc || ''}
+                            onChange={(e) => setEditHero({ ...editHero, desc: e.target.value })}
+                            placeholder="Deskripsi singkat sekolah di bawah judul..."
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Teks Tombol CTA (PPDB)</label>
+                          <input
+                            type="text"
+                            value={editHero.ctaLabel || ''}
+                            onChange={(e) => setEditHero({ ...editHero, ctaLabel: e.target.value })}
+                            placeholder="Contoh: Daftar PPDB 2026"
+                          />
+                        </div>
+
+                        <div className="form-group">
+                          <label>Teks Tombol Video (pisahkan baris dengan Enter)</label>
+                          <textarea
+                            rows="2"
+                            value={editHero.videoLabel || ''}
+                            onChange={(e) => setEditHero({ ...editHero, videoLabel: e.target.value })}
+                            placeholder={'Contoh:\nTonton\nVideo Profil'}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sub-Card 2: Statistik & Tagline */}
+                    <div className="cms-sub-card">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <Layers size={18} />
+                          <span>Kartu Statistik & Tagline Tulisan Tangan</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Tiga kartu statistik di bawah CTA, plus kata-kata tagline dekoratif di sisi kanan hero.
+                        </div>
+                      </div>
+
+                      <div className="cms-form-grid">
+                        {(editHero.stats || []).map((stat, i) => (
+                          <React.Fragment key={i}>
+                            <div className="form-group">
+                              <label>Statistik {i + 1} — Nilai</label>
+                              <input
+                                type="text"
+                                value={stat.value || ''}
+                                onChange={(e) => {
+                                  const stats = [...editHero.stats];
+                                  stats[i] = { ...stats[i], value: e.target.value };
+                                  setEditHero({ ...editHero, stats });
+                                }}
+                                placeholder="Contoh: 4"
+                              />
+                            </div>
+                            <div className="form-group">
+                              <label>Statistik {i + 1} — Label</label>
+                              <input
+                                type="text"
+                                value={stat.label || ''}
+                                onChange={(e) => {
+                                  const stats = [...editHero.stats];
+                                  stats[i] = { ...stats[i], label: e.target.value };
+                                  setEditHero({ ...editHero, stats });
+                                }}
+                                placeholder="Contoh: Program Keahlian"
+                              />
+                            </div>
+                          </React.Fragment>
+                        ))}
+
+                        {(editHero.scriptWords || []).map((word, i) => (
+                          <div className="form-group" key={i}>
+                            <label>Tagline Kata {i + 1}{i === 1 ? ' (bergaris bawah)' : ''}</label>
+                            <input
+                              type="text"
+                              value={word}
+                              onChange={(e) => {
+                                const scriptWords = [...editHero.scriptWords];
+                                scriptWords[i] = e.target.value;
+                                setEditHero({ ...editHero, scriptWords });
+                              }}
+                              placeholder="Contoh: Cerdas,"
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Sub-Card 3: Foto Latar */}
+                    <div className="cms-sub-card">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <ExternalLink size={18} />
+                          <span>Foto Latar Hero</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Kosongkan untuk memakai foto bawaan (/images/hero-bg.jpg). Gunakan URL gambar (mis. dari Supabase Storage).
+                        </div>
+                      </div>
+
+                      <div className="cms-form-grid">
+                        <div className="form-group full-width">
+                          <label>URL Gambar Latar</label>
+                          <input
+                            type="text"
+                            value={editHero.backgroundImage || ''}
+                            onChange={(e) => setEditHero({ ...editHero, backgroundImage: e.target.value })}
+                            placeholder="https://... (kosongkan = foto bawaan)"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               
               {activeTab === 'school' && (
                 <div className="cms-panel animate-fade-in">
@@ -1040,8 +1310,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <label>Teks Sambutan Kepala Sekolah Lengkap</label>
                           <textarea 
                             rows="4"
-                            value={editProfile.principalSpeech || ''} 
-                            onChange={(e) => setEditProfile({ ...editProfile, principalSpeech: e.target.value })}
+                            value={editProfile.kepsekPesanText || ''} 
+                            onChange={(e) => setEditProfile({ ...editProfile, kepsekPesanText: e.target.value })}
                             placeholder="Sambutan resmi kepala sekolah pada profil..."
                           />
                         </div>
@@ -1063,6 +1333,61 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                             value={editProfile.tujuan || ''} 
                             onChange={(e) => setEditProfile({ ...editProfile, tujuan: e.target.value })}
                             placeholder="Tujuan pokok pendidikan dan vokasi..."
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Sub-Card 4: Sejarah Landing (Profil Sekolah) */}
+                    <div className="cms-sub-card">
+                      <div className="cms-sub-card-header">
+                        <div className="cms-sub-card-title">
+                          <Sparkles size={18} />
+                          <span>Sejarah & Sambutan di Bagian Profil Beranda</span>
+                        </div>
+                        <div className="cms-sub-card-desc">
+                          Isi tab Sejarah dan tab Kepala Sekolah pada bagian Profil di beranda. Paragraf: satu per baris; milestone: format `tahun|label`.
+                        </div>
+                      </div>
+
+                      <div className="cms-form-grid">
+                        <div className="form-group full-width">
+                          <label>Judul Sejarah</label>
+                          <input
+                            type="text"
+                            value={editProfile.sejarahJudul || ''}
+                            onChange={(e) => setEditProfile({ ...editProfile, sejarahJudul: e.target.value })}
+                            placeholder="Contoh: Berdiri sejak 1990"
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Paragraf Sejarah (satu paragraf per baris)</label>
+                          <textarea
+                            rows="4"
+                            value={editProfile.sejarahParagrafText || ''}
+                            onChange={(e) => setEditProfile({ ...editProfile, sejarahParagrafText: e.target.value })}
+                            placeholder={'Paragraf pertama...\nParagraf kedua...'}
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Milestone Sejarah (satu per baris: tahun|label)</label>
+                          <textarea
+                            rows="3"
+                            value={editProfile.sejarahMilestonesText || ''}
+                            onChange={(e) => setEditProfile({ ...editProfile, sejarahMilestonesText: e.target.value })}
+                            placeholder={'1990|Berdiri sebagai SMEA\n1995|Resmi mandiri'}
+                          />
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label>Kalimat Sambutan Singkat Kepala Sekolah</label>
+                          <input
+                            type="text"
+                            value={editProfile.kepsekSambutan || ''}
+                            onChange={(e) => setEditProfile({ ...editProfile, kepsekSambutan: e.target.value })}
+                            placeholder="Contoh: Selamat datang di SMK Muhammadiyah 8 Medan, SMK Pusat Keunggulan."
                           />
                         </div>
                       </div>
@@ -1727,6 +2052,140 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
               )}
 
               
+              {activeTab === 'galeri' && (
+                <div className="cms-panel animate-fade-in">
+                  <div className="panel-title-strip">
+                    <div>
+                      <h3>Galeri Kegiatan Beranda</h3>
+                      <p>Kelola foto-foto pada bagian Galeri di beranda. Tabel `gallery` — jalankan md/supabase_gallery.sql di SQL Editor bila belum ada.</p>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button onClick={handleAddGaleri} className="btn btn-secondary">
+                        <Plus size={16} />
+                        <span>Tambah Foto</span>
+                      </button>
+                      <button onClick={handleSaveGaleri} className="btn btn-primary btn-save">
+                        <Save size={16} />
+                        <span>Simpan Perubahan</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="cms-sub-cards-stack mt-4">
+                    {editGaleri.length === 0 && (
+                      <div className="cms-sub-card">
+                        <div className="cms-sub-card-desc">
+                          Belum ada data galeri dari database (tabel masih kosong atau belum dibuat).
+                          Landing page untuk saat ini menampilkan galeri bawaan.
+                        </div>
+                      </div>
+                    )}
+
+                    {editGaleri.map((item, idx) => (
+                      <div className="cms-sub-card" key={item.id || idx}>
+                        <div className="cms-sub-card-header">
+                          <div className="cms-sub-card-title">
+                            <Camera size={18} />
+                            <span>{String(idx + 1).padStart(2, '0')} — {item.title || '(tanpa judul)'}</span>
+                          </div>
+                          <button onClick={() => handleDeleteGaleri(idx)} className="btn btn-outline btn-sm" title="Hapus foto">
+                            <Trash2 size={14} />
+                            <span>Hapus</span>
+                          </button>
+                        </div>
+
+                        <div className="cms-form-grid">
+                          <div className="form-group">
+                            <label>Judul</label>
+                            <input
+                              type="text"
+                              value={item.title || ''}
+                              onChange={(e) => {
+                                const next = [...editGaleri];
+                                next[idx] = { ...next[idx], title: e.target.value };
+                                setEditGaleri(next);
+                              }}
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Kategori</label>
+                            <input
+                              type="text"
+                              value={item.category || ''}
+                              onChange={(e) => {
+                                const next = [...editGaleri];
+                                next[idx] = { ...next[idx], category: e.target.value };
+                                setEditGaleri(next);
+                              }}
+                              placeholder="Kegiatan / Prestasi / Fasilitas"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Tanggal / Keterangan</label>
+                            <input
+                              type="text"
+                              value={item.date || ''}
+                              onChange={(e) => {
+                                const next = [...editGaleri];
+                                next[idx] = { ...next[idx], date: e.target.value };
+                                setEditGaleri(next);
+                              }}
+                              placeholder="Contoh: 14 September 2023"
+                            />
+                          </div>
+                          <div className="form-group">
+                            <label>Miring (derajat, mis. -5)</label>
+                            <input
+                              type="number"
+                              value={item.rotate ?? 0}
+                              onChange={(e) => {
+                                const next = [...editGaleri];
+                                next[idx] = { ...next[idx], rotate: Number(e.target.value) || 0 };
+                                setEditGaleri(next);
+                              }}
+                            />
+                          </div>
+                          <div className="form-group full-width">
+                            <label>Deskripsi</label>
+                            <textarea
+                              rows="2"
+                              value={item.description || ''}
+                              onChange={(e) => {
+                                const next = [...editGaleri];
+                                next[idx] = { ...next[idx], description: e.target.value };
+                                setEditGaleri(next);
+                              }}
+                            />
+                          </div>
+                          <div className="form-group full-width">
+                            <label>URL Gambar (mis. /images/galeri/1.jpg atau URL Supabase Storage)</label>
+                            <input
+                              type="text"
+                              value={item.image || ''}
+                              onChange={(e) => {
+                                const next = [...editGaleri];
+                                next[idx] = { ...next[idx], image: e.target.value };
+                                setEditGaleri(next);
+                              }}
+                              placeholder="/images/galeri/1.jpg"
+                            />
+                          </div>
+                          {item.image && (
+                            <div className="form-group full-width">
+                              <img
+                                src={item.image}
+                                alt={item.title || 'Pratinjau galeri'}
+                                style={{ maxHeight: 160, borderRadius: 10, objectFit: 'cover' }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {activeTab === 'data-guru' && (
                 <AdminGuruManager onNotify={showNotification} />
               )}

@@ -211,16 +211,9 @@ export default function LoginAdmin() {
               </p>
             </div>
             <p className="login-admin-link">
-              Siswa?{' '}
-              <Link to="/login/siswa" className="login-link admin-link">
-                Login LMS Siswa di sini
-              </Link>
-            </p>
-
-            <p className="login-admin-link">
-              Guru?{' '}
-              <Link to="/login/guru" className="login-link admin-link">
-                Login Portal Guru di sini
+              Guru / Siswa?{' '}
+              <Link to="/login" className="login-link admin-link">
+                Login Portal Guru & Siswa di sini
               </Link>
             </p>
           </div>

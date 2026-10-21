@@ -1,3 +1,4 @@
+import { useContent } from '../../context/ContentContext'
 import './Footer.css'
 
 const navigation = [
@@ -18,6 +19,10 @@ const programs = [
 
 export function Footer() {
   const year = new Date().getFullYear()
+  const { schoolInfo } = useContent()
+  const name = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
+  const address = schoolInfo?.address || 'Jl. Pelajar, Medan, Sumatera Utara'
+  const email = schoolInfo?.email || 'humas@smkm8medan.sch.id'
 
   return (
     <footer className="relative w-full overflow-hidden border-t border-white/20 bg-[var(--color-primary)] text-white/80 dark:border-white/10 dark:bg-[#0a0a0a] dark:text-neutral-400">
@@ -30,7 +35,7 @@ export function Footer() {
               SMKM 8 MEDAN
             </p>
             <p className="mt-4 text-sm leading-relaxed text-white/80 dark:text-neutral-500">
-              SMK Muhammadiyah 8 Medan — membentuk generasi terampil, siap
+              {name} — membentuk generasi terampil, siap
               bersaing di dunia kerja, dan berkarakter.
             </p>
           </div>
@@ -77,13 +82,13 @@ export function Footer() {
                 Kontak
               </p>
               <ul className="mt-4 space-y-2 text-sm text-white/80 dark:text-neutral-500">
-                <li>Jl. Pelajar, Medan, Sumatera Utara</li>
+                <li>{address}</li>
                 <li>
                   <a
-                    href="#"
+                    href={`mailto:${email}`}
                     className="transition-colors hover:text-white dark:hover:text-white"
                   >
-                    humas@smkm8medan.sch.id
+                    {email}
                   </a>
                 </li>
                 <li>
@@ -100,7 +105,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col gap-3 border-t border-white/20 pt-6 text-xs text-white/65 md:flex-row md:items-center md:justify-between dark:border-white/10 dark:text-neutral-600">
-          <p>© {year} SMK Muhammadiyah 8 Medan. Seluruh hak cipta dilindungi.</p>
+          <p>© {year} {name}. Seluruh hak cipta dilindungi.</p>
           <div className="flex gap-6">
             <a href="#" className="transition-colors hover:text-white dark:hover:text-white">
               Kebijakan Privasi

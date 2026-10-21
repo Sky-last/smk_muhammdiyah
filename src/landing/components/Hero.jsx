@@ -10,28 +10,22 @@ import {
   Users,
 } from 'lucide-react'
 import StarBorder from '@/components/ui/star-border'
+import { useContent, HERO_DEFAULTS } from '../../context/ContentContext'
 import './Hero.css'
 
-const stats = [
-  {
-    icon: Users,
-    value: '4',
-    label: 'Program Keahlian',
-  },
-  {
-    icon: Award,
-    value: 'Terakreditasi',
-    label: 'Pendidikan Berkualitas',
-  },
-  {
-    icon: Briefcase,
-    value: 'Siap Kerja',
-    label: 'Masa Depan Lebih Baik',
-  },
-]
+const statIcons = [Users, Award, Briefcase]
 
 export function Hero({ onOpenPpdb }) {
   const reduceMotion = useReducedMotion()
+  const { hero } = useContent()
+  const h = { ...HERO_DEFAULTS, ...(hero || {}) }
+  const stats = (h.stats || HERO_DEFAULTS.stats).map((s, i) => ({
+    ...s,
+    icon: statIcons[i] || Award,
+  }))
+  const [scriptWord1, scriptWord2, scriptWord3] = h.scriptWords?.length === 3
+    ? h.scriptWords
+    : HERO_DEFAULTS.scriptWords
 
   /* Helper: fade-up dari bawah (elemen copy utama) */
   const fadeUp = (delay = 0, distance = 26) =>
@@ -94,7 +88,7 @@ export function Hero({ onOpenPpdb }) {
       {/* Backdrop foto — zoom-in halus */}
       <motion.img
         className="hero-backdrop"
-        src="/images/hero-bg.jpg"
+        src={h.backgroundImage || '/images/hero-bg.jpg'}
         alt=""
         aria-hidden="true"
         {...zoomIn(0)}
@@ -107,20 +101,19 @@ export function Hero({ onOpenPpdb }) {
           {/* Eyebrow tag */}
           <motion.p className="hero-eyebrow" {...fadeUp(0.1)}>
             <span className="hero-eyebrow__line" />
-            SMK Pusat Keunggulan
+            {h.eyebrow}
           </motion.p>
 
           {/* Judul utama */}
           <motion.h1 id="hero-title" className="hero-title" {...fadeUp(0.18)}>
-            <span>Tempat Tumbuhnya</span>
-            <span className="hero-title__accent">Generasi Hebat</span>
-            <span>Masa Depan</span>
+            <span>{h.titleLine1}</span>
+            <span className="hero-title__accent">{h.titleAccent}</span>
+            <span>{h.titleLine2}</span>
           </motion.h1>
 
           {/* Deskripsi */}
           <motion.p className="hero-desc" {...fadeUp(0.26)}>
-            SMK Muhammadiyah 8 Medan hadir untuk mencetak lulusan yang cerdas,
-            kreatif, religius, siap kerja, santun, mandiri, dan inovatif.
+            {h.desc}
           </motion.p>
 
           {/* CTA buttons */}
@@ -150,7 +143,7 @@ export function Hero({ onOpenPpdb }) {
               }}
             >
               <GraduationCap className="hero-cta__icon" />
-              <span>Daftar PPDB 2026</span>
+              <span>{h.ctaLabel}</span>
               <span className="hero-cta__arrow">
                 <ArrowRight />
               </span>
@@ -164,10 +157,8 @@ export function Hero({ onOpenPpdb }) {
               <span className="hero-play__icon">
                 <Play fill="currentColor" />
               </span>
-              <span className="hero-play__label">
-                Tonton
-                <br />
-                Video Profil
+              <span className="hero-play__label" style={{ whiteSpace: 'pre-line' }}>
+                {h.videoLabel}
               </span>
             </button>
           </motion.div>
@@ -176,7 +167,7 @@ export function Hero({ onOpenPpdb }) {
           <ul className="hero-stats">
             {stats.map((stat, index) => (
               <motion.li
-                key={stat.value}
+                key={index}
                 className="hero-stat"
                 {...(reduceMotion ? {} : {
                   initial: { opacity: 0, y: 32, scale: 0.96 },
@@ -203,17 +194,17 @@ export function Hero({ onOpenPpdb }) {
         {!reduceMotion ? (
           <motion.p className="hero-script" aria-hidden="true" {...slideFromRight(0.55)}>
             <span className="hero-script__quote">&ldquo;</span>
-            <span className="hero-script__line">Cerdas,</span>
+            <span className="hero-script__line">{scriptWord1}</span>
             <span className="hero-script__line hero-script__line--second">
-              <span className="hero-script__underline">Kreatif,</span> Religius
+              <span className="hero-script__underline">{scriptWord2}</span> {scriptWord3}
             </span>
           </motion.p>
         ) : (
           <p className="hero-script" aria-hidden="true">
             <span className="hero-script__quote">&ldquo;</span>
-            <span className="hero-script__line">Cerdas,</span>
+            <span className="hero-script__line">{scriptWord1}</span>
             <span className="hero-script__line hero-script__line--second">
-              <span className="hero-script__underline">Kreatif,</span> Religius
+              <span className="hero-script__underline">{scriptWord2}</span> {scriptWord3}
             </span>
           </p>
         )}

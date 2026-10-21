@@ -4,9 +4,8 @@ import PpdbModal from './components/PpdbModal';
 import AdminCMSDashboard from './components/AdminCMSDashboard';
 import { ContentProvider } from './context/ContentContext';
 import LoginAdmin from './pages/LoginAdmin';
-import LoginGuru from './pages/LoginGuru';
+import LoginPortal from './pages/LoginPortal';
 import DashboardAdmin from './pages/DashboardAdmin';
-import LoginSiswa from './pages/LoginSiswa';
 import DashboardSiswa from './pages/DashboardSiswa';
 import DashboardGuru from './pages/DashboardGuru';
 import AnalyticsTracker from './components/AnalyticsTracker';
@@ -34,7 +33,6 @@ export default function App() {
         {/* Route: Login Admin (Dedicated Routes) */}
         <Route path="/admin" element={<LoginAdmin />} />
         <Route path="/admin/login" element={<LoginAdmin />} />
-        <Route path="/login" element={<LoginAdmin />} />
         <Route path="/login/admin" element={<LoginAdmin />} />
 
         {/* Route: Dashboard Admin */}
@@ -43,17 +41,18 @@ export default function App() {
         {/* Route: Admin CMS */}
         <Route path="/admin/cms" element={<AdminCmsRoute />} />
 
-        {/* Route: Login Guru */}
-        <Route path="/login/guru" element={<LoginGuru />} />
+        {/* Route: Login Gabungan Guru & Siswa */}
+        <Route path="/login" element={<LoginPortal />} />
+        <Route path="/login/guru" element={<LoginPortal />} />
 
         {/* Route: Dashboard Guru */}
         <Route path="/guru/dashboard" element={<DashboardGuru />} />
 
         {/* Route: E-Learning / LMS Siswa */}
-        <Route path="/elearning" element={<LoginSiswa />} />
-        <Route path="/lms" element={<LoginSiswa />} />
-        <Route path="/lms/login" element={<LoginSiswa />} />
-        <Route path="/login/siswa" element={<LoginSiswa />} />
+        <Route path="/elearning" element={<LoginPortal />} />
+        <Route path="/lms" element={<LoginPortal />} />
+        <Route path="/lms/login" element={<LoginPortal />} />
+        <Route path="/login/siswa" element={<LoginPortal />} />
 
         {/* Route: Dashboard Siswa LMS */}
         <Route path="/lms/dashboard" element={<DashboardSiswa />} />

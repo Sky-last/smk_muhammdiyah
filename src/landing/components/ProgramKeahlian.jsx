@@ -2,7 +2,8 @@ import { useRef } from 'react'
 import { useInView } from 'motion/react'
 import { ArrowUpRight, Calculator, Network, Palette, Wrench } from 'lucide-react'
 import { GlowingEffect } from '@/components/ui/glowing-effect'
-import { programKeahlian } from '@/data/program'
+import { programKeahlian as staticPrograms } from '@/data/program'
+import { useContent } from '../../context/ContentContext'
 import './ProgramKeahlian.css'
 
 const icons = {
@@ -12,9 +13,37 @@ const icons = {
   wrench: Wrench,
 }
 
+const iconByCode = { tkj: 'network', dkv: 'palette', akl: 'calculator', tbsm: 'wrench' }
+const invertByCode = { akl: true, tbsm: true }
+
+function waLink(name) {
+  const text = encodeURIComponent(
+    `Assalamu'alaikum saya ingin bertanya, apakah pendaftaran untuk jurusan '${name}' masih terbuka?`,
+  )
+  return `https://wa.me/+6282165415890?text=${text}`
+}
+
+function mapMajorToProgram(m) {
+  const code = String(m.code || m.id || '').toLowerCase()
+  return {
+    id: m.id,
+    shortName: m.code || code.toUpperCase(),
+    name: m.name,
+    description: m.description || m.tagline || '',
+    features: (m.curriculum || []).slice(0, 4),
+    icon: iconByCode[code] || 'network',
+    accent: m.color || '#38BDF8',
+    image: m.facilityImage || m.image,
+    imageInvert: invertByCode[code] || false,
+    href: waLink(m.name),
+  }
+}
+
 export function ProgramKeahlian() {
   const stageRef = useRef(null)
   const inView = useInView(stageRef, { amount: 0.35 })
+  const { majors } = useContent()
+  const programKeahlian = majors?.length ? majors.map(mapMajorToProgram) : staticPrograms
 
   return (
     <section id="program" className="program" aria-labelledby="program-title">

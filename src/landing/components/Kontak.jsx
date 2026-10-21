@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import DotGrid from '@/components/ui/dot-grid'
 import { profil } from '@/data/profil'
+import { useContent } from '../../context/ContentContext'
 import './Kontak.css'
 
 const WHATSAPP_NUMBER = '6282165415890'
@@ -81,6 +82,7 @@ function useDarkTheme() {
 
 export function Kontak() {
   const isDark = useDarkTheme()
+  const { addContactMessage } = useContent()
   const [form, setForm] = useState({ name: '', contact: '', message: '' })
 
   const updateField = (field, value) => {
@@ -94,6 +96,15 @@ export function Kontak() {
     const contact = form.contact.trim()
     const message = form.message.trim()
     if (!name || !message) return
+
+    // Simpan ke tabel suggestions agar muncul di tab Pesan CMS (fire-and-forget).
+    addContactMessage({
+      name,
+      email: contact.includes('@') ? contact : '',
+      phone: contact && !contact.includes('@') ? contact : '',
+      category: 'Website',
+      message,
+    }).catch(() => {})
 
     const reach = contact ? ` Saya dapat dihubungi melalui ${contact}.` : ''
     const text = `Assalamu'alaikum, saya ${name}.${reach}\n\n${message}`

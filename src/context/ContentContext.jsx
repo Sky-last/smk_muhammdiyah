@@ -81,6 +81,18 @@ const mapVideo = (v) => ({
   image: v.thumbnail_url,
 });
 
+const mapGallery = (g) => ({
+  id: g.id,
+  title: g.judul,
+  category: g.kategori,
+  date: g.tanggal,
+  description: g.deskripsi,
+  image: g.image_url,
+  rotate: Number(g.rotate) || 0,
+  sort_order: g.sort_order,
+  is_active: g.is_active,
+});
+
 const mapPpdb = (p) => ({
   id: p.id,
   date: p.created_at,
@@ -108,16 +120,39 @@ const mapMessage = (s) => ({
   message: s.pesan,
 });
 
+export const HERO_DEFAULTS = {
+  eyebrow: 'SMK Pusat Keunggulan',
+  titleLine1: 'Tempat Tumbuhnya',
+  titleAccent: 'Generasi Hebat',
+  titleLine2: 'Masa Depan',
+  desc: 'SMK Muhammadiyah 8 Medan hadir untuk mencetak lulusan yang cerdas, kreatif, religius, siap kerja, santun, mandiri, dan inovatif.',
+  ctaLabel: 'Daftar PPDB 2026',
+  videoLabel: 'Tonton\nVideo Profil',
+  stats: [
+    { value: '4', label: 'Program Keahlian' },
+    { value: 'Terakreditasi', label: 'Pendidikan Berkualitas' },
+    { value: 'Siap Kerja', label: 'Masa Depan Lebih Baik' },
+  ],
+  scriptWords: ['Cerdas,', 'Kreatif,', 'Religius'],
+  backgroundImage: '',
+};
+
 const ContentContext = createContext(null);
 
 export function ContentProvider({ children }) {
   const [content, setContent] = useState({
     schoolInfo: SCHOOL_INFO,
-    profileExtras: { visi: '', misi: [], tujuan: '' },
+    profileExtras: {
+      visi: '', misi: [], tujuan: '',
+      sejarahJudul: '', sejarahParagraf: [], sejarahMilestones: [],
+      kepsekSambutan: '', kepsekPesan: [],
+    },
+    hero: HERO_DEFAULTS,
     majors: MAJORS_DATA,
     teachers: TEACHERS_DATA,
     eskul: [],
     facilities: [],
+    galeri: [],
     showcase: SHOWCASE_EPISODES,
   });
   const [ppdbSubmissions, setPpdbSubmissions] = useState([]);
@@ -134,6 +169,7 @@ export function ContentProvider({ children }) {
       eskulRes,
       facilitiesRes,
       videosRes,
+      galleryRes,
     ] = await Promise.all([
       supabase.from('site_settings').select('key, value'),
       supabase.from('majors').select('*').eq('is_active', true).order('kode'),
@@ -141,6 +177,7 @@ export function ContentProvider({ children }) {
       supabase.from('eskul').select('*').eq('is_active', true).order('nama'),
       supabase.from('facilities').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('videos').select('*').eq('is_published', true).eq('kategori', 'showreel').order('sort_order'),
+      supabase.from('gallery').select('*').eq('is_active', true).order('sort_order'),
     ]);
 
     const settings = {};
@@ -178,11 +215,18 @@ export function ContentProvider({ children }) {
         visi: settings.profil?.visi || '',
         misi: settings.profil?.misi || [],
         tujuan: settings.profil?.tujuan || '',
+        sejarahJudul: settings.profil?.sejarah_judul || '',
+        sejarahParagraf: settings.profil?.sejarah_paragraf || [],
+        sejarahMilestones: settings.profil?.sejarah_milestones || [],
+        kepsekSambutan: settings.profil?.kepsek_sambutan || '',
+        kepsekPesan: settings.profil?.kepsek_pesan || [],
       },
+      hero: { ...HERO_DEFAULTS, ...(settings.hero || {}) },
       majors: (majorsRes.data && majorsRes.data.length > 0) ? majorsRes.data.map(mapMajor) : MAJORS_DATA,
       teachers: (mappedTeachers && mappedTeachers.length > 0) ? mappedTeachers : TEACHERS_DATA,
       eskul: (eskulRes.data || []).map(mapEskul),
       facilities: (facilitiesRes.data || []).map(mapFacility),
+      galeri: (galleryRes.data || []).map(mapGallery),
       showcase: (videosRes.data && videosRes.data.length > 0) ? videosRes.data.map(mapVideo) : SHOWCASE_EPISODES,
     });
 
@@ -241,7 +285,16 @@ export function ContentProvider({ children }) {
     if (extras.misi !== undefined) patch.misi = extras.misi;
     if (extras.tujuan !== undefined) patch.tujuan = extras.tujuan;
     if (extras.principal) patch.kepala_sekolah = extras.principal;
+    if (extras.sejarahJudul !== undefined) patch.sejarah_judul = extras.sejarahJudul;
+    if (extras.sejarahParagraf !== undefined) patch.sejarah_paragraf = extras.sejarahParagraf;
+    if (extras.sejarahMilestones !== undefined) patch.sejarah_milestones = extras.sejarahMilestones;
+    if (extras.kepsekSambutan !== undefined) patch.kepsek_sambutan = extras.kepsekSambutan;
+    if (extras.kepsekPesan !== undefined) patch.kepsek_pesan = extras.kepsekPesan;
     await updateSiteSetting('profil', patch);
+  };
+
+  const updateHero = async (heroData) => {
+    await updateSiteSetting('hero', { ...HERO_DEFAULTS, ...heroData });
   };
 
   const updateMajors = async (majors) => {
@@ -310,6 +363,50 @@ export function ContentProvider({ children }) {
         tags: f.tags,
         badge: f.badge,
       }).eq('id', f.id);
+      if (error) throw error;
+    }
+    await fetchAll();
+  };
+
+  const createGalleryItem = async (data = {}) => {
+    const { data: row, error } = await supabase
+      .from('gallery')
+      .insert({
+        judul: data.judul || 'Foto baru',
+        kategori: data.kategori || 'Kegiatan',
+        tanggal: data.tanggal || '',
+        deskripsi: data.deskripsi || '',
+        image_url: data.image_url || '',
+        rotate: data.rotate ?? 0,
+        sort_order: data.sort_order ?? 99,
+      })
+      .select()
+      .single();
+    if (error) throw error;
+    return row;
+  };
+
+  const deleteGalleryItem = async (id) => {
+    const { data: deleted, error } = await supabase
+      .from('gallery').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!deleted || deleted.length === 0) {
+      throw new Error('Ditolak database (RLS): akun Anda tidak punya hak hapus galeri.');
+    }
+  };
+
+  const updateGallery = async (list) => {
+    for (const g of list) {
+      if (!g.id) continue;
+      const { error } = await supabase.from('gallery').update({
+        judul: g.title,
+        kategori: g.category,
+        tanggal: g.date,
+        deskripsi: g.description,
+        image_url: g.image,
+        rotate: Number(g.rotate) || 0,
+        is_active: g.is_active !== false,
+      }).eq('id', g.id);
       if (error) throw error;
     }
     await fetchAll();
@@ -446,19 +543,25 @@ export function ContentProvider({ children }) {
       loading,
       schoolInfo: content.schoolInfo,
       profileExtras: content.profileExtras,
+      hero: content.hero,
       majors: content.majors,
       teachers: content.teachers,
       eskul: content.eskul,
       facilities: content.facilities,
+      galeri: content.galeri,
       showcase: content.showcase,
       ppdbSubmissions,
       contactMessages,
       updateSchoolInfo,
       updateProfileExtras,
+      updateHero,
       updateMajors,
       updateTeachers,
       updateEskul,
       updateFacilities,
+      updateGallery,
+      createGalleryItem,
+      deleteGalleryItem,
       addPpdbSubmission,
       deletePpdbSubmission,
       updatePpdbStatus,

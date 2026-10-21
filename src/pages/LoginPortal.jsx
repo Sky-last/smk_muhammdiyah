@@ -1,24 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  Monitor, BookOpen, Eye, EyeOff, ArrowLeft,
-  ShieldCheck, LogIn, User, Lock, Wifi, Award, Clock
+  Eye, EyeOff, ArrowLeft, LogIn, User, Lock,
+  GraduationCap, BookOpen, Monitor, Wifi, ShieldCheck, Clock
 } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+import { useAuth, emailForUsername } from '../hooks/useAuth';
+import { supabase } from '../lib/supabase';
 import './LoginSiswa.css';
 
-export default function LoginSiswa() {
+export default function LoginPortal() {
   const navigate = useNavigate();
-  const { signInSiswa, user, profile, loading: authLoading } = useAuth();
+  const { signInSiswa, signInEmail, user, profile, loading: authLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [nisn, setNisn] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  
+  const isNisnMode = /^\d+$/.test(identifier.trim());
+
   useEffect(() => {
     if (authLoading) return;
+    if (user && profile?.role === 'guru') navigate('/guru/dashboard', { replace: true });
     if (user && profile?.role === 'siswa') navigate('/lms/dashboard', { replace: true });
   }, [user, profile, authLoading, navigate]);
 
@@ -26,27 +29,48 @@ export default function LoginSiswa() {
     e.preventDefault();
     setError('');
 
-    if (!nisn || !password) {
-      setError('NISN dan kata sandi wajib diisi.');
+    const id = identifier.trim();
+    if (!id || !password) {
+      setError('NISN / username dan kata sandi wajib diisi.');
       return;
     }
 
     setLoading(true);
     try {
-      await signInSiswa(nisn, password);
-      navigate('/lms/dashboard');
+      if (/^\d+$/.test(id)) {
+        await signInSiswa(id, password);
+        navigate('/lms/dashboard');
+        return;
+      }
+
+      await signInEmail(emailForUsername(id), password);
+      const { data: { user: authUser } } = await supabase.auth.getUser();
+      const { data: prof } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', authUser.id)
+        .single();
+
+      if (prof?.role === 'guru') {
+        navigate('/guru/dashboard');
+      } else if (prof?.role === 'siswa') {
+        navigate('/lms/dashboard');
+      } else {
+        await supabase.auth.signOut();
+        setError('Akun admin tidak bisa login di sini. Gunakan form Login Admin.');
+      }
     } catch (err) {
-      setError(err.message || 'NISN atau kata sandi salah. Coba lagi.');
+      setError(err.message || 'Kredensial salah. Coba lagi.');
     } finally {
       setLoading(false);
     }
   };
 
   const stats = [
-    { icon: <Monitor size={18} />, label: '842 Siswa Aktif', color: '#ff6b00' },
-    { icon: <BookOpen size={18} />, label: '18 Modul Tersedia', color: '#0ea5e9' },
-    { icon: <Award size={18} />, label: 'Sertifikasi BNSP', color: '#10b981' },
-    { icon: <Clock size={18} />, label: 'Akses 24/7', color: '#8b5cf6' },
+    { icon: <Monitor size={18} />, label: 'LMS Siswa 24/7', color: '#ff6b00' },
+    { icon: <BookOpen size={18} />, label: 'Modul Pembelajaran', color: '#0ea5e9' },
+    { icon: <GraduationCap size={18} />, label: 'Portal Guru Vokasi', color: '#10b981' },
+    { icon: <Clock size={18} />, label: 'Jadwal & Nilai Real-time', color: '#8b5cf6' },
   ];
 
   return (
@@ -64,26 +88,25 @@ export default function LoginSiswa() {
       </Link>
 
       <div className="login-container">
-        
         <div className="login-left-panel">
           <div className="login-brand">
             <div className="login-logo-box">
-              <Monitor size={28} />
+              <GraduationCap size={28} />
             </div>
             <div className="login-brand-text">
-              <span className="login-brand-name">LMS MAPAN 4.0</span>
+              <span className="login-brand-name">Portal Guru & Siswa</span>
               <span className="login-brand-school">SMK Muhammadiyah 8 Medan</span>
             </div>
           </div>
 
           <div className="login-hero-text">
             <h1 className="login-hero-title">
-              Portal Belajar<br />
-              <span className="login-hero-gradient">Digital Siswa</span>
+              Satu Pintu Untuk<br />
+              <span className="login-hero-gradient">Guru dan Siswa</span>
             </h1>
             <p className="login-hero-desc">
-              Akses jadwal, tugas, nilai, dan materi pembelajaran vokasi
-              secara real-time kapan pun dan di mana pun.
+              Siswa masuk dengan NISN, guru masuk dengan username / NUPTK.
+              Sistem otomatis mengarahkan Anda ke portal yang sesuai.
             </p>
           </div>
 
@@ -110,7 +133,6 @@ export default function LoginSiswa() {
           </div>
         </div>
 
-        
         <div className="login-right-panel">
           <div className="login-form-card">
             <div className="login-form-header">
@@ -118,35 +140,39 @@ export default function LoginSiswa() {
                 <LogIn size={22} />
               </div>
               <div>
-                <h2 className="login-form-title">Masuk ke LMS</h2>
-                <p className="login-form-sub">Gunakan NISN dan kata sandi kamu</p>
+                <h2 className="login-form-title">Login Guru / Siswa</h2>
+                <p className="login-form-sub">
+                  {isNisnMode
+                    ? 'Mode siswa terdeteksi — masuk dengan NISN'
+                    : 'Masukkan NISN (siswa) atau username / NUPTK (guru)'}
+                </p>
               </div>
             </div>
 
             <form onSubmit={handleLogin} className="login-form" noValidate>
               <div className="login-field">
-                <label className="login-label" htmlFor="nisn-input">NISN</label>
+                <label className="login-label" htmlFor="portal-identifier">NISN / Username Guru</label>
                 <div className="login-input-wrap">
                   <User size={16} className="login-input-icon" />
                   <input
-                    id="nisn-input"
+                    id="portal-identifier"
                     type="text"
                     className="login-input"
-                    placeholder="Masukkan NISN kamu"
-                    value={nisn}
-                    onChange={(e) => setNisn(e.target.value)}
-                    maxLength={20}
+                    placeholder="Contoh: 0068192341 atau guru.demo"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    maxLength={40}
                     autoComplete="username"
                   />
                 </div>
               </div>
 
               <div className="login-field">
-                <label className="login-label" htmlFor="password-input">Kata Sandi</label>
+                <label className="login-label" htmlFor="portal-password">Kata Sandi</label>
                 <div className="login-input-wrap">
                   <Lock size={16} className="login-input-icon" />
                   <input
-                    id="password-input"
+                    id="portal-password"
                     type={showPassword ? 'text' : 'password'}
                     className="login-input"
                     placeholder="Masukkan kata sandi"
@@ -181,7 +207,7 @@ export default function LoginSiswa() {
                 ) : (
                   <>
                     <LogIn size={18} />
-                    <span>Masuk ke Portal LMS</span>
+                    <span>Masuk ke Portal</span>
                   </>
                 )}
               </button>
@@ -189,12 +215,15 @@ export default function LoginSiswa() {
 
             <div className="login-hint-box">
               <p className="login-hint-text">
-                <strong>Demo akun:</strong> NISN <code>0068192341</code> &bull; Password <code>mapan2026</code>
+                <strong>Demo siswa:</strong> NISN <code>0068192341</code> &bull; Password <code>mapan2026</code>
+              </p>
+              <p className="login-hint-text">
+                <strong>Demo guru:</strong> Username <code>guru.demo</code> &bull; Password <code>guru2026</code>
               </p>
             </div>
 
             <p className="login-admin-link">
-              Staf / Guru?{' '}
+              Administrator?{' '}
               <Link to="/login/admin" className="login-link">
                 Login Admin di sini
               </Link>

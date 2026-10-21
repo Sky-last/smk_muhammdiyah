@@ -5,12 +5,15 @@ import {
   DraggableCardBody,
   DraggableCardContainer,
 } from '@/components/ui/draggable-card'
-import { galeri } from '@/data/galeri'
+import { galeri as staticGaleri } from '@/data/galeri'
+import { useContent } from '../../context/ContentContext'
 import './Galeri.css'
 
 const layers = [20, 40, 10, 50, 30]
 
 export function Galeri() {
+  const { galeri } = useContent()
+  const items = galeri?.length ? galeri : staticGaleri
   const sectionRef = useRef(null)
   const inView = useInView(sectionRef, { amount: 0.2 })
   const hasEntered = useRef(false)
@@ -44,7 +47,7 @@ export function Galeri() {
         </div>
 
         <DraggableCardContainer className="galeri__stage">
-          {galeri.map((item, index) => (
+          {items.map((item, index) => (
             <DraggableCardBody
               key={`${resetKey}-${item.id}`}
               rotate={item.rotate}

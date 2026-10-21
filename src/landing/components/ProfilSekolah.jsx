@@ -4,6 +4,7 @@ import { Globe, Mail, MapPin, MousePointer2, Phone } from 'lucide-react'
 import { Tabs } from '@/components/ui/tabs'
 import { useTabActive } from '@/components/ui/tab-active'
 import { profil } from '@/data/profil'
+import { useContent } from '../../context/ContentContext'
 import './ProfilSekolah.css'
 
 const lanyardModule = import('@/components/ui/lanyard')
@@ -204,8 +205,48 @@ function IdentitasPanel({ data }) {
 }
 
 export function ProfilSekolah() {
-  const { sejarah, visiMisi, kepalaSekolah, identitas } = profil
+  const { profileExtras, schoolInfo } = useContent()
   const reduceMotion = useReducedMotion()
+
+  const sejarah = {
+    title: profileExtras?.sejarahJudul || profil.sejarah.title,
+    paragraphs: profileExtras?.sejarahParagraf?.length
+      ? profileExtras.sejarahParagraf
+      : profil.sejarah.paragraphs,
+    milestones: profileExtras?.sejarahMilestones?.length
+      ? profileExtras.sejarahMilestones
+      : profil.sejarah.milestones,
+  }
+
+  const visiMisi = {
+    visi: profileExtras?.visi || profil.visiMisi.visi,
+    misi: profileExtras?.misi?.length ? profileExtras.misi : profil.visiMisi.misi,
+    tujuan: profileExtras?.tujuan || profil.visiMisi.tujuan,
+  }
+
+  const kepalaSekolah = {
+    ...profil.kepalaSekolah,
+    name: schoolInfo?.principal || profil.kepalaSekolah.name,
+    greeting: profileExtras?.kepsekSambutan || profil.kepalaSekolah.greeting,
+    message: profileExtras?.kepsekPesan?.length
+      ? profileExtras.kepsekPesan
+      : profil.kepalaSekolah.message,
+  }
+
+  const identitas = {
+    ...profil.identitas,
+    detail: profil.identitas.detail.map((row) => {
+      if (row.label === 'Nama Sekolah' && schoolInfo?.name) return { ...row, value: schoolInfo.name }
+      if (row.label === 'NPSN' && schoolInfo?.npsn) return { ...row, value: schoolInfo.npsn }
+      return row
+    }),
+    address: schoolInfo?.address || profil.identitas.address,
+    contact: profil.identitas.contact.map((row) => {
+      if (row.label === 'Telepon' && schoolInfo?.hotline) return { ...row, value: schoolInfo.hotline }
+      if (row.label === 'Email' && schoolInfo?.email) return { ...row, value: schoolInfo.email }
+      return row
+    }),
+  }
 
   const reveal = (delay = 0) =>
     reduceMotion

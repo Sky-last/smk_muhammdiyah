@@ -1,12 +1,22 @@
 import AccordionGallery from '@/components/ui/accordion-gallery'
 import { ekstrakurikuler } from '@/data/ekstrakurikuler'
+import { useContent } from '../../context/ContentContext'
 import './Ekstrakurikuler.css'
 
+function waLink(name) {
+  const text = encodeURIComponent(
+    `Assalamu'alaikum saya ingin bertanya tentang ekstrakurikuler '${name}' di SMK Muhammadiyah 8 Medan.`,
+  )
+  return `https://wa.me/+6282165415890?text=${text}`
+}
+
 export function Ekstrakurikuler() {
-  const items = ekstrakurikuler.map((item) => ({
-    image: item.image,
+  const { eskul } = useContent()
+  const source = eskul?.length ? eskul : ekstrakurikuler
+  const items = source.map((item, i) => ({
+    image: item.image || ekstrakurikuler[i % ekstrakurikuler.length].image,
     label: item.name,
-    link: item.href,
+    link: item.href || waLink(item.name),
     target: '_blank',
     rel: 'noreferrer',
     alt: `Ekstrakurikuler ${item.name} SMK Muhammadiyah 8 Medan`,

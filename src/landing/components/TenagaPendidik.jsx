@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CometCard } from '@/components/ui/comet-card'
-import { teachers } from '@/data/teachers'
+import { teachers as staticTeachers } from '@/data/teachers'
+import { useContent } from '../../context/ContentContext'
 import './TenagaPendidik.css'
 
 function TeacherCard({ teacher }) {
@@ -71,9 +72,13 @@ function MarqueeRow({ items, direction }) {
 }
 
 export function TenagaPendidik() {
-  const midpoint = Math.ceil(teachers.length / 2)
-  const topRow = teachers.slice(0, midpoint)
-  const bottomRow = teachers.slice(midpoint)
+  const { teachers } = useContent()
+  const list = teachers?.length
+    ? teachers.map((t) => ({ id: t.id, name: t.name, role: t.role, photo: t.image }))
+    : staticTeachers
+  const midpoint = Math.ceil(list.length / 2)
+  const topRow = list.slice(0, midpoint)
+  const bottomRow = list.slice(midpoint)
 
   return (
     <section

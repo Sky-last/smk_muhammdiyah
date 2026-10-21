@@ -74,3 +74,12 @@ Cek admin (harus `t` untuk akun admin):
 ```sql
 select public.is_admin();
 ```
+
+---
+
+## Fase 5 (opsional): Galeri dinamis
+
+Jalankan `md/supabase_gallery.sql` di SQL Editor untuk membuat tabel `gallery`
+(publik baca, admin kelola) + seed 5 foto bawaan. Setelah itu bagian Galeri di
+beranda dan tab **Galeri** di CMS admin aktif; tanpa tabel ini landing tetap
+menampilkan galeri bawaan (hanya ada 404 tenang di console).

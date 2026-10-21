@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import ScrollStack, { ScrollStackItem } from '@/components/ui/scroll-stack'
 import { fasilitasPendukung, fasilitasUtama } from '@/data/fasilitas'
+import { useContent } from '../../context/ContentContext'
 import './Fasilitas.css'
 
 const icons = {
@@ -23,9 +24,26 @@ const icons = {
   library: Library,
 }
 
-const total = String(fasilitasUtama.length).padStart(2, '0')
-
 export function Fasilitas() {
+  const { facilities } = useContent()
+  const utama = facilities?.length
+    ? facilities.map((f, i) => {
+        const base = fasilitasUtama[i % fasilitasUtama.length]
+        return {
+          id: f.id ?? base.id,
+          name: f.title || base.name,
+          category: f.category || base.category,
+          icon: base.icon,
+          accent: base.accent,
+          image: f.image || base.image,
+          imageSmall: f.image || base.imageSmall,
+          description: f.description || base.description,
+          facts: f.tags?.length ? f.tags : base.facts,
+        }
+      })
+    : fasilitasUtama
+  const total = String(utama.length).padStart(2, '0')
+
   return (
     <section
       id="fasilitas"
@@ -62,7 +80,7 @@ export function Fasilitas() {
             smoothScroll={false}
             snap={false}
           >
-            {fasilitasUtama.map((item, index) => {
+            {utama.map((item, index) => {
               const Icon = icons[item.icon]
 
               return (
