@@ -34,6 +34,7 @@ const mapMajor = (m) => ({
   facilities: m.fasilitas || [],
   careers: m.karir || [],
   certifications: m.sertifikasi || [],
+  isActive: m.is_active !== false,
 });
 
 const mapTeacher = (t) => ({
@@ -344,6 +345,7 @@ export function ContentProvider({ children }) {
     },
     hero: HERO_DEFAULTS,
     majors: MAJORS_DATA,
+    allMajors: MAJORS_DATA,
     teachers: TEACHERS_DATA,
     eskul: [],
     facilities: [],
@@ -365,7 +367,7 @@ export function ContentProvider({ children }) {
       galleryRes,
     ] = await Promise.all([
       supabase.from('site_settings').select('key, value'),
-      supabase.from('majors').select('*').eq('is_active', true).order('kode'),
+      supabase.from('majors').select('*').order('kode'),
       supabase.from('teachers').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('eskul').select('*').eq('is_active', true).order('nama'),
       supabase.from('facilities').select('*').eq('is_active', true).order('sort_order'),
@@ -392,6 +394,12 @@ export function ContentProvider({ children }) {
       mappedTeachers.sort((a, b) => (a.role === 'Kepala Sekolah' ? -1 : b.role === 'Kepala Sekolah' ? 1 : 0));
     }
 
+    // Jurusan non-aktif tetap dibutuhkan CMS supaya bisa ditampilkan lagi,
+    // tetapi tidak boleh dipakai komponen landing page.
+    const mappedMajors = (majorsRes.data && majorsRes.data.length > 0)
+      ? majorsRes.data.map(mapMajor)
+      : MAJORS_DATA;
+
     setContent({
       schoolInfo,
       appearance: mapAppearance(settings),
@@ -410,7 +418,8 @@ export function ContentProvider({ children }) {
         kartuBelakang: settings.profil?.kartu_belakang || '',
       },
       hero: { ...HERO_DEFAULTS, ...(settings.hero || {}) },
-      majors: (majorsRes.data && majorsRes.data.length > 0) ? majorsRes.data.map(mapMajor) : MAJORS_DATA,
+      majors: mappedMajors.filter((m) => m.isActive !== false),
+      allMajors: mappedMajors,
       teachers: (mappedTeachers && mappedTeachers.length > 0) ? mappedTeachers : TEACHERS_DATA,
       eskul: (eskulRes.data || []).map(mapEskul),
       facilities: (facilitiesRes.data || []).map(mapFacility),
@@ -522,6 +531,7 @@ export function ContentProvider({ children }) {
         warna: m.color,
         warna_soft: m.colorSoft,
         ikon: m.icon,
+        is_active: m.isActive !== false,
       }).eq(m.dbId ? 'id' : 'kode', m.dbId || m.code);
       if (error) throw error;
     }
@@ -541,11 +551,21 @@ export function ContentProvider({ children }) {
         warna: data.warna || '#0284C7',
         warna_soft: data.warna_soft || '#E0F2FE',
         ikon: data.ikon || 'Network',
+        is_active: data.is_active === true,
       })
       .select()
       .single();
     if (error) throw error;
     return mapMajor(row);
+  };
+
+  const deleteMajor = async (id) => {
+    const { data: deleted, error } = await supabase
+      .from('majors').delete().eq('id', id).select('id');
+    if (error) throw error;
+    if (!deleted || deleted.length === 0) {
+      throw new Error('Ditolak database (RLS): akun Anda tidak punya hak hapus jurusan.');
+    }
   };
 
   const updateTeachers = async (teachers) => {
@@ -586,23 +606,41 @@ export function ContentProvider({ children }) {
   };
 
   const createEskul = async (data = {}) => {
-    const { data: row, error } = await supabase
-      .from('eskul')
-      .insert({
-        nama: data.nama || 'Eskul Baru',
-        kategori: data.kategori || 'Olahraga & Seni',
-        image_url: data.image_url || null,
-        warna: data.warna || '#e55a00',
-        warna_soft: data.warna_soft || '#fff7ed',
-        deskripsi: data.deskripsi || '',
-        jadwal: data.jadwal || '',
-        pembina: data.pembina || '',
-        prestasi: data.prestasi || '',
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    return mapEskul(row);
+    let nama = data.nama || 'Eskul Baru';
+    let attempts = 0;
+    while (attempts < 5) {
+      const { data: row, error } = await supabase
+        .from('eskul')
+        .insert({
+          nama,
+          kategori: data.kategori || 'Olahraga & Seni',
+          image_url: data.image_url || null,
+          warna: data.warna || '#e55a00',
+          warna_soft: data.warna_soft || '#fff7ed',
+          deskripsi: data.deskripsi || '',
+          jadwal: data.jadwal || '',
+          pembina: data.pembina || '',
+          prestasi: data.prestasi || '',
+        })
+        .select()
+        .single();
+
+      if (!error) return mapEskul(row);
+
+      const isDuplicate =
+        error.code === '23505' ||
+        String(error.message || '').includes('nama') ||
+        String(error.details || '').includes('Key (nama)');
+
+      if (isDuplicate) {
+        attempts++;
+        const rand = Math.floor(100 + Math.random() * 900);
+        nama = `Eskul Baru ${Date.now().toString().slice(-4)}${rand}`;
+        continue;
+      }
+
+      throw error;
+    }
   };
 
   const deleteEskul = async (id) => {
@@ -769,22 +807,42 @@ export function ContentProvider({ children }) {
     setContactMessages((prev) => prev.filter((m) => m.id !== id));
   };
 
-  const createTeacher = async (data) => {
-    const { data: row, error } = await supabase
-      .from('teachers')
-      .insert({
-        nama: data.nama,
-        jabatan: data.jabatan || null,
-        department: data.department || null,
-        email: data.email || null,
-        jam_kerja: data.jam_kerja || null,
-        bio: data.bio || null,
-        sertifikasi: data.sertifikasi || [],
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    return row;
+  const createTeacher = async (data = {}) => {
+    let nama = data.nama || 'Guru Baru, S.Pd';
+    let attempts = 0;
+    while (attempts < 5) {
+      const { data: row, error } = await supabase
+        .from('teachers')
+        .insert({
+          nama,
+          jabatan: data.jabatan || null,
+          department: data.department || null,
+          email: data.email || null,
+          jam_kerja: data.jam_kerja || null,
+          bio: data.bio || null,
+          sertifikasi: data.sertifikasi || [],
+          is_active: true,
+        })
+        .select()
+        .single();
+
+      if (!error) return row;
+
+      // Tangani duplicate key constraint teachers_nama_key (PostgreSQL error code 23505)
+      const isDuplicate =
+        error.code === '23505' ||
+        String(error.message || '').includes('teachers_nama_key') ||
+        String(error.details || '').includes('Key (nama)');
+
+      if (isDuplicate) {
+        attempts++;
+        const rand = Math.floor(100 + Math.random() * 900);
+        nama = `Guru Baru ${Date.now().toString().slice(-4)}${rand}, S.Pd`;
+        continue;
+      }
+
+      throw error;
+    }
   };
 
   const deleteTeacher = async (id) => {
@@ -840,6 +898,7 @@ export function ContentProvider({ children }) {
       profileExtras: content.profileExtras,
       hero: content.hero,
       majors: content.majors,
+      allMajors: content.allMajors,
       teachers: content.teachers,
       eskul: content.eskul,
       facilities: content.facilities,
@@ -854,6 +913,7 @@ export function ContentProvider({ children }) {
       updateSectionCopy,
       updateMajors,
       createMajor,
+      deleteMajor,
       updateTeachers,
       updateEskul,
       createEskul,

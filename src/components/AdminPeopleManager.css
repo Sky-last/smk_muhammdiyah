@@ -154,35 +154,41 @@
 .apm-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 1200;
-  /* Scram terang (bukan gelap) agar halaman di belakang tidak terlihat hitam */
-  background: rgba(248, 250, 252, 0.72);
-  backdrop-filter: blur(5px);
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
+  overflow-y: auto;
 }
 
 .apm-modal {
-  width: min(540px, 100%);
-  max-height: 88vh;
-  overflow-y: auto;
+  width: min(560px, 100%);
+  max-height: min(92vh, 680px);
+  display: flex;
+  flex-direction: column;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  border-radius: 18px;
+  box-shadow: 0 25px 60px -12px rgba(15, 23, 42, 0.35);
   color: #0f172a;
+  overflow: hidden;
+  margin: auto;
+  position: relative;
 }
 
 .apm-modal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 18px;
-  padding-bottom: 14px;
+  padding: 18px 24px;
+  margin-bottom: 0;
   border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  flex-shrink: 0;
 }
 
 .apm-modal-head h4 {
@@ -204,6 +210,21 @@
 .apm-modal-close:hover {
   color: #0f172a;
   background: #f1f5f9;
+}
+
+.apm-modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.apm-modal-body {
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .apm-form-grid {
@@ -311,9 +332,16 @@
 
 .apm-modal-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 6px;
+  padding: 14px 24px;
+  margin-top: 0;
+  border-top: 1px solid #f1f5f9;
+  background: #f8fafc;
+  flex-shrink: 0;
+  border-bottom-left-radius: 18px;
+  border-bottom-right-radius: 18px;
 }
 
 .apm-btn-ghost {

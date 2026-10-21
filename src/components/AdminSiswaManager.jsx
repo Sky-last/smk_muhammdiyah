@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   GraduationCap, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function AdminSiswaManager({ onNotify }) {
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
@@ -55,6 +57,7 @@ export default function AdminSiswaManager({ onNotify }) {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setModalError('');
     try {
       if (form.mode === 'add') {
         const { error: err } = await supabase.rpc('admin_create_siswa', {
@@ -88,6 +91,7 @@ export default function AdminSiswaManager({ onNotify }) {
       await load();
     } catch (err) {
       setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -118,6 +122,7 @@ export default function AdminSiswaManager({ onNotify }) {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setModalError('');
     try {
       const { error: err } = await supabase.rpc('admin_reset_password', {
         p_user_id: resetTarget.user_id,
@@ -129,6 +134,7 @@ export default function AdminSiswaManager({ onNotify }) {
       setResetPw('');
     } catch (err) {
       setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -148,7 +154,11 @@ export default function AdminSiswaManager({ onNotify }) {
           </button>
           <button
             className="btn btn-primary"
-            onClick={() => { setError(''); setForm({ mode: 'add', ...emptyForm }); }}
+            onClick={() => {
+              setError('');
+              setModalError('');
+              setForm({ mode: 'add', ...emptyForm });
+            }}
           >
             <UserPlus size={16} />
             <span>Tambah Siswa</span>
@@ -213,6 +223,7 @@ export default function AdminSiswaManager({ onNotify }) {
                           title="Edit data siswa"
                           onClick={() => {
                             setError('');
+                            setModalError('');
                             setForm({
                               mode: 'edit',
                               id: s.id,
@@ -231,7 +242,12 @@ export default function AdminSiswaManager({ onNotify }) {
                           <button
                             className="apm-btn-small"
                             title="Reset kata sandi akun"
-                            onClick={() => { setError(''); setResetPw(''); setResetTarget(acc); }}
+                            onClick={() => {
+                              setError('');
+                              setModalError('');
+                              setResetPw('');
+                              setResetTarget(acc);
+                            }}
                           >
                             <KeyRound size={13} />
                             Reset Sandi
@@ -254,7 +270,7 @@ export default function AdminSiswaManager({ onNotify }) {
         </table>
       </div>
 
-      {form && (
+      {form && createPortal(
         <div className="apm-modal-overlay" onClick={() => setForm(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -264,65 +280,76 @@ export default function AdminSiswaManager({ onNotify }) {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="apm-form-grid">
-              <div className="apm-field apm-field-full">
-                <label>Nama lengkap *</label>
-                <input className="apm-input" value={form.nama} onChange={set('nama')} placeholder="Mis. Rian Pratama" required />
-              </div>
-              <div className="apm-field">
-                <label>NISN *</label>
-                <input
-                  className="apm-input"
-                  value={form.nisn}
-                  onChange={(e) => setForm((f) => ({ ...f, nisn: e.target.value.replace(/[^0-9]/g, '') }))}
-                  placeholder="10 digit NISN"
-                  required
-                />
-              </div>
-              <div className="apm-field">
-                <label>Kelas</label>
-                <select className="apm-select" value={form.class_id} onChange={set('class_id')}>
-                  <option value="">— Tanpa kelas —</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>{c.nama}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="apm-field">
-                <label>No. HP / WhatsApp</label>
-                <input className="apm-input" value={form.no_hp} onChange={set('no_hp')} placeholder="08xxxxxxxxxx" />
-              </div>
-              <div className="apm-field">
-                <label>Alamat</label>
-                <input className="apm-input" value={form.alamat} onChange={set('alamat')} placeholder="Kec., Kota" />
-              </div>
+            <form onSubmit={handleSubmit} className="apm-modal-form">
+              <div className="apm-modal-body">
+                {modalError && (
+                  <div className="apm-error-box" role="alert" style={{ marginBottom: 16 }}>
+                    <AlertCircle size={16} />
+                    <span>{modalError}</span>
+                  </div>
+                )}
 
-              {form.mode === 'add' && (
-                <>
-                  <label className="apm-checkbox">
+                <div className="apm-form-grid">
+                  <div className="apm-field apm-field-full">
+                    <label>Nama lengkap *</label>
+                    <input className="apm-input" value={form.nama} onChange={set('nama')} placeholder="Mis. Rian Pratama" required />
+                  </div>
+                  <div className="apm-field">
+                    <label>NISN *</label>
                     <input
-                      type="checkbox"
-                      checked={form.buat_akun}
-                      onChange={(e) => setForm((f) => ({ ...f, buat_akun: e.target.checked }))}
+                      className="apm-input"
+                      value={form.nisn}
+                      onChange={(e) => setForm((f) => ({ ...f, nisn: e.target.value.replace(/[^0-9]/g, '') }))}
+                      placeholder="10 digit NISN"
+                      required
                     />
-                    Sekalian buatkan akun login LMS siswa
-                  </label>
-                  {form.buat_akun && (
-                    <div className="apm-account-box">
-                      <div className="apm-field apm-field-full">
-                        <label>Kata sandi awal * (min. 6 karakter)</label>
-                        <input className="apm-input" type="text" value={form.password} onChange={set('password')} placeholder="mis. mapan2026" required minLength={6} />
-                      </div>
-                      <div className="apm-hint">
-                        Akun dibuat sebagai <code>{(form.nisn || 'NISN')}@siswa.smkmuh8.sch.id</code> dengan
-                        role <code>siswa</code> — sama dengan format login di halaman LMS.
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
+                  </div>
+                  <div className="apm-field">
+                    <label>Kelas</label>
+                    <select className="apm-select" value={form.class_id} onChange={set('class_id')}>
+                      <option value="">— Tanpa kelas —</option>
+                      {classes.map((c) => (
+                        <option key={c.id} value={c.id}>{c.nama}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="apm-field">
+                    <label>No. HP / WhatsApp</label>
+                    <input className="apm-input" value={form.no_hp} onChange={set('no_hp')} placeholder="08xxxxxxxxxx" />
+                  </div>
+                  <div className="apm-field">
+                    <label>Alamat</label>
+                    <input className="apm-input" value={form.alamat} onChange={set('alamat')} placeholder="Kec., Kota" />
+                  </div>
 
-              <div className="apm-modal-actions apm-field-full">
+                  {form.mode === 'add' && (
+                    <>
+                      <label className="apm-checkbox apm-field-full">
+                        <input
+                          type="checkbox"
+                          checked={form.buat_akun}
+                          onChange={(e) => setForm((f) => ({ ...f, buat_akun: e.target.checked }))}
+                        />
+                        Sekalian buatkan akun login LMS siswa
+                      </label>
+                      {form.buat_akun && (
+                        <div className="apm-account-box apm-field-full">
+                          <div className="apm-field">
+                            <label>Kata sandi awal * (min. 6 karakter)</label>
+                            <input className="apm-input" type="text" value={form.password} onChange={set('password')} placeholder="mis. mapan2026" required minLength={6} />
+                          </div>
+                          <div className="apm-hint" style={{ marginTop: 8 }}>
+                            Akun dibuat sebagai <code>{(form.nisn || 'NISN')}@siswa.smkmuh8.sch.id</code> dengan
+                            role <code>siswa</code> — format login LMS.
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="apm-modal-actions">
                 <button type="button" className="apm-btn-ghost" onClick={() => setForm(null)}>Batal</button>
                 <button type="submit" className="apm-btn-solid" disabled={saving}>
                   <GraduationCap size={15} />
@@ -331,10 +358,11 @@ export default function AdminSiswaManager({ onNotify }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {resetTarget && (
+      {resetTarget && createPortal(
         <div className="apm-modal-overlay" onClick={() => setResetTarget(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -343,24 +371,32 @@ export default function AdminSiswaManager({ onNotify }) {
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleReset} className="apm-form-grid">
-              <div className="apm-hint">
-                Akun: <code>{resetTarget.email}</code> ({resetTarget.nama})
+            <form onSubmit={handleReset} className="apm-modal-form">
+              <div className="apm-modal-body">
+                {modalError && (
+                  <div className="apm-error-box" role="alert" style={{ marginBottom: 16 }}>
+                    <AlertCircle size={16} />
+                    <span>{modalError}</span>
+                  </div>
+                )}
+                <div className="apm-hint" style={{ marginBottom: 14 }}>
+                  Akun: <code>{resetTarget.email}</code> ({resetTarget.nama})
+                </div>
+                <div className="apm-field apm-field-full">
+                  <label>Kata sandi baru * (min. 6 karakter)</label>
+                  <input
+                    className="apm-input"
+                    type="text"
+                    value={resetPw}
+                    onChange={(e) => setResetPw(e.target.value)}
+                    placeholder="Kata sandi baru"
+                    required
+                    minLength={6}
+                    autoFocus
+                  />
+                </div>
               </div>
-              <div className="apm-field apm-field-full">
-                <label>Kata sandi baru * (min. 6 karakter)</label>
-                <input
-                  className="apm-input"
-                  type="text"
-                  value={resetPw}
-                  onChange={(e) => setResetPw(e.target.value)}
-                  placeholder="Kata sandi baru"
-                  required
-                  minLength={6}
-                  autoFocus
-                />
-              </div>
-              <div className="apm-modal-actions apm-field-full">
+              <div className="apm-modal-actions">
                 <button type="button" className="apm-btn-ghost" onClick={() => setResetTarget(null)}>Batal</button>
                 <button type="submit" className="apm-btn-solid" disabled={saving}>
                   <KeyRound size={15} />
@@ -369,7 +405,8 @@ export default function AdminSiswaManager({ onNotify }) {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

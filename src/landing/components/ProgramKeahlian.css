@@ -149,7 +149,12 @@
 
 .program-stage {
   --gap: 18px;
-  --card-w: min(276px, calc((100vw - 94px) / 4));
+  --count: 4;
+  --stage-w: min(1160px, 100vw - 40px);
+  --card-w: min(
+    276px,
+    calc((var(--stage-w) - (var(--count) - 1) * var(--gap)) / var(--count))
+  );
   --card-h: 560px;
   position: relative;
   height: var(--card-h);
@@ -217,11 +222,21 @@
   height: 18px;
 }
 
+/* Saat teks dari CMS terlalu panjang, hanya blok gambar yang menyusut. */
+.program-card__top,
+.program-card__name,
+.program-card__desc,
+.program-card__features,
+.program-card__cta {
+  flex: 0 0 auto;
+}
+
 .program-card__media {
   position: relative;
   display: grid;
   place-items: center;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-height: 150px;
   width: 100%;
   aspect-ratio: 1 / 1;
   height: auto;
@@ -256,6 +271,10 @@
 }
 
 .program-card__badge {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid var(--program-chip-border);
@@ -293,6 +312,11 @@
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--program-card-body);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+  overflow: hidden;
   transition: color 0.45s ease;
 }
 
@@ -330,7 +354,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-top: 14px;
+  margin-top: auto;
+  padding-top: 14px;
   font-size: 12.5px;
   font-weight: 700;
   color: var(--program-card-ink);
@@ -367,7 +392,7 @@
 
   .program-stage.is-open .program-card {
     transform: translate3d(
-        calc((var(--i) - 1.5) * (var(--card-w) + var(--gap))),
+        calc((var(--i) - (var(--count) - 1) / 2) * (var(--card-w) + var(--gap))),
         0,
         0
       )
@@ -383,6 +408,40 @@
   .program-stage:not(.is-open) .program-card:nth-child(n + 2)
     .program-card__cta {
     opacity: 0;
+  }
+
+  /* Lebih dari 4 jurusan: grid yang wrap supaya tetap sejajar & tidak keluar layar. */
+  .program-stage.program-stage--grid {
+    position: static;
+    height: auto;
+    margin-top: 48px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: var(--gap);
+  }
+
+  .program-stage.program-stage--grid .program-card {
+    position: static;
+    top: auto;
+    left: auto;
+    width: auto;
+    height: auto;
+    min-height: 520px;
+    margin: 0;
+    transform: none;
+    opacity: 0;
+    translate: 0 26px;
+    transition:
+      opacity 0.6s ease calc(var(--i) * 80ms),
+      translate 0.6s ease calc(var(--i) * 80ms),
+      background-color 0.45s ease,
+      border-color 0.45s ease,
+      box-shadow 0.45s ease;
+  }
+
+  .program-stage.program-stage--grid.is-open .program-card {
+    opacity: 1;
+    translate: 0 0;
   }
 }
 
