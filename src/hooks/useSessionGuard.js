@@ -6,10 +6,15 @@ import {
 
 export const SESSION_NOTICE = {
   expired: `Sesi kamu berakhir karena lebih dari ${GRACE_MINUTES} menit tidak aktif. Silakan masuk lagi.`,
-  revoked: 'Akun ini login di perangkat lain. Sesi di perangkat ini berakhir.',
+  revoked: 'Sesi di perangkat ini sudah berakhir karena akun dipakai di perangkat lain.',
   idle: `Sesi berakhir karena tidak aktif lebih dari ${GRACE_MINUTES} menit.`,
   logout: 'Sesi ini sudah berakhir. Silakan masuk lagi.',
 };
+
+/** Perangkat baru ditolak karena akun masih aktif di perangkat lain. */
+export const conflictNotice = (label) =>
+  `Akun ini sedang aktif di ${label || 'perangkat lain'}. `
+  + `Keluar dulu di perangkat itu, atau tunggu ${GRACE_MINUTES} menit tanpa aktivitas di sana.`;
 
 const HEARTBEAT_MS = 30000;
 
@@ -53,6 +58,11 @@ export function useSessionGuard(user) {
       }
       if (result.status === 'revoked') {
         await kick(SESSION_NOTICE.revoked);
+        return;
+      }
+      if (result.status === 'conflict') {
+        // Akun masih dipakai di perangkat lain -> perangkat ini yang mundur.
+        await kick(conflictNotice(result.otherLabel));
         return;
       }
 

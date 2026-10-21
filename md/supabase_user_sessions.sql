@@ -1,7 +1,9 @@
 -- ============================================================
 -- SESI PENGGUNA: 1 AKUN = 1 PERANGKAT
--- - Login di perangkat baru otomatis menendang sesi perangkat lama.
--- - Sesi yang ditinggalkan > 5 menit dianggap logout (grace period).
+-- - Sesi aktif di perangkat A -> login di perangkat B DITOLAK.
+--   Perangkat A tidak ikut keluar.
+-- - Sesi yang ditinggalkan > 5 menit dianggap logout (grace period),
+--   jadi perangkat B baru boleh masuk setelah itu.
 -- Jalankan manual di Supabase SQL Editor. Idempotent & aman diulang.
 -- ============================================================
 
@@ -39,20 +41,32 @@ create policy "user baca sesi sendiri"
 -- Semua penulisan lewat RPC SECURITY DEFINER di bawah, jadi tidak ada
 -- policy insert/update/delete untuk client.
 
--- ---------- 3. RPC: klaim sesi (login / pindah perangkat) ----------
+-- ---------- 3. RPC: klaim sesi (PERANGKAT LAMA MENANG) ----------
+-- Perangkat lain yang masih aktif TIDAK dicabut; login baru ditolak
+-- dengan status 'conflict'. Slot baru bebas setelah perangkat lama
+-- ditinggal melewati masa tenggang (default 5 menit).
+drop function if exists public.claim_user_session(text, text);
+
 create or replace function public.claim_user_session(
   p_device_id text,
-  p_device_label text default null
+  p_device_label text default null,
+  p_grace_minutes integer default 5
 )
-returns table (session_id uuid, kicked integer)
+returns table (
+  status text,
+  session_id uuid,
+  other_device_label text,
+  other_last_seen timestamptz
+)
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_active public.user_sessions%rowtype;
   v_id uuid;
-  v_kicked integer := 0;
+  v_grace integer := greatest(coalesce(p_grace_minutes, 5), 1);
 begin
   if v_uid is null then
     raise exception 'not authenticated';
@@ -61,43 +75,60 @@ begin
     raise exception 'device_id wajib diisi';
   end if;
 
-  -- Tendang semua sesi aktif milik perangkat lain.
-  with revoked as (
-    update public.user_sessions
-       set revoked_at = now(),
-           revoked_reason = 'login_device_lain'
-     where user_id = v_uid
-       and revoked_at is null
-       and device_id <> p_device_id
-    returning 1
-  )
-  select count(*) into v_kicked from revoked;
-
-  -- Ambil sesi aktif perangkat ini (kalau ada).
-  select s.id into v_id
+  select * into v_active
     from public.user_sessions s
    where s.user_id = v_uid
-     and s.device_id = p_device_id
      and s.revoked_at is null
-   order by s.created_at desc
+   order by s.last_seen desc
    limit 1;
 
-  if v_id is null then
-    insert into public.user_sessions (user_id, device_id, device_label)
-    values (v_uid, p_device_id, nullif(trim(coalesce(p_device_label, '')), ''))
-    returning id into v_id;
-  else
-    update public.user_sessions
-       set last_seen = now(),
-           device_label = coalesce(nullif(trim(coalesce(p_device_label, '')), ''), device_label)
-     where id = v_id;
+  if found then
+    -- Perangkat yang sama: cukup segarkan heartbeat.
+    if v_active.device_id = p_device_id then
+      update public.user_sessions s
+         set last_seen = now(),
+             device_label = coalesce(nullif(trim(coalesce(p_device_label, '')), ''), s.device_label)
+       where s.id = v_active.id;
+
+      return query select 'ok'::text, v_active.id, null::text, null::timestamptz;
+      return;
+    end if;
+
+    -- Perangkat lain masih aktif -> tolak perangkat baru, sesi lama tetap hidup.
+    if v_active.last_seen > now() - make_interval(mins => v_grace) then
+      return query
+        select 'conflict'::text, null::uuid, v_active.device_label, v_active.last_seen;
+      return;
+    end if;
+
+    -- Ditinggal melewati masa tenggang -> anggap logout, slot dibebaskan.
+    update public.user_sessions s
+       set revoked_at = now(),
+           revoked_reason = 'idle_timeout'
+     where s.id = v_active.id;
   end if;
 
-  return query select v_id, v_kicked;
+  insert into public.user_sessions (user_id, device_id, device_label)
+  values (v_uid, p_device_id, nullif(trim(coalesce(p_device_label, '')), ''))
+  returning id into v_id;
+
+  return query select 'ok'::text, v_id, null::text, null::timestamptz;
+
+exception
+  when unique_violation then
+    select * into v_active
+      from public.user_sessions s
+     where s.user_id = v_uid
+       and s.revoked_at is null
+     order by s.last_seen desc
+     limit 1;
+
+    return query
+      select 'conflict'::text, null::uuid, v_active.device_label, v_active.last_seen;
 end;
 $$;
 
-grant execute on function public.claim_user_session(text, text) to authenticated;
+grant execute on function public.claim_user_session(text, text, integer) to authenticated;
 
 -- ---------- 4. RPC: cek sesi saat halaman dibuka kembali ----------
 -- Hasil: 'ok' | 'expired' | 'revoked' | 'none'

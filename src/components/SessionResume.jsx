@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
-import { SESSION_NOTICE } from '../hooks/useSessionGuard';
-import { ensureSession, setNotice } from '../lib/sessionGuard';
+import { SESSION_NOTICE, conflictNotice } from '../hooks/useSessionGuard';
+import { ensureSession, resetSessionCache, setNotice } from '../lib/sessionGuard';
 
 const DASHBOARD_BY_ROLE = {
   guru: '/guru/dashboard',
@@ -36,9 +36,14 @@ export default function SessionResume() {
 
       try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
 
-      if (result.status === 'expired' || result.status === 'revoked') {
-        const message = result.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked;
+      if (result.status === 'expired' || result.status === 'revoked' || result.status === 'conflict') {
+        const message = result.status === 'expired'
+          ? SESSION_NOTICE.expired
+          : result.status === 'revoked'
+            ? SESSION_NOTICE.revoked
+            : conflictNotice(result.otherLabel);
         setNotice(message);
+        resetSessionCache();
         try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
         return;
       }

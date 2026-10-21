@@ -83,19 +83,33 @@ export function takeNotice() {
 const isUnsupported = (error) =>
   /PGRST202|does not exist|Could not find the function|schema cache/i.test(String(error?.message || ''));
 
-/** Klaim sesi untuk perangkat ini; perangkat lain otomatis ditendang. */
+/**
+ * Klaim sesi untuk perangkat ini.
+ * Hasil: { status: 'ok' | 'conflict' | 'unsupported', sessionId, otherLabel, otherLastSeen }
+ *
+ * 'conflict' = akun sedang aktif di perangkat lain (masih dalam masa tenggang).
+ * Perangkat lama MENANG; perangkat ini harus ditolak, bukan menendang yang lama.
+ */
 export async function claimUserSession() {
   const { data, error } = await supabase.rpc('claim_user_session', {
     p_device_id: getDeviceId(),
     p_device_label: deviceLabel(),
+    p_grace_minutes: GRACE_MINUTES,
   });
   if (error) {
-    if (isUnsupported(error)) return { unsupported: true, kicked: 0 };
+    if (isUnsupported(error)) return { status: 'ok', unsupported: true };
     throw error;
   }
   const row = Array.isArray(data) ? data[0] : data;
-  if (row?.session_id) setSessionId(row.session_id);
-  return { sessionId: row?.session_id || '', kicked: Number(row?.kicked) || 0 };
+  const status = row?.status === 'conflict' ? 'conflict' : 'ok';
+  if (status === 'ok' && row?.session_id) setSessionId(row.session_id);
+  return {
+    status,
+    sessionId: row?.session_id || '',
+    otherLabel: row?.other_device_label || '',
+    otherLastSeen: row?.other_last_seen || null,
+    unsupported: false,
+  };
 }
 
 /** Hasil: 'ok' | 'expired' | 'revoked' | 'none' | 'unsupported' */
@@ -150,12 +164,22 @@ export function cancelFreshLogin() {
   freshLogin = false;
 }
 
+const hasilClaim = (claim) => {
+  if (claim.status === 'conflict') {
+    return {
+      status: 'conflict',
+      otherLabel: claim.otherLabel || '',
+      otherLastSeen: claim.otherLastSeen || null,
+    };
+  }
+  markLocalSeen();
+  return { status: 'ok', unsupported: !!claim.unsupported };
+};
+
 async function runEnsure() {
   if (freshLogin) {
     freshLogin = false;
-    const claim = await claimUserSession();
-    markLocalSeen();
-    return { status: 'ok', kicked: claim.kicked || 0, unsupported: !!claim.unsupported };
+    return hasilClaim(await claimUserSession());
   }
 
   const state = await resumeUserSession();
@@ -166,10 +190,9 @@ async function runEnsure() {
   }
 
   if (state === 'none') {
-    // Perangkat ini belum punya sesi (baris hilang / browser baru) -> klaim.
-    const claim = await claimUserSession();
-    markLocalSeen();
-    return { status: 'ok', kicked: claim.kicked || 0, unsupported: !!claim.unsupported };
+    // Perangkat ini belum punya sesi (baris hilang / browser baru).
+    // Kalau perangkat lain masih aktif, klaim akan ditolak sebagai 'conflict'.
+    return hasilClaim(await claimUserSession());
   }
 
   if (state === 'unsupported') return { status: 'ok', unsupported: true };
