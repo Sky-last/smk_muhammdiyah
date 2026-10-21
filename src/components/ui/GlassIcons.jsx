@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import './GlassIcons.css';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -432,11 +432,11 @@ export default function GlassIcons({
   const labelRefs = useRef([]);
   const engineRef = useRef(null);
   const [gpu, setGpu] = useState(false);
-  const [liquid, setLiquid] = useState(false);
-  const [maps, setMaps] = useState(null);
+  const [liquid] = useState(supportsLiquid);
   const tile = Math.max(24, Math.round(size));
   const radius = Math.round((tile / 2) * clamp(roundness, 0, 1));
   const edge = Math.max(2, Math.round(tile * 0.26 * clamp(bevel, 0, 1)));
+  const maps = useMemo(() => buildMaps(tile, radius, edge), [tile, radius, edge]);
   const plateMode = PLATES.includes(plate) ? plate : 'tilt';
   const hoverMode = HOVERS.includes(hover) ? hover : 'lift';
   const labelMode = LABELS.includes(labels) ? labels : 'hover';
@@ -465,15 +465,10 @@ export default function GlassIcons({
     colorKey: colors.join('|')
   };
   const settingsRef = useRef(settings);
-  settingsRef.current = settings;
 
-  useEffect(() => {
-    setLiquid(supportsLiquid());
-  }, []);
-
-  useEffect(() => {
-    setMaps(buildMaps(tile, radius, edge));
-  }, [tile, radius, edge]);
+  useIsomorphicLayoutEffect(() => {
+    settingsRef.current = settings;
+  });
 
   useEffect(() => {
     const root = rootRef.current;

@@ -28,12 +28,11 @@ export default function AdminGuruManager({ onNotify }) {
   const [resetPw, setResetPw] = useState('');
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
     const [tRes, aRes] = await Promise.all([
       supabase.from('teachers').select('*').order('nama'),
       supabase.rpc('admin_list_accounts'),
     ]);
+    setError('');
     if (tRes.error) setError('Gagal memuat data guru: ' + tRes.error.message);
     if (aRes.error && aRes.error.message !== 'Akses ditolak: hanya admin yang boleh melihat daftar akun.') {
       setError((prev) => prev || 'Gagal memuat daftar akun: ' + aRes.error.message);
@@ -43,7 +42,7 @@ export default function AdminGuruManager({ onNotify }) {
     setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { queueMicrotask(load); }, [load]);
 
   const accByProfile = {};
   accounts.forEach((a) => { accByProfile[a.user_id] = a; });

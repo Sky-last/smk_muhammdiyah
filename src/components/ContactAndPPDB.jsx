@@ -12,12 +12,11 @@ import {
   Navigation,
   ExternalLink
 } from 'lucide-react';
-import { SCHOOL_INFO } from '../data/schoolData';
 import { useContent } from '../context/ContentContext';
 import './ContactAndPPDB.css';
 
 export default function ContactAndPPDB() {
-  const { schoolInfo = SCHOOL_INFO, addContactMessage } = useContent();
+  const { addContactMessage } = useContent();
   const [formData, setFormData] = useState({
     name: '',
     email: '',

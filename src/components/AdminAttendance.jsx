@@ -34,8 +34,6 @@ export default function AdminAttendance() {
   const [cari, setCari] = useState('');
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setError('');
     try {
       const [cls, stu, att] = await Promise.all([
         supabase.from('classes').select('id, nama, tingkat').order('nama'),
@@ -48,6 +46,7 @@ export default function AdminAttendance() {
           .order('tanggal', { ascending: false })
           .limit(5000),
       ]);
+      setError('');
       if (cls.error) throw cls.error;
       if (stu.error) throw stu.error;
       if (att.error) throw att.error;
@@ -61,7 +60,7 @@ export default function AdminAttendance() {
     }
   }, [dari, sampai]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => { queueMicrotask(loadData); }, [loadData]);
 
   const namaKelas = useMemo(
     () => new Map(classes.map((c) => [c.id, c.nama])),

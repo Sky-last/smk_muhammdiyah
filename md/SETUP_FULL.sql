@@ -1113,6 +1113,7 @@ create table if not exists public.eskul (
   id uuid primary key default gen_random_uuid(),
   nama text unique not null,
   kategori text,
+  image_url text,
   warna text,
   warna_soft text,
   deskripsi text,
@@ -1163,6 +1164,9 @@ alter table public.materials
 
 alter table public.students
   add column if not exists nisn text unique;
+
+alter table public.eskul
+  add column if not exists image_url text;
 
 -- ============================================================
 -- F. PPDB: selaraskan status dengan frontend

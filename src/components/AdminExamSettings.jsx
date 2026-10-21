@@ -40,8 +40,6 @@ export default function AdminExamSettings({ hideHeader = false }) {
   };
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    setError('');
     try {
       const [setRes, exRes, atRes] = await Promise.all([
         supabase.from('site_settings').select('value').eq('key', 'ujian').maybeSingle(),
@@ -56,6 +54,7 @@ export default function AdminExamSettings({ hideHeader = false }) {
           .order('dimulai_at', { ascending: false }),
       ]);
 
+      setError('');
       if (setRes.error) throw setRes.error;
       if (exRes.error) throw exRes.error;
 
@@ -80,7 +79,7 @@ export default function AdminExamSettings({ hideHeader = false }) {
   }, []);
 
   useEffect(() => {
-    loadData();
+    queueMicrotask(loadData);
   }, [loadData]);
 
   const handleToggleFitur = async () => {

@@ -41,6 +41,7 @@ const TIPE_META = {
   video: { label: 'Video Pembelajaran', icon: Video, tone: 'is-video' },
   link: { label: 'Tautan Referensi', icon: Link2, tone: 'is-link' },
   file: { label: 'Dokumen / Berkas', icon: FileText, tone: 'is-file' },
+  teks: { label: 'Materi Teks', icon: FileText, tone: 'is-file' },
 };
 
 export default function MaterialViewerModal({ open, material, subjectName, teacherName, onClose }) {

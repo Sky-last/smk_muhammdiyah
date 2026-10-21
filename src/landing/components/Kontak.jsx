@@ -9,56 +9,18 @@ import {
   Send,
 } from 'lucide-react'
 import DotGrid from '@/components/ui/dot-grid'
-import { profil } from '@/data/profil'
 import { useContent } from '../../context/ContentContext'
 import './Kontak.css'
 
-const WHATSAPP_NUMBER = '6282165415890'
-const MAPS_URL = 'https://maps.app.goo.gl/7QVjJmF8Z7sJepAK6'
+function waLink(number, text) {
+  return `https://wa.me/${number.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
+}
 
-const phone =
-  profil.identitas.contact.find((item) => item.label === 'Telepon')?.value ??
-  '(061) 8229601'
-const email =
-  profil.identitas.contact.find((item) => item.label === 'Email')?.value ??
-  'smkmd08medan@gmail.com'
-const website =
-  profil.identitas.contact.find((item) => item.label === 'Website')?.value ??
-  'smkmuhammadiyah08.sch.id'
-
-const phoneHref = `tel:+62${phone.replace(/\D/g, '').replace(/^0/, '')}`
-const whatsappHref = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-  "Assalamu'alaikum, saya ingin bertanya kepada Humas SMK Muhammadiyah 8 Medan.",
-)}`
-
-const channels = [
-  {
-    label: 'WhatsApp Humas',
-    value: '+62 821-6541-5890',
-    href: whatsappHref,
-    icon: MessageCircle,
-    external: true,
-  },
-  {
-    label: 'Telepon sekolah',
-    value: phone,
-    href: phoneHref,
-    icon: Phone,
-  },
-  {
-    label: 'Email',
-    value: email,
-    href: `mailto:${email}`,
-    icon: Mail,
-  },
-  {
-    label: 'Website resmi',
-    value: website,
-    href: `https://${website}`,
-    icon: Globe2,
-    external: true,
-  },
-]
+function waDisplay(number) {
+  const digits = String(number).replace(/\D/g, '')
+  if (!digits.startsWith('62') || digits.length < 11) return number
+  return `+${digits.slice(0, 4)}-${digits.slice(4, 8)}-${digits.slice(8)}`
+}
 
 function useDarkTheme() {
   const [isDark, setIsDark] = useState(
@@ -82,8 +44,48 @@ function useDarkTheme() {
 
 export function Kontak() {
   const isDark = useDarkTheme()
-  const { addContactMessage } = useContent()
+  const { addContactMessage, schoolInfo } = useContent()
   const [form, setForm] = useState({ name: '', contact: '', message: '' })
+
+  const schoolName = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
+  const whatsapp = schoolInfo?.whatsapp || schoolInfo?.hotlineRaw || ''
+  const phone = schoolInfo?.phone || ''
+  const email = schoolInfo?.email || ''
+  const website = (schoolInfo?.website || '').replace(/^https?:\/\//, '')
+  const mapsUrl = schoolInfo?.mapsUrl || ''
+  const address = schoolInfo?.address || ''
+
+  const channels = [
+    whatsapp && {
+      label: 'WhatsApp Humas',
+      value: waDisplay(whatsapp),
+      href: waLink(
+        whatsapp,
+        `Assalamu'alaikum, saya ingin bertanya kepada Humas ${schoolName}.`,
+      ),
+      icon: MessageCircle,
+      external: true,
+    },
+    phone && {
+      label: 'Telepon sekolah',
+      value: phone,
+      href: `tel:+62${phone.replace(/\D/g, '').replace(/^0/, '')}`,
+      icon: Phone,
+    },
+    email && {
+      label: 'Email',
+      value: email,
+      href: `mailto:${email}`,
+      icon: Mail,
+    },
+    website && {
+      label: 'Website resmi',
+      value: website,
+      href: `https://${website}`,
+      icon: Globe2,
+      external: true,
+    },
+  ].filter(Boolean)
 
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }))
@@ -108,7 +110,9 @@ export function Kontak() {
 
     const reach = contact ? ` Saya dapat dihubungi melalui ${contact}.` : ''
     const text = `Assalamu'alaikum, saya ${name}.${reach}\n\n${message}`
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
+    const url = whatsapp
+      ? waLink(whatsapp, text)
+      : `mailto:${email}?subject=${encodeURIComponent(`Pertanyaan dari ${name}`)}&body=${encodeURIComponent(text)}`
 
     window.open(url, '_blank', 'noopener,noreferrer')
   }
@@ -201,7 +205,7 @@ export function Kontak() {
 
             <a
               className="kontak__address"
-              href={MAPS_URL}
+              href={mapsUrl}
               target="_blank"
               rel="noreferrer"
             >
@@ -210,7 +214,7 @@ export function Kontak() {
               </span>
               <span className="kontak__address-copy">
                 <span className="kontak__channel-label">Alamat Sekolah</span>
-                <strong>{profil.identitas.address}</strong>
+                <strong>{address}</strong>
               </span>
               <span className="kontak__address-link">
                 Buka peta
@@ -287,13 +291,14 @@ export function Kontak() {
               </label>
 
               <button type="submit" className="kontak__submit">
-                Kirim via WhatsApp
+                {whatsapp ? 'Kirim via WhatsApp' : 'Kirim via Email'}
                 <ArrowUpRight aria-hidden="true" />
               </button>
 
               <p className="kontak__form-note">
-                Pesan akan dibuka di WhatsApp. Tidak ada data yang disimpan di
-                situs ini.
+                Pesan diteruskan ke {whatsapp ? 'WhatsApp Humas' : 'email resmi'}{' '}
+                sekolah dan tercatat di kotak pesan admin agar bisa
+                ditindaklanjuti.
               </p>
             </form>
           </article>

@@ -1,5 +1,26 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef } from 'react';
 import './MagicBento.css';
+
+const runCardWave = (cardEl, rect) => {
+  const startTime = performance.now();
+  const duration = 500;
+  const animateWave = (currentTime) => {
+    const elapsed = currentTime - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const radiusPx = progress * (rect.width * 1.5);
+    const alpha = 1 - progress;
+
+    cardEl.style.setProperty('--mb-wr', `${radiusPx}px`);
+    cardEl.style.setProperty('--mb-wa', `${alpha}`);
+
+    if (progress < 1) {
+      requestAnimationFrame(animateWave);
+    } else {
+      cardEl.style.setProperty('--mb-wa', '0');
+    }
+  };
+  requestAnimationFrame(animateWave);
+};
 
 /**
  * MagicBento - Interactive bento card grid with cursor spotlight, 
@@ -19,7 +40,6 @@ export default function MagicBento({
   onItemClick,
 }) {
   const rootRef = useRef(null);
-  const [hoveredIdx, setHoveredIdx] = useState(null);
 
   const handlePointerMove = (e, index, cardEl) => {
     if (!cardEl) return;
@@ -64,24 +84,7 @@ export default function MagicBento({
     cardEl.style.setProperty('--mb-wa', '1');
     cardEl.style.setProperty('--mb-wr', '0px');
 
-    let startTime = performance.now();
-    const duration = 500;
-    const animateWave = (currentTime) => {
-      const elapsed = currentTime - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const radiusPx = progress * (rect.width * 1.5);
-      const alpha = 1 - progress;
-
-      cardEl.style.setProperty('--mb-wr', `${radiusPx}px`);
-      cardEl.style.setProperty('--mb-wa', `${alpha}`);
-
-      if (progress < 1) {
-        requestAnimationFrame(animateWave);
-      } else {
-        cardEl.style.setProperty('--mb-wa', '0');
-      }
-    };
-    requestAnimationFrame(animateWave);
+    runCardWave(cardEl, rect);
 
     if (item?.onClick) {
       item.onClick(item, index);

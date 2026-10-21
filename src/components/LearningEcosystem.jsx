@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { 
   Cpu, 
@@ -8,23 +8,18 @@ import {
   Pause, 
   RotateCcw, 
   CheckCircle2, 
-  AlertCircle, 
   Terminal, 
   Monitor, 
   Server, 
   Router, 
   Laptop, 
   Clock, 
-  Award, 
-  FileText, 
   Send, 
   Sparkles, 
   Maximize2, 
   Volume2, 
   VolumeX, 
   Download, 
-  ChevronRight,
-  ExternalLink,
   ShieldCheck,
   Eye,
   Check
@@ -40,7 +35,6 @@ export default function LearningEcosystem({ onOpenLms }) {
   // ==========================================
   const [selectedNode, setSelectedNode] = useState('router');
   const [isPinging, setIsPinging] = useState(false);
-  const [pingProgress, setPingProgress] = useState(0);
   const [cliLogs, setCliLogs] = useState([
     "[SYSTEM READY] MikroTik RouterOS v7.14 & Cisco IOS Sandbox loaded.",
     "[NET-INTERFACE] ether1-WAN: 180.250.12.8/29 UP (Bandwidth: 1 Gbps)",
@@ -109,7 +103,6 @@ export default function LearningEcosystem({ onOpenLms }) {
   const handleSendPing = () => {
     if (isPinging) return;
     setIsPinging(true);
-    setPingProgress(10);
 
     const timestamp = new Date().toLocaleTimeString('id-ID');
     setCliLogs((prev) => [
@@ -120,25 +113,21 @@ export default function LearningEcosystem({ onOpenLms }) {
     let step = 1;
     const interval = setInterval(() => {
       if (step === 1) {
-        setPingProgress(35);
         setCliLogs((prev) => [
           ...prev,
           `64 bytes from 192.168.10.254: icmp_seq=1 ttl=64 time=1.12 ms`
         ]);
       } else if (step === 2) {
-        setPingProgress(65);
         setCliLogs((prev) => [
           ...prev,
           `64 bytes from 192.168.10.254: icmp_seq=2 ttl=64 time=0.98 ms`
         ]);
       } else if (step === 3) {
-        setPingProgress(90);
         setCliLogs((prev) => [
           ...prev,
           `64 bytes from 192.168.10.254: icmp_seq=3 ttl=64 time=1.05 ms`
         ]);
       } else if (step === 4) {
-        setPingProgress(100);
         setCliLogs((prev) => [
           ...prev,
           `64 bytes from 192.168.10.254: icmp_seq=4 ttl=64 time=0.91 ms`,
@@ -161,7 +150,6 @@ export default function LearningEcosystem({ onOpenLms }) {
   const [examSubmitted, setExamSubmitted] = useState(false);
   const [examScore, setExamScore] = useState(null);
   const [examTimer, setExamTimer] = useState(25 * 60); // 25 minutes
-  const [cheatViolations, setCheatViolations] = useState(0);
 
   useEffect(() => {
     if (examSubmitted) return;
@@ -219,7 +207,7 @@ export default function LearningEcosystem({ onOpenLms }) {
   const [selectedEpisode, setSelectedEpisode] = useState(SHOWCASE_EPISODES[0]);
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [videoProgress, setVideoProgress] = useState(35);
+  const videoProgress = 35;
   const [isMuted, setIsMuted] = useState(false);
 
   return (

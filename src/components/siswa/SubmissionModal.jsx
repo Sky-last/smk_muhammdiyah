@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ClipboardList, Upload, Send, Link2, FileText, Calendar,
   UserCheck, CheckCircle2, AlertTriangle, X, Loader2,
@@ -45,16 +45,6 @@ export default function SubmissionModal({
   const [note, setNote] = useState('');
   const [localError, setLocalError] = useState('');
   const fileRef = useRef(null);
-
-  
-  useEffect(() => {
-    if (open) {
-      setFile(null);
-      setLink('');
-      setNote('');
-      setLocalError('');
-    }
-  }, [open, assignment?.id]);
 
   if (!assignment) return null;
 

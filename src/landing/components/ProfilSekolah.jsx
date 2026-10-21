@@ -238,12 +238,19 @@ export function ProfilSekolah() {
     detail: profil.identitas.detail.map((row) => {
       if (row.label === 'Nama Sekolah' && schoolInfo?.name) return { ...row, value: schoolInfo.name }
       if (row.label === 'NPSN' && schoolInfo?.npsn) return { ...row, value: schoolInfo.npsn }
+      if (row.label === 'NSS' && schoolInfo?.nss) return { ...row, value: schoolInfo.nss }
+      if (row.label === 'Akreditasi' && schoolInfo?.accreditation) {
+        return { ...row, value: schoolInfo.accreditation }
+      }
       return row
     }),
     address: schoolInfo?.address || profil.identitas.address,
     contact: profil.identitas.contact.map((row) => {
-      if (row.label === 'Telepon' && schoolInfo?.hotline) return { ...row, value: schoolInfo.hotline }
+      if (row.label === 'Telepon' && schoolInfo?.phone) return { ...row, value: schoolInfo.phone }
       if (row.label === 'Email' && schoolInfo?.email) return { ...row, value: schoolInfo.email }
+      if (row.label === 'Website' && schoolInfo?.website) {
+        return { ...row, value: schoolInfo.website }
+      }
       return row
     }),
   }
@@ -286,7 +293,7 @@ export function ProfilSekolah() {
       <div className="profil__inner">
         <motion.div className="profil__head" {...reveal(0)}>
           <h2 id="profil-title" className="profil__title">
-            Profil Sekolah <span>SMK Muhammadiyah 8 Medan</span>
+            Profil Sekolah <span>{schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'}</span>
           </h2>
           <p className="profil__lead">
             Sejarah, visi, dan identitas sekolah dalam satu tempat. Kenali lebih

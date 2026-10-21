@@ -1,14 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import {
-  Award,
   MapPin,
   Phone,
   Mail,
-  Lock,
-  Heart,
   ArrowUp,
-  ExternalLink,
   ShieldCheck,
   CheckCircle2
 } from 'lucide-react';
@@ -17,7 +12,9 @@ import { ASSETS } from '../data/assets';
 import { useContent } from '../context/ContentContext';
 import './Footer.css';
 
-export default function Footer({ onOpenAdmin, onOpenPpdb }) {
+const CURRENT_YEAR = new Date().getFullYear();
+
+export default function Footer() {
   const { schoolInfo = SCHOOL_INFO } = useContent();
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -154,7 +151,7 @@ export default function Footer({ onOpenAdmin, onOpenPpdb }) {
         <div className="footer-bottom-bar">
           <div className="bottom-left">
             <p className="copyright-text">
-              &copy; {new Date().getFullYear()} <strong>{schoolInfo.name}</strong>. Seluruh Hak Cipta Dilindungi.
+              &copy; {CURRENT_YEAR} <strong>{schoolInfo.name}</strong>. Seluruh Hak Cipta Dilindungi.
             </p>
             <span className="accreditation-copy">NPSN: {schoolInfo.npsn} &bull; Akreditasi: {schoolInfo.accreditation}</span>
           </div>

@@ -6,12 +6,8 @@ import {
   Server, 
   Users, 
   Activity, 
-  Cpu, 
-  CheckCircle2, 
-  AlertTriangle,
   Database
 } from 'lucide-react';
-import { SCHOOL_INFO } from '../data/schoolData';
 import './AdminGatewayModal.css';
 
 export default function AdminGatewayModal({ isOpen, onClose }) {

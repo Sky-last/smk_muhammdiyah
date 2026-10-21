@@ -49,7 +49,7 @@ export default function LoginAdmin() {
       }
 
       navigate('/admin/dashboard');
-    } catch (err) {
+    } catch {
       setError('Kredensial tidak valid. Hubungi IT Administrator.');
     } finally {
       setLoading(false);

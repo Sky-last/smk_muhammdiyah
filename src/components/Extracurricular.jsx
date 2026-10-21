@@ -1,5 +1,5 @@
 import React from 'react';
-import { Music, Shield, Trophy, Zap, ArrowUpRight } from 'lucide-react';
+import { Music, Shield, Trophy, Zap } from 'lucide-react';
 import './Extracurricular.css';
 
 const ESKUL_DATA = [
