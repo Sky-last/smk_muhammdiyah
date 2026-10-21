@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ShieldCheck, UserPlus, Trash2, KeyRound, RefreshCw, AlertCircle, X, Search,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import Pagination from './ui/Pagination';
+import { TableSkeleton } from './ui/Skeleton';
 import './AdminPeopleManager.css';
 
 const ROLES = ['admin', 'guru', 'siswa'];
+const PAGE_SIZE = 10;
 
 const emptyForm = { nama: '', email: '', role: 'guru', password: '' };
 
@@ -21,6 +24,8 @@ export default function AdminAccountManager({ onNotify }) {
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [form, setForm] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [resetPw, setResetPw] = useState('');
@@ -35,13 +40,18 @@ export default function AdminAccountManager({ onNotify }) {
 
   useEffect(() => { queueMicrotask(load); }, [load]);
 
-  const filtered = rows.filter((r) => {
-    const q = search.toLowerCase();
-    return !q
-      || (r.email || '').toLowerCase().includes(q)
-      || (r.nama || '').toLowerCase().includes(q)
-      || (r.role || '').toLowerCase().includes(q);
-  });
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((r) => {
+      if (roleFilter && (r.role || '') !== roleFilter) return false;
+      if (!q) return true;
+      return [r.email, r.nama, r.role].some((v) => (v || '').toLowerCase().includes(q));
+    });
+  }, [rows, search, roleFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pagedRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -158,12 +168,31 @@ export default function AdminAccountManager({ onNotify }) {
             className="apm-input"
             placeholder="Cari email / nama / role…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            aria-label="Cari akun"
           />
         </div>
+        <select
+          className="apm-select"
+          style={{ maxWidth: 180 }}
+          value={roleFilter}
+          onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
+          title="Filter berdasarkan role"
+        >
+          <option value="">Semua role</option>
+          {ROLES.map((role) => (
+            <option key={role} value={role}>{role}</option>
+          ))}
+        </select>
         <span className="apm-muted">{filtered.length} dari {rows.length} akun</span>
       </div>
 
+      {loading ? (
+        <div className="mt-4">
+          <TableSkeleton rows={7} template="1.5fr 1.1fr 120px 150px 190px" withToolbar={false} />
+        </div>
+      ) : (
+        <>
       <div className="cms-table-wrapper mt-4">
         <table className="cms-data-table">
           <thead>
@@ -176,12 +205,10 @@ export default function AdminAccountManager({ onNotify }) {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              <tr><td colSpan="5" className="apm-loading-row">Memuat daftar akun…</td></tr>
-            ) : filtered.length === 0 ? (
+            {filtered.length === 0 ? (
               <tr><td colSpan="5" className="text-center py-4">Tidak ada akun yang cocok.</td></tr>
             ) : (
-              filtered.map((r) => (
+              pagedRows.map((r) => (
                 <tr key={r.user_id}>
                   <td><strong>{r.email}</strong></td>
                   <td>{r.nama}</td>
@@ -231,6 +258,17 @@ export default function AdminAccountManager({ onNotify }) {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={currentPage}
+        pageCount={pageCount}
+        onChange={setPage}
+        total={filtered.length}
+        pageSize={PAGE_SIZE}
+        label="akun"
+      />
+        </>
+      )}
 
       <div className="apm-hint" style={{ marginTop: 14 }}>
         Proteksi bawaan: admin tidak dapat menghapus/menurunkan role akunnya sendiri,

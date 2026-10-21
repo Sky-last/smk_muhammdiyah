@@ -197,6 +197,10 @@
   color: #64748b;
 }
 
+html.dark .eqm-label {
+  color: #94a3b8;
+}
+
 .eqm-input {
   width: 100%;
   padding: 9px 11px;
@@ -551,8 +555,45 @@
 .eqm-btn:hover { border-color: #94a3b8; background: #f8fafc; }
 .eqm-btn.is-excel { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
 .eqm-btn.is-excel:hover { background: #d1fae5; }
-.eqm-btn.is-csv { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
-.eqm-btn.is-csv:hover { background: #dbeafe; }
+/* Tombol ekspor CSV memakai aksen oranye sistem (bukan biru). */
+.eqm-btn.is-csv { border-color: rgba(232, 112, 42, 0.35); background: rgba(232, 112, 42, 0.1); color: #c2410c; }
+.eqm-btn.is-csv:hover { background: rgba(232, 112, 42, 0.18); }
+
+/* Mode gelap: chip & tombol tetap terbaca */
+html.dark .eqm-btn { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.16); color: #cbd5e1; }
+html.dark .eqm-btn.is-excel { border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+html.dark .eqm-btn.is-csv { border-color: rgba(251, 146, 60, 0.45); background: rgba(251, 146, 60, 0.14); color: #fdba74; }
+html.dark .eqm-btn.is-csv:hover { background: rgba(251, 146, 60, 0.24); }
+
+/* Permukaan modal & isian: jangan putih solid di mode gelap */
+html.dark .eqm-pane,
+html.dark .eqm-item,
+html.dark .eqm-import-preview,
+html.dark .eqm-drop,
+html.dark .eqm-dropzone,
+html.dark .eqm-file-drop {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .eqm-input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+html.dark .eqm-input::placeholder { color: rgba(148, 163, 184, 0.8); }
+
+html.dark .eqm-tab.is-active {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+}
+
+html.dark .eqm-cancel {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
 
 .eqm-file-drop {
   display: flex;

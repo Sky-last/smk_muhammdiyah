@@ -324,7 +324,44 @@
 .ecr-stats .is-ok { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
 .ecr-stats .is-warn { background: #fffbeb; color: #b45309; border-color: #fde68a; }
 .ecr-stats .is-danger { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
-.ecr-stats .is-avg { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+/* Rata-rata & status berjalan memakai tint netral, bukan biru. */
+.ecr-stats .is-avg { background: rgba(148, 163, 184, 0.16); color: #475569; border-color: rgba(148, 163, 184, 0.32); }
+
+/* Mode gelap */
+html.dark .ecr-stats .is-ok { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.36); }
+html.dark .ecr-stats .is-warn { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.36); }
+html.dark .ecr-stats .is-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.36); }
+html.dark .ecr-stats .is-avg { background: rgba(255, 255, 255, 0.08); color: #cbd5e1; border-color: rgba(255, 255, 255, 0.16); }
+html.dark .ecr-table td.is-pass { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+html.dark .ecr-table td.is-fail { background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+html.dark .ecr-table td.is-running { background: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+html.dark .ecr-mcard-list li.is-pass .ecr-m-val { color: #6ee7b7; }
+html.dark .ecr-mcard-list li.is-fail .ecr-m-val { color: #fca5a5; }
+html.dark .ecr-mcard-list li.is-running .ecr-m-val { color: #fcd34d; }
+
+/* Kartu rekap tidak boleh putih solid di mode gelap */
+.ecr-card {
+  background: var(--card-bg, rgba(255, 255, 255, 0.5));
+  border-color: var(--card-border, rgba(148, 163, 184, 0.28));
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+html.dark .ecr-card,
+html.dark .ecr-table-wrap,
+html.dark .ecr-mcard {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .ecr-btn,
+html.dark .ecr-kkm input {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
+
+html.dark .ecr-table tbody td.is-name-col { background: #171a21; }
 
 /* ---------- tabel ---------- */
 .ecr-table-wrap {
@@ -456,7 +493,7 @@
 
 .ecr-table td.is-pass { background: #ecfdf5; color: #047857; }
 .ecr-table td.is-fail { background: #fef2f2; color: #b91c1c; }
-.ecr-table td.is-running { background: #eff6ff; color: #1d4ed8; letter-spacing: 0.1em; }
+.ecr-table td.is-running { background: rgba(245, 158, 11, 0.14); color: #b45309; letter-spacing: 0.1em; }
 .ecr-table td.is-stopped { background: #fef2f2; color: #b91c1c; text-decoration: line-through; }
 .ecr-table td.is-empty { color: #cbd5e1; font-weight: 600; }
 
@@ -753,7 +790,7 @@
 
 .ecr-mcard-list li.is-pass .ecr-m-val { color: #047857; }
 .ecr-mcard-list li.is-fail .ecr-m-val { color: #b91c1c; }
-.ecr-mcard-list li.is-running .ecr-m-val { color: #1d4ed8; letter-spacing: 0.1em; }
+.ecr-mcard-list li.is-running .ecr-m-val { color: #b45309; letter-spacing: 0.1em; }
 .ecr-mcard-list li.is-stopped .ecr-m-val { color: #b91c1c; text-decoration: line-through; }
 
 @media (max-width: 640px) {

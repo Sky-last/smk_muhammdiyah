@@ -286,3 +286,108 @@
   .psr-stats { grid-template-columns: repeat(2, 1fr); }
   .psr-stat.is-main { grid-column: span 2; }
 }
+
+/* =====================================================================
+   GLASS + DARK MODE — kartu presensi siswa
+   ===================================================================== */
+.psr-stat,
+.psr-card,
+.psr-row {
+  background: var(--ps-card-soft, rgba(255, 255, 255, 0.45));
+  border-color: var(--ps-border, rgba(148, 163, 184, 0.3));
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+}
+
+html.dark .psr-stat,
+html.dark .psr-card,
+html.dark .psr-row {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.psr-stat.is-main {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: linear-gradient(135deg, rgba(240, 253, 250, 0.75), rgba(236, 253, 245, 0.75));
+}
+
+html.dark .psr-stat.is-main {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.08));
+}
+
+.psr-card.is-done {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(240, 253, 244, 0.6);
+}
+
+html.dark .psr-card.is-done {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.psr-card:hover {
+  border-color: var(--ps-border-hover, rgba(148, 163, 184, 0.6));
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+html.dark .psr-card:hover {
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+/* Teks */
+html.dark .psr-stat strong,
+html.dark .psr-section-head h3,
+html.dark .psr-card-time,
+html.dark .psr-card-title strong,
+html.dark .psr-row-main strong { color: #f8fafc; }
+
+html.dark .psr-stat-label,
+html.dark .psr-stat-sub,
+html.dark .psr-section-head p,
+html.dark .psr-card-time small,
+html.dark .psr-card-title span,
+html.dark .psr-method,
+html.dark .psr-row-main span { color: #94a3b8; }
+
+html.dark .psr-card-foot {
+  color: #cbd5e1;
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .psr-stat.is-main strong { color: #6ee7b7; }
+html.dark .psr-stat strong.is-hadir { color: #6ee7b7; }
+html.dark .psr-stat strong.is-terlambat { color: #fcd34d; }
+html.dark .psr-stat strong.is-izin { color: #93c5fd; }
+html.dark .psr-stat strong.is-alpa { color: #fca5a5; }
+
+/* Chip & jam */
+.psr-counter {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #475569;
+}
+
+html.dark .psr-counter {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
+
+.psr-card-time { background: rgba(148, 163, 184, 0.16); }
+html.dark .psr-card-time { background: rgba(255, 255, 255, 0.08); }
+
+/* Badge status */
+html.dark .psr-badge.is-hadir { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+html.dark .psr-badge.is-terlambat { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+html.dark .psr-badge.is-izin { border-color: rgba(59, 130, 246, 0.45); background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+html.dark .psr-badge.is-sakit { border-color: rgba(139, 92, 246, 0.45); background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
+html.dark .psr-badge.is-alpa { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+html.dark .psr-badge.is-open { border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
+
+/* Alert */
+html.dark .psr-alert.is-error { border-color: rgba(248, 113, 113, 0.4); background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
+html.dark .psr-alert.is-ok { border-color: rgba(52, 211, 153, 0.4); background: rgba(16, 185, 129, 0.14); color: #6ee7b7; }
+
+.psr-dot { background: rgba(148, 163, 184, 0.6); }

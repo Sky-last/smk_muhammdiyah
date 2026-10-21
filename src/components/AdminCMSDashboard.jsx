@@ -29,6 +29,7 @@ import {
   Award,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   KeyRound,
   Camera,
   Loader2,
@@ -47,6 +48,8 @@ import AdminSiswaManager from './AdminSiswaManager';
 import AdminAccountManager from './AdminAccountManager';
 import './AdminCMSDashboard.css';
 import { useTheme } from '../hooks/useTheme';
+import { DashboardSkeleton } from './ui/Skeleton';
+import Pagination from './ui/Pagination';
 import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from './AnimatedThemeToggler';
 import GlassConfirmModal from './ui/GlassConfirmModal';
@@ -92,11 +95,14 @@ const COPY_SECTIONS = [
 const toLines = (list) => (Array.isArray(list) ? list : []).join('\n');
 const fromLines = (text) => String(text || '').split('\n').map((s) => s.trim()).filter(Boolean);
 
+const MAJOR_TEXT_LIMITS = { name: 70, code: 8, tagline: 140, description: 300 };
+const MAJOR_LIST_ITEM_LIMIT = 72;
+
 const MAJOR_LIST_FIELDS = [
-  { key: 'curriculum', label: 'Mata Pelajaran / Kurikulum Keahlian', placeholder: 'Administrasi Infrastruktur Jaringan' },
-  { key: 'facilities', label: 'Fasilitas Praktik Jurusan', placeholder: 'Laboratorium Cisco Networking Academy' },
-  { key: 'careers', label: 'Prospek Karier', placeholder: 'Network Administrator' },
-  { key: 'certifications', label: 'Sertifikasi & Kompetensi', placeholder: 'MikroTik MTCNA' }
+  { key: 'curriculum', label: 'Mata Pelajaran / Kurikulum Keahlian', placeholder: 'Administrasi Infrastruktur Jaringan', maxItems: 4 },
+  { key: 'facilities', label: 'Fasilitas Praktik Jurusan', placeholder: 'Laboratorium Cisco Networking Academy', maxItems: 6 },
+  { key: 'careers', label: 'Prospek Karier', placeholder: 'Network Administrator', maxItems: 6 },
+  { key: 'certifications', label: 'Sertifikasi & Kompetensi', placeholder: 'MikroTik MTCNA', maxItems: 6 }
 ];
 
 const MAJOR_ICON_OPTIONS = ['Network', 'Palette', 'Calculator', 'Wrench'];
@@ -282,6 +288,57 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [activeTab, setActiveTab] = useState('overview');
   const [statusNotification, setStatusNotification] = useState('');
 
+  // ---- Affordance sidebar: beri tahu masih ada menu di bawah lipatan ----
+  const sidebarRef = useRef(null);
+  const [sidebarMore, setSidebarMore] = useState({ visible: false, count: 0 });
+
+  // Pencarian & pagination PPDB / Pesan masuk
+  const [ppdbSearch, setPpdbSearch] = useState('');
+  const [ppdbStatus, setPpdbStatus] = useState('');
+  const [ppdbPage, setPpdbPage] = useState(1);
+  const [msgSearch, setMsgSearch] = useState('');
+  const [msgPage, setMsgPage] = useState(1);
+
+  useEffect(() => {
+    const el = sidebarRef.current;
+    if (!el) return undefined;
+
+    const measure = () => {
+      const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+      const visible = remaining > 12;
+      let count = 0;
+      if (visible) {
+        const bottomEdge = el.getBoundingClientRect().bottom;
+        el.querySelectorAll('.cms-nav-item').forEach((item) => {
+          if (item.getBoundingClientRect().top > bottomEdge - 8) count += 1;
+        });
+      }
+      setSidebarMore((prev) => (
+        prev.visible === visible && prev.count === count ? prev : { visible, count }
+      ));
+    };
+
+    measure();
+    el.addEventListener('scroll', measure, { passive: true });
+    window.addEventListener('resize', measure);
+    let observer;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(measure);
+      observer.observe(el);
+    }
+    return () => {
+      el.removeEventListener('scroll', measure);
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
+  }, [activeTab]);
+
+  const scrollSidebarToNext = () => {
+    const el = sidebarRef.current;
+    if (!el) return;
+    el.scrollBy({ top: Math.max(140, el.clientHeight * 0.6), behavior: 'smooth' });
+  };
+
   // State untuk Glass Confirmation Modal
   const [confirmState, setConfirmState] = useState({
     open: false,
@@ -412,9 +469,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
 
   if (contentLoading) {
     return (
-      <div className="cms-content-loading">
-        <Loader2 size={28} className="cms-spin" />
-        <span>Memuat konten dari database…</span>
+      <div className="admin-cms-overlay cms-fullpage-wrapper dashboard-shell">
+        <div className="cms-content-loading">
+          <DashboardSkeleton cards={4} showHero={true} />
+        </div>
       </div>
     );
   }
@@ -423,6 +481,33 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     setStatusNotification(msg);
     setTimeout(() => setStatusNotification(''), 3500);
   };
+
+  const PPDB_PAGE_SIZE = 10;
+  const MSG_PAGE_SIZE = 6;
+
+  // Catatan: blok ini berada setelah early-return, jadi TIDAK boleh memakai hook
+  // (rules-of-hooks). Filternya murah, cukup dihitung langsung tiap render.
+  const ppdbQuery = ppdbSearch.trim().toLowerCase();
+  const ppdbFiltered = ppdbSubmissions.filter((sub) => {
+    if (ppdbStatus && (sub.status || 'Baru').toLowerCase() !== ppdbStatus) return false;
+    if (!ppdbQuery) return true;
+    return [sub.fullName, sub.nisn, sub.majorName, sub.major, sub.schoolOrigin, sub.phone]
+      .some((v) => (v || '').toLowerCase().includes(ppdbQuery));
+  });
+
+  const ppdbPageCount = Math.max(1, Math.ceil(ppdbFiltered.length / PPDB_PAGE_SIZE));
+  const ppdbCurrentPage = Math.min(ppdbPage, ppdbPageCount);
+  const ppdbPaged = ppdbFiltered.slice((ppdbCurrentPage - 1) * PPDB_PAGE_SIZE, ppdbCurrentPage * PPDB_PAGE_SIZE);
+
+  const msgQuery = msgSearch.trim().toLowerCase();
+  const msgFiltered = msgQuery
+    ? contactMessages.filter((msg) => [msg.name, msg.category, msg.message, msg.email, msg.phone]
+      .some((v) => (v || '').toLowerCase().includes(msgQuery)))
+    : contactMessages;
+
+  const msgPageCount = Math.max(1, Math.ceil(msgFiltered.length / MSG_PAGE_SIZE));
+  const msgCurrentPage = Math.min(msgPage, msgPageCount);
+  const msgPaged = msgFiltered.slice((msgCurrentPage - 1) * MSG_PAGE_SIZE, msgCurrentPage * MSG_PAGE_SIZE);
 
   
   const handleLogin = (e) => {
@@ -1172,7 +1257,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
             
             
             {/* SIDEBAR CMS */}
-            <aside className="cms-sidebar ps-sidebar">
+            <aside className="cms-sidebar ps-sidebar" ref={sidebarRef}>
               <nav className="cms-nav-list">
                 {CMS_TABS.map((t) => {
                   const Icon = t.icon;
@@ -1198,6 +1283,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   );
                 })}
               </nav>
+              {sidebarMore.visible && (
+                <button
+                  type="button"
+                  className="cms-sidebar-more"
+                  onClick={scrollSidebarToNext}
+                  title="Masih ada menu lagi di bawah — klik untuk menggulir"
+                  aria-label="Gulir sidebar ke menu berikutnya"
+                >
+                  <ChevronDown size={16} />
+                  <span>{sidebarMore.count > 0 ? `${sidebarMore.count} menu lagi` : 'Menu lainnya'}</span>
+                </button>
+              )}
               {/* Sidebar Footer */}
               <div className="cms-sidebar-footer ps-sidebar-footer">
                 <button 
@@ -2326,6 +2423,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <label>Nama Program Keahlian</label>
                           <input 
                             type="text" 
+                            maxLength={MAJOR_TEXT_LIMITS.name}
                             value={editMajors[selectedMajorIndex].name || ''} 
                             onChange={(e) => {
                               const updated = [...editMajors];
@@ -2333,12 +2431,14 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               setEditMajors(updated);
                             }}
                           />
+                          <span className="form-helper">Maks. {MAJOR_TEXT_LIMITS.name} karakter agar judul kartu tetap rapi.</span>
                         </div>
 
                         <div className="form-group">
                           <label>Kode Singkat</label>
                           <input 
                             type="text" 
+                            maxLength={MAJOR_TEXT_LIMITS.code}
                             value={editMajors[selectedMajorIndex].code || ''} 
                             onChange={(e) => {
                               const updated = [...editMajors];
@@ -2352,6 +2452,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <label>Tagline / Fokus Keahlian</label>
                           <input 
                             type="text" 
+                            maxLength={MAJOR_TEXT_LIMITS.tagline}
                             value={editMajors[selectedMajorIndex].tagline || ''} 
                             onChange={(e) => {
                               const updated = [...editMajors];
@@ -2359,6 +2460,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               setEditMajors(updated);
                             }}
                           />
+                          <span className="form-helper">Maks. {MAJOR_TEXT_LIMITS.tagline} karakter. Teks lebih panjang dipotong di kartu beranda.</span>
                         </div>
 
                         <div className="form-group">
@@ -2448,6 +2550,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <label>Deskripsi Lengkap Keahlian</label>
                           <textarea 
                             rows="3"
+                            maxLength={MAJOR_TEXT_LIMITS.description}
                             value={editMajors[selectedMajorIndex].description || ''} 
                             onChange={(e) => {
                               const updated = [...editMajors];
@@ -2455,6 +2558,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               setEditMajors(updated);
                             }}
                           />
+                          <span className="form-helper">
+                            Maks. {MAJOR_TEXT_LIMITS.description} karakter ({String(editMajors[selectedMajorIndex].description || '').length}/{MAJOR_TEXT_LIMITS.description}). Kartu beranda hanya menampilkan ±3 baris.
+                          </span>
                         </div>
 
                         {MAJOR_LIST_FIELDS.map((field) => (
@@ -2465,11 +2571,16 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               value={toLines(editMajors[selectedMajorIndex][field.key])}
                               onChange={(e) => {
                                 const updated = [...editMajors];
-                                updated[selectedMajorIndex][field.key] = fromLines(e.target.value);
+                                updated[selectedMajorIndex][field.key] = fromLines(e.target.value)
+                                  .slice(0, field.maxItems)
+                                  .map((line) => line.slice(0, MAJOR_LIST_ITEM_LIMIT));
                                 setEditMajors(updated);
                               }}
                               placeholder={field.placeholder}
                             />
+                            <span className="form-helper">
+                              Maks. {field.maxItems} baris, masing-masing {MAJOR_LIST_ITEM_LIMIT} karakter. Baris selebihnya tidak ditampilkan di kartu.
+                            </span>
                           </div>
                         ))}
 
@@ -3279,6 +3390,32 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </button>
                   </div>
 
+                  <div className="mt-4" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <div className="cms-search-box" style={{ flex: '1 1 320px', maxWidth: 420 }}>
+                      <Search size={16} />
+                      <input
+                        type="text"
+                        placeholder="Cari nama / NISN / jurusan / asal sekolah / WA…"
+                        value={ppdbSearch}
+                        onChange={(e) => { setPpdbSearch(e.target.value); setPpdbPage(1); }}
+                        aria-label="Cari pendaftar PPDB"
+                      />
+                    </div>
+                    <select
+                      className="apm-select"
+                      style={{ maxWidth: 190 }}
+                      value={ppdbStatus}
+                      onChange={(e) => { setPpdbStatus(e.target.value); setPpdbPage(1); }}
+                      title="Filter status pendaftar"
+                    >
+                      <option value="">Semua status</option>
+                      <option value="baru">Baru</option>
+                      <option value="diterima">Diterima</option>
+                      <option value="ditolak">Ditolak</option>
+                    </select>
+                    <span className="apm-muted">{ppdbFiltered.length} dari {ppdbSubmissions.length} pendaftar</span>
+                  </div>
+
                   <div className="cms-table-wrapper mt-4">
                     <table className="cms-data-table">
                       <thead>
@@ -3294,12 +3431,14 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         </tr>
                       </thead>
                       <tbody>
-                        {ppdbSubmissions.length === 0 ? (
+                        {ppdbFiltered.length === 0 ? (
                           <tr>
-                            <td colSpan="8" className="text-center py-4">Belum ada data pendaftar baru.</td>
+                            <td colSpan="8" className="text-center py-4">
+                              {ppdbSearch || ppdbStatus ? 'Tidak ada pendaftar yang cocok dengan filter.' : 'Belum ada data pendaftar baru.'}
+                            </td>
                           </tr>
                         ) : (
-                          ppdbSubmissions.map((sub) => (
+                          ppdbPaged.map((sub) => (
                             <tr key={sub.id}>
                               <td className="text-muted text-xs">{sub.date}</td>
                               <td><strong>{sub.fullName}</strong></td>
@@ -3353,6 +3492,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       </tbody>
                     </table>
                   </div>
+
+                  <Pagination
+                    page={ppdbCurrentPage}
+                    pageCount={ppdbPageCount}
+                    onChange={setPpdbPage}
+                    total={ppdbFiltered.length}
+                    pageSize={PPDB_PAGE_SIZE}
+                    label="pendaftar"
+                  />
                 </div>
               )}
 
@@ -3366,14 +3514,25 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
+                  <div className="cms-search-box mt-4" style={{ maxWidth: 420 }}>
+                    <Search size={16} />
+                    <input
+                      type="text"
+                      placeholder="Cari nama / kategori / isi pesan / kontak…"
+                      value={msgSearch}
+                      onChange={(e) => { setMsgSearch(e.target.value); setMsgPage(1); }}
+                      aria-label="Cari pesan masuk"
+                    />
+                  </div>
+
                   <div className="messages-stream mt-4">
-                    {contactMessages.length === 0 ? (
+                    {msgFiltered.length === 0 ? (
                       <div className="empty-stream-box">
                         <Mail size={32} className="text-muted" />
-                        <p>Belum ada pesan masuk.</p>
+                        <p>{msgSearch ? 'Tidak ada pesan yang cocok dengan pencarian.' : 'Belum ada pesan masuk.'}</p>
                       </div>
                     ) : (
-                      contactMessages.map((msg) => (
+                      msgPaged.map((msg) => (
                         <div key={msg.id} className="message-card-item">
                           <div className="message-card-top">
                             <div>
@@ -3415,10 +3574,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       ))
                     )}
                   </div>
+
+                  <Pagination
+                    page={msgCurrentPage}
+                    pageCount={msgPageCount}
+                    onChange={setMsgPage}
+                    total={msgFiltered.length}
+                    pageSize={MSG_PAGE_SIZE}
+                    label="pesan"
+                  />
                 </div>
               )}
 
-              
               {activeTab === 'presensi' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
@@ -3556,6 +3723,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     <label>Kode Singkat *</label>
                     <input
                       type="text"
+                      maxLength={MAJOR_TEXT_LIMITS.code}
                       value={createModal.form.kode}
                       onChange={(e) => setCreateField('kode', e.target.value)}
                       placeholder="Contoh: TKJ"
@@ -3567,6 +3735,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     <label>Nama Program Keahlian *</label>
                     <input
                       type="text"
+                      maxLength={MAJOR_TEXT_LIMITS.name}
                       value={createModal.form.nama}
                       onChange={(e) => setCreateField('nama', e.target.value)}
                       placeholder="Contoh: Teknik Komputer & Jaringan"
@@ -3577,6 +3746,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     <label>Tagline / Fokus Keahlian</label>
                     <input
                       type="text"
+                      maxLength={MAJOR_TEXT_LIMITS.tagline}
                       value={createModal.form.tagline}
                       onChange={(e) => setCreateField('tagline', e.target.value)}
                       placeholder="Contoh: Jaringan, Cloud & Infrastruktur Digital"
@@ -3604,10 +3774,14 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     <label>Deskripsi Lengkap</label>
                     <textarea
                       rows="3"
+                      maxLength={MAJOR_TEXT_LIMITS.description}
                       value={createModal.form.deskripsi}
                       onChange={(e) => setCreateField('deskripsi', e.target.value)}
                       placeholder="Uraian singkat kompetensi yang dipelajari siswa..."
                     />
+                    <span className="form-helper">
+                      Maks. {MAJOR_TEXT_LIMITS.description} karakter ({String(createModal.form.deskripsi || '').length}/{MAJOR_TEXT_LIMITS.description}).
+                    </span>
                   </div>
                   <div className="form-group full-width">
                     <label className="cms-check-field">

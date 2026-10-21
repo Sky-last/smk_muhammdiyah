@@ -171,6 +171,7 @@
   height: var(--card-h);
   margin: calc(var(--card-h) / -2) 0 0 calc(var(--card-w) / -2);
   padding: 22px;
+  overflow: hidden;
   border-radius: 24px;
   border: 1px solid var(--program-card-border);
   background: var(--program-card-bg);
@@ -296,13 +297,18 @@
 
 .program-card__name {
   position: relative;
+  display: -webkit-box;
   margin: 18px 0 0;
+  overflow: hidden;
   font-family: var(--heading);
   font-size: 19px;
   font-weight: 700;
   line-height: 1.18;
   letter-spacing: -0.02em;
   color: var(--program-card-ink);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   transition: color 0.45s ease;
 }
 
@@ -314,27 +320,31 @@
   color: var(--program-card-body);
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
   transition: color 0.45s ease;
 }
 
 .program-card__features {
   position: relative;
-  list-style: none;
   display: grid;
   gap: 5px;
   margin: 12px 0 0;
   padding: 0;
+  list-style: none;
+  overflow: hidden;
 }
 
 .program-card__features li {
   position: relative;
+  overflow: hidden;
   padding-left: 14px;
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--program-card-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: color 0.45s ease;
 }
 

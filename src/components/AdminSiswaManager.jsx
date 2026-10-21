@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  GraduationCap, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, School,
+  GraduationCap, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, School, Search,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import Pagination from './ui/Pagination';
+import { TableSkeleton } from './ui/Skeleton';
 import './AdminPeopleManager.css';
+
+const PAGE_SIZE = 10;
 
 const emptyForm = {
   nama: '',
@@ -49,6 +53,9 @@ export default function AdminSiswaManager({ onNotify }) {
   const [classForm, setClassForm] = useState(() => emptyClassForm());
   const [classSaving, setClassSaving] = useState(false);
   const [classError, setClassError] = useState('');
+  const [search, setSearch] = useState('');
+  const [classFilter, setClassFilter] = useState('');
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     const [sRes, cRes, mRes, aRes] = await Promise.all([
@@ -96,6 +103,20 @@ export default function AdminSiswaManager({ onNotify }) {
   }, [classes]);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((s) => {
+      if (classFilter && s.class_id !== classFilter) return false;
+      if (!q) return true;
+      return [s.nama, s.nisn, s.nis, s.classes?.nama, s.no_hp]
+        .some((v) => (v || '').toLowerCase().includes(q));
+    });
+  }, [rows, search, classFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pagedRows = filteredRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -307,6 +328,42 @@ export default function AdminSiswaManager({ onNotify }) {
         </div>
       )}
 
+      <div className="apm-toolbar mt-4">
+        <div className="apm-search-wrap">
+          <Search size={15} />
+          <input
+            className="apm-input"
+            placeholder="Cari nama / NISN / kelas / no. HP…"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            aria-label="Cari siswa"
+          />
+        </div>
+        <select
+          className="apm-select"
+          style={{ maxWidth: 260 }}
+          value={classFilter}
+          onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}
+          title="Filter berdasarkan kelas"
+        >
+          <option value="">Semua kelas</option>
+          {classGroups.map(([majorLabel, items]) => (
+            <optgroup key={majorLabel} label={majorLabel}>
+              {items.map((c) => (
+                <option key={c.id} value={c.id}>{c.nama}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <span className="apm-muted">{filteredRows.length} dari {rows.length} siswa</span>
+      </div>
+
+      {loading ? (
+        <div className="mt-4">
+          <TableSkeleton rows={7} template="80px 1.4fr 1fr 1fr 1.3fr 170px" withToolbar={false} />
+        </div>
+      ) : (
+        <>
       <div className="cms-table-wrapper mt-4">
         <table className="cms-data-table">
           <thead>
@@ -320,12 +377,12 @@ export default function AdminSiswaManager({ onNotify }) {
             </tr>
           </thead>
           <tbody>
-            {loading ? (
-              <tr><td colSpan="6" className="apm-loading-row">Memuat data siswa…</td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan="6" className="text-center py-4">Belum ada data siswa.</td></tr>
+            {filteredRows.length === 0 ? (
+              <tr><td colSpan="6" className="text-center py-4">
+                {search || classFilter ? 'Tidak ada siswa yang cocok dengan filter.' : 'Belum ada data siswa.'}
+              </td></tr>
             ) : (
-              rows.map((s) => {
+              pagedRows.map((s) => {
                 const acc = s.profile_id ? accByProfile[s.profile_id] : null;
                 return (
                   <tr key={s.id}>
@@ -396,6 +453,17 @@ export default function AdminSiswaManager({ onNotify }) {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={currentPage}
+        pageCount={pageCount}
+        onChange={setPage}
+        total={filteredRows.length}
+        pageSize={PAGE_SIZE}
+        label="siswa"
+      />
+        </>
+      )}
 
       {form && createPortal(
         <div className="apm-modal-overlay" onClick={() => setForm(null)}>

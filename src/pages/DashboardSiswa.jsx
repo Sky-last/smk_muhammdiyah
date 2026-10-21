@@ -561,7 +561,16 @@ export default function DashboardSiswa() {
     return items;
   }, [subjects.length, studentClassName, assignments.length, tugasStats.open, examFeatureOn, examOpenCount, materials.length]);
 
-  if (loading || !user || profile?.role !== 'siswa') return null;
+  // Skeleton penuh saat autentikasi/profil masih dimuat, bukan layar kosong.
+  if (loading) {
+    return (
+      <div className="dashboard-siswa-root dashboard-shell" style={{ minHeight: '100vh', padding: '32px' }}>
+        <DashboardSkeleton cards={4} showHero />
+      </div>
+    );
+  }
+
+  if (!user || profile?.role !== 'siswa') return null;
 
   const displayName = student?.nama || profile?.nama || 'Siswa';
   const className = student?.classes?.nama || '-';

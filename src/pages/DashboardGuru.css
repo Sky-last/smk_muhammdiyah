@@ -905,3 +905,8 @@
   flex: 0 0 auto;
   margin-top: 1px;
 }
+
+/* REV 3: oranye gelap terlalu redup di atas kartu gelap */
+html.dark .guru-class-day {
+  color: #fb923c;
+}

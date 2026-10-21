@@ -1212,3 +1212,162 @@
   margin-top: 6px;
 }
 
+/* =====================================================================
+   REV 3 — GLASS + DARK MODE
+   Sebelum ini ExamRunner 100% light-only: 15 permukaan #fff solid dan
+   teks #0f172a, jadi mode gelap menampilkan blok putih menyilaukan.
+   ===================================================================== */
+
+/* Mode terang: putih transparan + blur, bukan solid */
+.exr-intro-card,
+.exr-bar,
+.exr-nav,
+.exr-card,
+.exr-nav-btn,
+.exr-confirm,
+.exr-result-card,
+.exr-result-row,
+.exr-result-num,
+.exr-card-foot,
+.exr-option,
+.exr-code-row input {
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(148, 163, 184, 0.3);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+
+/* Latar layar ujian */
+html.dark .exr-root {
+  background: #0b0e14;
+}
+html.dark .exr-intro {
+  background:
+    radial-gradient(900px 400px at 15% 0%, rgba(234, 88, 12, 0.18), transparent 60%),
+    radial-gradient(700px 400px at 90% 100%, rgba(37, 99, 235, 0.14), transparent 60%),
+    #0b0e14;
+}
+
+/* Permukaan utama */
+html.dark .exr-intro-card,
+html.dark .exr-bar,
+html.dark .exr-nav,
+html.dark .exr-card,
+html.dark .exr-nav-btn,
+html.dark .exr-confirm,
+html.dark .exr-result-card,
+html.dark .exr-result-row,
+html.dark .exr-result-num,
+html.dark .exr-card-foot,
+html.dark .exr-option,
+html.dark .exr-code-row input {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+html.dark .exr-nav-btn:hover,
+html.dark .exr-option:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+/* Status pilihan & navigator soal */
+html.dark .exr-nav-btn.is-answered {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
+}
+html.dark .exr-nav-btn.is-current {
+  background: #fb923c;
+  border-color: #fb923c;
+  color: #1f1300;
+}
+html.dark .exr-option.is-active {
+  background: rgba(234, 88, 12, 0.16);
+  border-color: rgba(251, 146, 60, 0.65);
+  color: #fdba74;
+}
+
+/* Panel sekunder */
+html.dark .exr-intro-stats > div,
+html.dark .exr-rules,
+html.dark .exr-qnum,
+html.dark .exr-option-letter,
+html.dark .exr-empty-opt,
+html.dark .exr-lock-pill,
+html.dark .exr-result-meta > span,
+html.dark .exr-code,
+html.dark .exr-session-note {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #94a3b8;
+}
+html.dark .exr-qimage {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+/* Kanvas gambar tetap terang supaya diagram/soal bergambar tetap terbaca */
+html.dark .exr-qimage img {
+  background: #fff;
+}
+
+/* Peringatan & error */
+html.dark .exr-error,
+html.dark .exr-warn-danger,
+html.dark .exr-terminated-box {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #fca5a5 !important;
+}
+html.dark .exr-warn,
+html.dark .exr-focus-warning,
+html.dark .exr-confirm-icon,
+html.dark .exr-timer {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fcd34d;
+}
+html.dark .exr-timer.is-urgent {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+html.dark .exr-warn-count {
+  color: #fcd34d;
+}
+
+/* Teks */
+html.dark .exr-intro-card h2,
+html.dark .exr-bar-left strong,
+html.dark .exr-confirm h3,
+html.dark .exr-result-card h2,
+html.dark .exr-done-card h2,
+html.dark .exr-result-row strong,
+html.dark .exr-code-head strong,
+html.dark .exr-nav h4,
+html.dark .exr-intro-stats strong {
+  color: #f8fafc;
+}
+html.dark .exr-qtext,
+html.dark .exr-option-text,
+html.dark .exr-result-row {
+  color: #dbe4f0;
+}
+html.dark .exr-intro-sub,
+html.dark .exr-bar-left span,
+html.dark .exr-intro-stats span,
+html.dark .exr-confirm p,
+html.dark .exr-result-sub,
+html.dark .exr-result-row span,
+html.dark .exr-result-meta > span,
+html.dark .exr-result-note,
+html.dark .exr-code-head span,
+html.dark .exr-session-note,
+html.dark .exr-random-note,
+html.dark .exr-qweight,
+html.dark .exr-card-count,
+html.dark .exr-nav-legend,
+html.dark .exr-nav-btn,
+html.dark .exr-empty-opt {
+  color: #94a3b8;
+}
+

@@ -4,6 +4,7 @@ import {
   ShieldAlert, CheckCircle2, PlayCircle, Search, RefreshCw,
 } from 'lucide-react';
 import './ExamRecapCard.css';
+import Pagination from './ui/Pagination';
 
 
 
@@ -32,6 +33,8 @@ const csvCell = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
 
 const tanggalFile = () => new Date().toISOString().slice(0, 10);
 
+const PAGE_SIZE = 15;
+
 export default function ExamRecapCard({
   attempts = [],
   exams = [],
@@ -44,6 +47,7 @@ export default function ExamRecapCard({
   const [fUjian, setFUjian] = useState('semua');
   const [fStatus, setFStatus] = useState('semua');
   const [busy, setBusy] = useState('');
+  const [page, setPage] = useState(1);
 
   const examMap = useMemo(() => new Map(exams.map((x) => [x.id, x])), [exams]);
 
@@ -105,6 +109,11 @@ export default function ExamRecapCard({
       return true;
     });
   }, [rows, q, fKelas, fMapel, fUjian, fStatus]);
+
+  // Tabel bisa berisi ratusan baris di admin — potong per halaman (audit A15).
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const ringkas = useMemo(() => {
     const selesai = filtered.filter((r) => r.status !== 'berjalan' && r.status !== 'dibatalkan');
@@ -324,26 +333,26 @@ export default function ExamRecapCard({
                 type="text"
                 placeholder="Cari nama / NISN..."
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => { setQ(e.target.value); setPage(1); }}
               />
             </div>
 
-            <select value={fKelas} onChange={(e) => setFKelas(e.target.value)}>
+            <select value={fKelas} onChange={(e) => { setFKelas(e.target.value); setPage(1); }}>
               <option value="semua">Semua Kelas</option>
               {options.kelas.map((k) => <option key={k} value={k}>{k}</option>)}
             </select>
 
-            <select value={fMapel} onChange={(e) => setFMapel(e.target.value)}>
+            <select value={fMapel} onChange={(e) => { setFMapel(e.target.value); setPage(1); }}>
               <option value="semua">Semua Mapel</option>
               {options.mapel.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
 
-            <select value={fUjian} onChange={(e) => setFUjian(e.target.value)}>
+            <select value={fUjian} onChange={(e) => { setFUjian(e.target.value); setPage(1); }}>
               <option value="semua">Semua Ujian</option>
               {options.ujian.map((u) => <option key={u} value={u}>{u}</option>)}
             </select>
 
-            <select value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
+            <select value={fStatus} onChange={(e) => { setFStatus(e.target.value); setPage(1); }}>
               <option value="semua">Semua Status</option>
               <option value="selesai">Selesai</option>
               <option value="berjalan">Sedang dikerjakan</option>
@@ -359,6 +368,7 @@ export default function ExamRecapCard({
                 setFMapel('semua');
                 setFUjian('semua');
                 setFStatus('semua');
+                setPage(1);
               }}
               title="Bersihkan filter"
             >
@@ -396,9 +406,9 @@ export default function ExamRecapCard({
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((r, i) => (
+                {paged.map((r, i) => (
                   <tr key={r.id} className={r.status === 'dibatalkan' ? 'is-danger' : ''}>
-                    <td className="is-num">{i + 1}</td>
+                    <td className="is-num">{(currentPage - 1) * PAGE_SIZE + i + 1}</td>
                     <td className="is-name">{r.nama}</td>
                     <td className="is-mono">{r.nisn}</td>
                     <td>{r.kelas}</td>
@@ -422,9 +432,18 @@ export default function ExamRecapCard({
             )}
           </div>
 
+          <Pagination
+            page={currentPage}
+            pageCount={pageCount}
+            onChange={setPage}
+            total={filtered.length}
+            pageSize={PAGE_SIZE}
+            label="pengerjaan"
+          />
+
           <footer className="erc-foot">
             <span>
-              Menampilkan <strong>{filtered.length}</strong> dari <strong>{rows.length}</strong> pengerjaan
+              Total <strong>{filtered.length}</strong> dari <strong>{rows.length}</strong> pengerjaan
               {fStatus === 'semua' && ringkas.dihentikan > 0 && (
                 <> • <ShieldAlert size={12} className="erc-foot-icon" /> {ringkas.dihentikan} dihentikan</>
               )}

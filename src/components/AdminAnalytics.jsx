@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useContent } from '../context/ContentContext';
+import { DashboardSkeleton } from './ui/Skeleton';
 import './AdminAnalytics.css';
 
 const ROLE_COLOR = { guru: '#9333ea', siswa: '#0284c7', admin: '#ea580c' };
@@ -289,7 +290,7 @@ export default function AdminAnalytics() {
           </details>
         </div>
       ) : loading ? (
-        <p className="text-muted">Memuat statistik…</p>
+        <DashboardSkeleton cards={4} showHero={false} />
       ) : error ? (
         <div className="analytics-error">
           <p>{error}</p>

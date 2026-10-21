@@ -263,3 +263,103 @@
   line-height: 1.5;
   color: #94a3b8;
 }
+
+/* =====================================================================
+   REV 3 — GLASS + DARK MODE
+   Modal penilaian sebelumnya tanpa satu pun aturan dark: pane #fff dan
+   teks #0f172a membuat seluruh isi tidak terbaca di mode gelap.
+   ===================================================================== */
+
+/* Mode terang: pane jadi kaca, bukan slab putih */
+.grm-pane {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(148, 163, 184, 0.3);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.grm-pane.is-form {
+  background: rgba(255, 247, 237, 0.86);
+  border-color: rgba(253, 186, 116, 0.55);
+}
+
+/* Dark */
+html.dark .grm-pane,
+html.dark .grm-answer {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+html.dark .grm-pane.is-form {
+  background: rgba(234, 88, 12, 0.1);
+  border-color: rgba(251, 146, 60, 0.4);
+}
+html.dark .grm-pane-title {
+  color: #f8fafc;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+html.dark .grm-student strong {
+  color: #f8fafc;
+}
+html.dark .grm-answer {
+  color: #dbe4f0;
+}
+html.dark .grm-answer.is-empty,
+html.dark .grm-muted,
+html.dark .grm-meta-label,
+html.dark .grm-file-url,
+html.dark .grm-hint {
+  color: #94a3b8;
+}
+html.dark .grm-meta-value,
+html.dark .grm-label {
+  color: #cbd5e1;
+}
+
+/* Input & tombol */
+html.dark .grm-score-input,
+html.dark .grm-feedback,
+html.dark .grm-quick-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+html.dark .grm-score-input:focus,
+html.dark .grm-feedback:focus {
+  border-color: #fb923c;
+  box-shadow: 0 0 0 4px rgba(251, 146, 60, 0.18);
+}
+html.dark .grm-quick-btn:hover {
+  background: rgba(234, 88, 12, 0.16);
+  border-color: rgba(251, 146, 60, 0.5);
+  color: #fdba74;
+}
+html.dark .grm-quick-btn.is-active {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: #fff;
+}
+
+/* Aksen & badge */
+html.dark .grm-avatar {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93c5fd;
+}
+html.dark .grm-file-btn {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.4);
+  color: #93c5fd;
+}
+html.dark .grm-file-btn:hover {
+  background: rgba(59, 130, 246, 0.26);
+}
+html.dark .grm-badge.is-done {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+html.dark .grm-badge.is-pending {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+}
+html.dark .grm-error {
+  color: #fca5a5;
+}
