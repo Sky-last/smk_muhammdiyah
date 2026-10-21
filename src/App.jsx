@@ -10,6 +10,7 @@ import DashboardAdmin from './pages/DashboardAdmin';
 import DashboardSiswa from './pages/DashboardSiswa';
 import DashboardGuru from './pages/DashboardGuru';
 import AnalyticsTracker from './components/AnalyticsTracker';
+import SessionResume from './components/SessionResume';
 import LandingPage from './landing/LandingPage';
 import './App.css';
 
@@ -30,6 +31,7 @@ export default function App() {
   return (
     <ContentProvider>
       <AnalyticsTracker />
+      <SessionResume />
       <Routes>
         {/* Route: Login Admin */}
         <Route path="/admin" element={<Navigate to="/admin/login" replace />} />

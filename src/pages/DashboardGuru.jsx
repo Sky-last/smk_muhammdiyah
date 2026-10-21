@@ -6,7 +6,7 @@ import {
   Users, ClipboardList, Award, PlusCircle, Save, Clock,
   Search, Pencil, Trash2, Eye, EyeOff,
   ListChecks, ClipboardCheck, AlertTriangle, Inbox, Loader2, UserCheck, KeyRound,
-  CalendarClock, ShieldAlert,
+  CalendarClock, ShieldAlert, BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
@@ -20,6 +20,7 @@ import ExamCodeModal from '../components/guru/ExamCodeModal';
 import AssignmentSubmissionsModal from '../components/guru/AssignmentSubmissionsModal';
 import ExamAttemptsModal from '../components/ExamAttemptsModal';
 import ExamRecapCard from '../components/ExamRecapCard';
+import ExamClassRecap from '../components/guru/ExamClassRecap';
 import Pagination from '../components/ui/Pagination';
 import ExamQuestionsModal from '../components/guru/ExamQuestionsModal';
 import ExamLiveToasts from '../components/guru/ExamLiveToasts';
@@ -378,7 +379,7 @@ export default function DashboardGuru() {
 
     schedules.forEach((s) => {
       if (s.class_id && s.classes && !classes.some((c) => c.id === s.class_id)) {
-        classes.push({ id: s.class_id, nama: s.classes.nama });
+        classes.push({ id: s.class_id, nama: s.classes.nama, tingkat: s.classes.tingkat || null });
       }
       if (s.subject_id && s.subjects && !subjects.some((m) => m.id === s.subject_id)) {
         subjects.push({ id: s.subject_id, nama: s.subjects.nama });
@@ -1097,7 +1098,10 @@ export default function DashboardGuru() {
     { id: 'materi', label: 'Materi', icon: BookOpen, active: activeTab === 'materi', onClick: () => setActiveTab('materi') },
     { id: 'tugas', label: 'Tugas', icon: ClipboardList, active: activeTab === 'tugas', onClick: () => setActiveTab('tugas') },
     ...(examFeatureOn
-      ? [{ id: 'ujian', label: 'Ujian', icon: Award, active: activeTab === 'ujian', onClick: () => setActiveTab('ujian') }]
+      ? [
+        { id: 'ujian', label: 'Ujian', icon: Award, active: activeTab === 'ujian', onClick: () => setActiveTab('ujian') },
+        { id: 'rekap', label: 'Rekap', icon: BarChart3, active: activeTab === 'rekap', onClick: () => setActiveTab('rekap') },
+      ]
       : []),
   ];
 
@@ -1180,6 +1184,15 @@ export default function DashboardGuru() {
           >
             <Award size={17} />
             <span>Ujian / CBT</span>
+          </button>
+        )}
+        {examFeatureOn && (
+          <button
+            className={`siswa-tab-btn ${activeTab === 'rekap' ? 'active' : ''}`}
+            onClick={() => setActiveTab('rekap')}
+          >
+            <BarChart3 size={17} />
+            <span>Rekap Nilai</span>
           </button>
         )}
         <div className="ps-sidebar-footer">
@@ -1737,6 +1750,19 @@ export default function DashboardGuru() {
               )}
 
               <ExamRecapCard attempts={attempts} exams={exams} />
+            </div>
+          )}
+
+          {activeTab === 'rekap' && examFeatureOn && (
+            <div className="siswa-tab-pane">
+              <ExamClassRecap
+                students={students}
+                attempts={attempts}
+                exams={exams}
+                schedules={schedules}
+                taughtClasses={taughtClasses}
+                loading={dataLoading}
+              />
             </div>
           )}
         </div>

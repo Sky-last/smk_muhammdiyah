@@ -1,10 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
+import { releaseUserSession, resetSessionCache, clearResumeFlag } from '../lib/sessionGuard';
 
 export const emailForNisn = (nisn) => `${String(nisn).trim()}@siswa.smkmuh8.sch.id`;
 
-export const emailForUsername = (username) =>
-  `${String(username).trim().toLowerCase()}@smkmuh8.sch.id`;
+export const emailForUsername = (username) => {
+  const v = String(username ?? '').trim().toLowerCase();
+  if (!v) return v;
+  // Kalau user mengetik email lengkap, jangan ditempel domain lagi.
+  return v.includes('@') ? v : `${v}@smkmuh8.sch.id`;
+};
 
 export function useAuth() {
   const [user, setUser] = useState(null);
@@ -55,6 +60,12 @@ export function useAuth() {
   };
 
   const signOut = async () => {
+    // Cabut sesi di server dulu (aturan 1 akun 1 perangkat), baru bersihkan auth.
+    try {
+      await releaseUserSession();
+    } catch { /* offline: sesi akan kedaluwarsa sendiri */ }
+    resetSessionCache();
+    clearResumeFlag();
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);

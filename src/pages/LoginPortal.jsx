@@ -5,6 +5,14 @@ import {
   BookOpen, Monitor, Clock, CheckCircle2
 } from 'lucide-react';
 import { useAuth, emailForUsername } from '../hooks/useAuth';
+import { SESSION_NOTICE } from '../hooks/useSessionGuard';
+import {
+  markFreshLogin,
+  cancelFreshLogin,
+  ensureSession,
+  setNotice as writeNotice,
+  takeNotice,
+} from '../lib/sessionGuard';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
 import LightTunnel from '../components/backgrounds/LightTunnel';
@@ -21,13 +29,36 @@ export default function LoginPortal() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [pandaMode, setPandaMode] = useState('idle');
+  const [notice, setNoticeMsg] = useState(() => takeNotice());
 
   const isLight = theme === 'light';
 
+  // Sudah punya sesi? Cek dulu masih berlaku (grace 5 menit), lalu langsung
+  // masuk dashboard tanpa perlu mengetik ulang kata sandi.
   useEffect(() => {
-    if (authLoading) return;
-    if (user && profile?.role === 'guru') navigate('/guru/dashboard', { replace: true });
-    if (user && profile?.role === 'siswa') navigate('/lms/dashboard', { replace: true });
+    if (authLoading || !user || !profile) return undefined;
+
+    let alive = true;
+    (async () => {
+      const result = await ensureSession();
+      if (!alive) return;
+
+      if (result.status === 'expired' || result.status === 'revoked') {
+        const message = result.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked;
+        writeNotice(message);
+        setNoticeMsg(message);
+        try {
+          await supabase.auth.signOut({ scope: 'local' });
+        } catch { /* biarkan form login tampil */ }
+        return;
+      }
+
+      if (profile.role === 'guru') navigate('/guru/dashboard', { replace: true });
+      else if (profile.role === 'siswa') navigate('/lms/dashboard', { replace: true });
+      else if (profile.role === 'admin') navigate('/admin/dashboard', { replace: true });
+    })();
+
+    return () => { alive = false; };
   }, [user, profile, authLoading, navigate]);
 
   const handleFieldBlur = (event) => {
@@ -48,6 +79,7 @@ export default function LoginPortal() {
     }
 
     setLoading(true);
+    markFreshLogin();
     try {
       if (/^\d+$/.test(id)) {
         try {
@@ -75,10 +107,12 @@ export default function LoginPortal() {
       } else if (prof?.role === 'siswa') {
         navigate('/lms/dashboard');
       } else {
+        cancelFreshLogin();
         await supabase.auth.signOut();
         setError('Akun ini tidak memiliki akses ke portal.');
       }
     } catch (err) {
+      cancelFreshLogin();
       setError(err.message || 'Kredensial salah. Coba lagi.');
     } finally {
       setLoading(false);
@@ -212,6 +246,12 @@ export default function LoginPortal() {
                   </button>
                 </div>
               </div>
+
+              {notice && !error && (
+                <div className="login-notice" role="status">
+                  {notice}
+                </div>
+              )}
 
               {error && (
                 <div className="login-error" role="alert">
