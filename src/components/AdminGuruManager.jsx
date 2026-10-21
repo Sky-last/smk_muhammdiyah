@@ -1,10 +1,11 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Users, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck,
+  Users, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, Camera, Loader2,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { teacherPhoto } from '../lib/teacherPhoto';
+import { uploadImage } from '../lib/uploadImage';
 import './AdminPeopleManager.css';
 
 const emptyForm = {
@@ -14,20 +15,24 @@ const emptyForm = {
   department: '',
   email: '',
   jam_kerja: '',
+  foto_url: '',
   buat_akun: true,
   username: '',
   password: '',
 };
 
-export default function AdminGuruManager({ onNotify }) {
+export default function AdminGuruManager({ onNotify, onDataChange }) {
   const [rows, setRows] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [form, setForm] = useState(null); // null | { mode:'add' } | { mode:'edit', id, ... }
   const [resetTarget, setResetTarget] = useState(null); // { user_id, email, nama }
   const [resetPw, setResetPw] = useState('');
+  const photoInputRef = useRef(null);
 
   const load = useCallback(async () => {
     const [tRes, aRes] = await Promise.all([
@@ -51,13 +56,31 @@ export default function AdminGuruManager({ onNotify }) {
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
+  const handlePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setPhotoUploading(true);
+    setModalError('');
+    try {
+      const url = await uploadImage('teacher-photos', file);
+      setForm((f) => (f ? { ...f, foto_url: url } : f));
+    } catch (err) {
+      setModalError('Gagal mengunggah foto: ' + err.message);
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (photoUploading) return;
     setSaving(true);
     setError('');
+    setModalError('');
     try {
       if (form.mode === 'add') {
-        const { error: err } = await supabase.rpc('admin_create_guru', {
+        const { data: teacherId, error: err } = await supabase.rpc('admin_create_guru', {
           p_nama: form.nama.trim(),
           p_gelar: form.gelar.trim() || null,
           p_jabatan: form.jabatan.trim() || null,
@@ -69,6 +92,15 @@ export default function AdminGuruManager({ onNotify }) {
           p_buat_akun: form.buat_akun,
         });
         if (err) throw err;
+        if (form.foto_url && teacherId) {
+          const { error: photoErr } = await supabase
+            .from('teachers')
+            .update({ foto_url: form.foto_url })
+            .eq('id', teacherId);
+          if (photoErr) {
+            onNotify?.('Guru dibuat, tetapi foto gagal disimpan: ' + photoErr.message);
+          }
+        }
         onNotify?.(form.buat_akun
           ? 'Guru baru beserta akun loginnya berhasil dibuat.'
           : 'Data guru baru berhasil ditambahkan.');
@@ -82,6 +114,7 @@ export default function AdminGuruManager({ onNotify }) {
             department: form.department.trim() || null,
             email: form.email.trim() || null,
             jam_kerja: form.jam_kerja.trim() || null,
+            foto_url: form.foto_url || null,
           })
           .eq('id', form.id);
         if (err) throw err;
@@ -89,8 +122,10 @@ export default function AdminGuruManager({ onNotify }) {
       }
       setForm(null);
       await load();
+      await onDataChange?.();
     } catch (err) {
       setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -112,6 +147,7 @@ export default function AdminGuruManager({ onNotify }) {
       if (err2) throw err2;
       onNotify?.('Data guru berhasil dihapus.');
       await load();
+      await onDataChange?.();
     } catch (err) {
       setError(err.message);
     }
@@ -121,6 +157,7 @@ export default function AdminGuruManager({ onNotify }) {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setModalError('');
     try {
       const { error: err } = await supabase.rpc('admin_reset_password', {
         p_user_id: resetTarget.user_id,
@@ -132,6 +169,7 @@ export default function AdminGuruManager({ onNotify }) {
       setResetPw('');
     } catch (err) {
       setError(err.message);
+      setModalError(err.message);
     } finally {
       setSaving(false);
     }
@@ -151,7 +189,11 @@ export default function AdminGuruManager({ onNotify }) {
           </button>
           <button
             className="btn btn-primary"
-            onClick={() => { setError(''); setForm({ mode: 'add', ...emptyForm }); }}
+            onClick={() => {
+              setError('');
+              setModalError('');
+              setForm({ mode: 'add', ...emptyForm });
+            }}
           >
             <UserPlus size={16} />
             <span>Tambah Guru</span>
@@ -219,6 +261,7 @@ export default function AdminGuruManager({ onNotify }) {
                           title="Edit data guru"
                           onClick={() => {
                             setError('');
+                            setModalError('');
                             setForm({
                               mode: 'edit',
                               id: t.id,
@@ -228,6 +271,7 @@ export default function AdminGuruManager({ onNotify }) {
                               department: t.department || '',
                               email: t.email || '',
                               jam_kerja: t.jam_kerja || '',
+                              foto_url: t.foto_url || '',
                             });
                           }}
                         >
@@ -238,7 +282,12 @@ export default function AdminGuruManager({ onNotify }) {
                           <button
                             className="apm-btn-small"
                             title="Reset kata sandi akun"
-                            onClick={() => { setError(''); setResetPw(''); setResetTarget(acc); }}
+                            onClick={() => {
+                              setError('');
+                              setModalError('');
+                              setResetPw('');
+                              setResetTarget(acc);
+                            }}
                           >
                             <KeyRound size={13} />
                             Reset Sandi
@@ -261,7 +310,7 @@ export default function AdminGuruManager({ onNotify }) {
         </table>
       </div>
 
-      {form && createPortal((
+      {form && createPortal(
         <div className="apm-modal-overlay" onClick={() => setForm(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -271,81 +320,145 @@ export default function AdminGuruManager({ onNotify }) {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="apm-form-grid">
-              <div className="apm-field apm-field-full">
-                <label>Nama lengkap *</label>
-                <input className="apm-input" value={form.nama} onChange={set('nama')} placeholder="Mis. Ahmad Fauzi, S.Kom" required />
-              </div>
-              <div className="apm-field">
-                <label>Gelar</label>
-                <input className="apm-input" value={form.gelar} onChange={set('gelar')} placeholder="S.Kom / M.Pd" />
-              </div>
-              <div className="apm-field">
-                <label>Jabatan</label>
-                <input className="apm-input" value={form.jabatan} onChange={set('jabatan')} placeholder="Guru Produktif TKJ" />
-              </div>
-              <div className="apm-field">
-                <label>Department</label>
-                <input className="apm-input" value={form.department} onChange={set('department')} placeholder="Akademik / Kesiswaan" />
-              </div>
-              <div className="apm-field">
-                <label>Email kontak (publik)</label>
-                <input className="apm-input" type="email" value={form.email} onChange={set('email')} placeholder="nama@smkmuh8medan.sch.id" />
-              </div>
-              <div className="apm-field apm-field-full">
-                <label>Jam kerja</label>
-                <input className="apm-input" value={form.jam_kerja} onChange={set('jam_kerja')} placeholder="Senin – Jumat, 07.30 – 15.00" />
-              </div>
+            <form onSubmit={handleSubmit} className="apm-modal-form">
+              <div className="apm-modal-body">
+                {modalError && (
+                  <div className="apm-error-box" role="alert" style={{ marginBottom: 16 }}>
+                    <AlertCircle size={16} />
+                    <span>{modalError}</span>
+                  </div>
+                )}
 
-              {form.mode === 'add' && (
-                <>
-                  <label className="apm-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={form.buat_akun}
-                      onChange={(e) => setForm((f) => ({ ...f, buat_akun: e.target.checked }))}
-                    />
-                    Sekalian buatkan akun login portal guru
-                  </label>
-                  {form.buat_akun && (
-                    <div className="apm-account-box">
-                      <div className="apm-field">
-                        <label>Username akun *</label>
+                <div className="apm-form-grid">
+                  <div className="apm-field apm-field-full">
+                    <label>Foto guru</label>
+                    <div className="apm-photo-field">
+                      <div className="apm-photo-preview">
+                        {form.foto_url ? (
+                          <img src={form.foto_url} alt="Pratinjau foto guru" />
+                        ) : (
+                          <span className="apm-photo-initial">
+                            {(form.nama || '?').trim().charAt(0).toUpperCase() || '?'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="apm-photo-actions">
+                        <button
+                          type="button"
+                          className="apm-btn-small"
+                          onClick={() => photoInputRef.current?.click()}
+                          disabled={photoUploading}
+                        >
+                          {photoUploading ? <Loader2 size={13} className="apm-spin" /> : <Camera size={13} />}
+                          <span>{photoUploading ? 'Mengunggah…' : form.foto_url ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                        </button>
+                        {form.foto_url && !photoUploading && (
+                          <button
+                            type="button"
+                            className="apm-btn-small apm-btn-danger-soft"
+                            onClick={() => setForm((f) => ({ ...f, foto_url: '' }))}
+                          >
+                            <Trash2 size={13} />
+                            <span>Hapus Foto</span>
+                          </button>
+                        )}
                         <input
-                          className="apm-input"
-                          value={form.username}
-                          onChange={(e) => setForm((f) => ({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '') }))}
-                          placeholder="guru.demo"
-                          required
+                          ref={photoInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="apm-file-input"
+                          onChange={handlePhoto}
                         />
-                      </div>
-                      <div className="apm-field">
-                        <label>Kata sandi awal * (min. 6 karakter)</label>
-                        <input className="apm-input" type="text" value={form.password} onChange={set('password')} placeholder="guru2026" required minLength={6} />
-                      </div>
-                      <div className="apm-hint">
-                        Akun dibuat sebagai <code>{(form.username || 'username')}@smkmuh8.sch.id</code> dengan
-                        role <code>guru</code> dan langsung tertaut ke data guru ini
-                        (syarat RLS dashboard guru).
+                        <p className="apm-hint">
+                          JPG/PNG/WEBP maks. 5 MB. Foto langsung tampil di direktori guru dan
+                          halaman website setelah disimpan.
+                        </p>
                       </div>
                     </div>
-                  )}
-                </>
-              )}
+                  </div>
+                  <div className="apm-field apm-field-full">
+                    <label>Nama lengkap *</label>
+                    <input className="apm-input" value={form.nama} onChange={set('nama')} placeholder="Mis. Ahmad Fauzi, S.Kom" required />
+                  </div>
+                  <div className="apm-field">
+                    <label>Gelar</label>
+                    <input className="apm-input" value={form.gelar} onChange={set('gelar')} placeholder="S.Kom / M.Pd" />
+                  </div>
+                  <div className="apm-field">
+                    <label>Jabatan</label>
+                    <input className="apm-input" value={form.jabatan} onChange={set('jabatan')} placeholder="Guru Produktif TKJ" />
+                  </div>
+                  <div className="apm-field">
+                    <label>Department</label>
+                    <input className="apm-input" value={form.department} onChange={set('department')} placeholder="Akademik / Kesiswaan" />
+                  </div>
+                  <div className="apm-field">
+                    <label>Email kontak (publik)</label>
+                    <input className="apm-input" type="email" value={form.email} onChange={set('email')} placeholder="nama@smkmuh8medan.sch.id" />
+                  </div>
+                  <div className="apm-field apm-field-full">
+                    <label>Jam kerja</label>
+                    <input className="apm-input" value={form.jam_kerja} onChange={set('jam_kerja')} placeholder="Senin – Jumat, 07.30 – 15.00" />
+                  </div>
 
-              <div className="apm-modal-actions apm-field-full">
+                  {form.mode === 'add' && (
+                    <>
+                      <label className="apm-checkbox apm-field-full">
+                        <input
+                          type="checkbox"
+                          checked={form.buat_akun}
+                          onChange={(e) => setForm((f) => ({ ...f, buat_akun: e.target.checked }))}
+                        />
+                        Sekalian buatkan akun login portal guru
+                      </label>
+                      {form.buat_akun && (
+                        <div className="apm-account-box apm-field-full">
+                          <div className="apm-field">
+                            <label>Username akun *</label>
+                            <input
+                              className="apm-input"
+                              value={form.username}
+                              onChange={(e) => setForm((f) => ({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, '') }))}
+                              placeholder="guru.demo"
+                              required
+                            />
+                          </div>
+                          <div className="apm-field">
+                            <label>Kata sandi awal * (min. 6 karakter)</label>
+                            <input className="apm-input" type="text" value={form.password} onChange={set('password')} placeholder="guru2026" required minLength={6} />
+                          </div>
+                          <div className="apm-hint" style={{ marginTop: 8 }}>
+                            Akun dibuat sebagai <code>{(form.username || 'username')}@smkmuh8.sch.id</code> dengan
+                            role <code>guru</code> dan langsung tertaut ke data guru ini
+                            (syarat RLS dashboard guru).
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="apm-modal-actions">
                 <button type="button" className="apm-btn-ghost" onClick={() => setForm(null)}>Batal</button>
-                <button type="submit" className="apm-btn-solid" disabled={saving}>
+                <button type="submit" className="apm-btn-solid" disabled={saving || photoUploading}>
                   <Users size={15} />
-                  <span>{saving ? 'Menyimpan…' : form.mode === 'add' ? 'Simpan & Buat' : 'Simpan Perubahan'}</span>
+                  <span>
+                    {photoUploading
+                      ? 'Menunggu unggahan…'
+                      : saving
+                        ? 'Menyimpan…'
+                        : form.mode === 'add' ? 'Simpan & Buat' : 'Simpan Perubahan'}
+                  </span>
                 </button>
               </div>
             </form>
           </div>
-        </div>
-      ), document.body)}
+        </div>,
+        document.body
+      )}
 
-      {resetTarget && createPortal((
+      {resetTarget && createPortal(
         <div className="apm-modal-overlay" onClick={() => setResetTarget(null)}>
           <div className="apm-modal" onClick={(e) => e.stopPropagation()}>
             <div className="apm-modal-head">
@@ -354,24 +467,32 @@ export default function AdminGuruManager({ onNotify }) {
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleReset} className="apm-form-grid">
-              <div className="apm-hint">
-                Akun: <code>{resetTarget.email}</code> ({resetTarget.nama})
+            <form onSubmit={handleReset} className="apm-modal-form">
+              <div className="apm-modal-body">
+                {modalError && (
+                  <div className="apm-error-box" role="alert" style={{ marginBottom: 16 }}>
+                    <AlertCircle size={16} />
+                    <span>{modalError}</span>
+                  </div>
+                )}
+                <div className="apm-hint" style={{ marginBottom: 14 }}>
+                  Akun: <code>{resetTarget.email}</code> ({resetTarget.nama})
+                </div>
+                <div className="apm-field apm-field-full">
+                  <label>Kata sandi baru * (min. 6 karakter)</label>
+                  <input
+                    className="apm-input"
+                    type="text"
+                    value={resetPw}
+                    onChange={(e) => setResetPw(e.target.value)}
+                    placeholder="Kata sandi baru"
+                    required
+                    minLength={6}
+                    autoFocus
+                  />
+                </div>
               </div>
-              <div className="apm-field apm-field-full">
-                <label>Kata sandi baru * (min. 6 karakter)</label>
-                <input
-                  className="apm-input"
-                  type="text"
-                  value={resetPw}
-                  onChange={(e) => setResetPw(e.target.value)}
-                  placeholder="Kata sandi baru"
-                  required
-                  minLength={6}
-                  autoFocus
-                />
-              </div>
-              <div className="apm-modal-actions apm-field-full">
+              <div className="apm-modal-actions">
                 <button type="button" className="apm-btn-ghost" onClick={() => setResetTarget(null)}>Batal</button>
                 <button type="submit" className="apm-btn-solid" disabled={saving}>
                   <KeyRound size={15} />
@@ -380,8 +501,9 @@ export default function AdminGuruManager({ onNotify }) {
               </div>
             </form>
           </div>
-        </div>
-      ), document.body)}
+        </div>,
+        document.body
+      )}
     </div>
   );
 }

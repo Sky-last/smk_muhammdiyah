@@ -394,6 +394,17 @@
   animation: login-shake 0.4s ease;
 }
 
+.login-notice {
+  padding: 11px 14px;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  border-radius: 12px;
+  background: rgba(234, 179, 8, 0.12);
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
 @keyframes login-shake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-6px); }

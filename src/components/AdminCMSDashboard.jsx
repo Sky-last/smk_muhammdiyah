@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { 
   X, 
   Lock, 
@@ -50,6 +50,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from './AnimatedThemeToggler';
 import GlassConfirmModal from './ui/GlassConfirmModal';
+import AppModal from './ui/AppModal';
 import MobileBottomNav from './MobileBottomNav';
 
 // Daftar tab untuk tab-bar pill di mobile (meniru bottom-nav referensi).
@@ -165,45 +166,6 @@ function ProfileImageField({ label, value, hint, emptyText, busy, onChange, onPi
   );
 }
 
-const TEACHER_ROLE_OPTIONS = [
-  'Kepala Sekolah',
-  'Wakil Kepala Sekolah & Pengajar Senior',
-  'Wakil Kepala Bidang Kesiswaan',
-  'Guru Produktif TKJ',
-  'Guru Produktif DKV',
-  'Guru Produktif Akuntansi',
-  'Guru Produktif TBSM',
-  'Guru Mata Pelajaran',
-  'Guru Bahasa Inggris',
-  'Guru Bahasa Indonesia',
-  'Guru Matematika',
-  "Guru Al-Qur'an & PAI",
-  'Guru PKN & Sejarah',
-  'Guru Penjaskes & Olahraga',
-  'Guru Bimbingan Konseling',
-  'Kepala Tata Usaha & Administrasi',
-];
-
-const TEACHER_DEPT_OPTIONS = [
-  'Pimpinan Sekolah',
-  'Kesiswaan & Ekstrakurikuler',
-  'Teknik Komputer & Jaringan',
-  'Desain Komunikasi Visual',
-  'Akuntansi & Keuangan Lembaga',
-  'Akuntansi & Bisnis',
-  'Teknik Sepeda Motor',
-  'Bahasa & Literasi Global',
-  'Bahasa & Al-Islam',
-  'Sains & Matematika',
-  'Pendidikan Agama Islam',
-  'Ilmu Sosial & Humaniora',
-  'Kebugaran & Prestasi Atlet',
-  'Layanan Siswa & Konseling',
-  'Tata Usaha & Keuangan',
-  'Akademik',
-  'Umum',
-];
-
 const DEPT_FILTER_ALIASES = {
   TKJ: ['TKJ', 'KOMPUTER'],
   TSM: ['TSM', 'TBSM', 'SEPEDA MOTOR'],
@@ -223,14 +185,58 @@ const matchDeptFilter = (department, filter) => {
 
 const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
+const CREATE_DEFAULTS = {
+  major: {
+    kode: '', nama: '', tagline: '', deskripsi: '',
+    biaya_pendaftaran: 825000, spp_bulanan: 275000, is_active: true,
+  },
+  eskul: {
+    nama: '', kategori: 'Olahraga & Seni', jadwal: '', pembina: '',
+    prestasi: '', deskripsi: '', image_url: '',
+  },
+  facility: {
+    judul: '', badge: 'Fasilitas Baru', kategori: 'campus',
+    specs: '', deskripsi: '', image_url: '',
+  },
+  galeri: {
+    judul: '', kategori: 'Kegiatan', tanggal: '', deskripsi: '', image_url: '',
+  },
+};
+
+const CREATE_MODAL_META = {
+  major: {
+    title: 'Tambah Program Keahlian',
+    subtitle: 'Lengkapi data jurusan. Data baru langsung tersimpan ke database saat Anda menekan Simpan Data.',
+    Icon: GraduationCap,
+  },
+  eskul: {
+    title: 'Tambah Ekstrakurikuler',
+    subtitle: 'Isi informasi kegiatan baru, lalu simpan agar langsung tampil di website.',
+    Icon: Trophy,
+  },
+  facility: {
+    title: 'Tambah Fasilitas Kampus',
+    subtitle: 'Daftarkan sarana atau ruang baru beserta spesifikasi singkatnya.',
+    Icon: Building2,
+  },
+  galeri: {
+    title: 'Tambah Foto Galeri',
+    subtitle: 'Unggah foto kegiatan baru. Anda juga bisa menambahkan fotonya nanti lewat editor galeri.',
+    Icon: Camera,
+  },
+};
+
+const CREATE_PHOTO_BUCKET = { eskul: 'eskul', facility: 'fasilitas', galeri: 'galeri' };
+
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const {
+    loading: contentLoading,
     schoolInfo,
     appearance,
     sectionCopy,
     profileExtras,
     hero,
-    majors, 
+    allMajors,
     teachers, 
     eskul, 
     facilities, 
@@ -245,7 +251,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     updateMajors,
     createMajor,
     deleteMajor,
-    updateTeachers,
     updateEskul,
     createEskul,
     deleteEskul,
@@ -259,8 +264,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     deletePpdbSubmission,
     updatePpdbStatus,
     deleteContactMessage,
-    createTeacher,
-    deleteTeacher,
     exportContentJson,
     importContentJson,
     resetToDefaults
@@ -310,10 +313,23 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [editCopy, setEditCopy] = useState({ ...sectionCopy });
   useEffect(() => { queueMicrotask(() => setEditCopy({ ...sectionCopy })); }, [sectionCopy]);
 
-  const [editMajors, setEditMajors] = useState([...majors]);
-  const [editTeachers, setEditTeachers] = useState([...teachers]);
+  const [editMajors, setEditMajors] = useState([...allMajors]);
   const [editEskul, setEditEskul] = useState([...eskul]);
   const [editFacilities, setEditFacilities] = useState([...facilities]);
+  const hydratedRef = useRef(false);
+
+  // CMS bisa mount sebelum fetch database selesai, sehingga daftar di atas
+  // berisi data fallback dengan id non-UUID. Sinkronkan sekali saat data asli tiba.
+  useEffect(() => {
+    if (contentLoading || hydratedRef.current) return;
+    hydratedRef.current = true;
+    queueMicrotask(() => {
+      setEditMajors([...allMajors]);
+      setEditEskul([...eskul]);
+      setEditFacilities([...facilities]);
+      setEditGaleri([...galeri]);
+    });
+  }, [contentLoading, allMajors, eskul, facilities, galeri]);
 
   
   const [selectedMajorIndex, setSelectedMajorIndex] = useState(0);
@@ -324,6 +340,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [selectedEskulIndex, setSelectedEskulIndex] = useState(0);
   const [selectedFacIndex, setSelectedFacIndex] = useState(0);
   const [uploading, setUploading] = useState('');
+  const [createModal, setCreateModal] = useState(null);
+
+  const openCreate = (type) => {
+    setCreateModal({ type, form: { ...CREATE_DEFAULTS[type] }, saving: false, uploading: false });
+  };
+
+  const closeCreate = () => {
+    setCreateModal((prev) => (prev?.saving || prev?.uploading ? prev : null));
+  };
+
+  const setCreateField = (field, value) => {
+    setCreateModal((prev) => (prev ? { ...prev, form: { ...prev.form, [field]: value } } : prev));
+  };
 
 
   const adminBentoItems = useMemo(() => [
@@ -346,9 +375,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       glowColor: '168, 85, 247',
       label: 'SDM Sekolah',
       title: 'Guru & Tenaga Kependidikan',
-      value: editTeachers.length,
+      value: teachers.length,
       note: 'Terdaftar Aktif',
-      badge: `${editTeachers.length} Pengajar`,
+      badge: `${teachers.length} Pengajar`,
       description: 'Direktori pendidik, mata pelajaran, dan jadwal',
       onClick: () => setActiveTab('teachers')
     },
@@ -377,9 +406,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       description: 'Laboratorium, bengkel praktek, dan sarana ibadah',
       onClick: () => setActiveTab('facilities')
     }
-  ], [editMajors.length, editTeachers.length, ppdbSubmissions.length, editFacilities.length]);
+  ], [editMajors.length, teachers.length, ppdbSubmissions.length, editFacilities.length]);
 
   if (!isOpen) return null;
+
+  if (contentLoading) {
+    return (
+      <div className="cms-content-loading">
+        <Loader2 size={28} className="cms-spin" />
+        <span>Memuat konten dari database…</span>
+      </div>
+    );
+  }
 
   const showNotification = (msg) => {
     setStatusNotification(msg);
@@ -515,22 +553,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  const handleMajorImage = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setUploading('jurusan:foto');
-    try {
-      const url = await uploadImage('jurusan', file);
-      updateMajorField('fotoUrl', url);
-      showNotification('Foto jurusan terunggah. Klik Simpan Perubahan untuk menerapkan.');
-    } catch (err) {
-      showNotification('Gagal mengunggah foto jurusan: ' + err.message);
-    } finally {
-      setUploading('');
-    }
-  };
-
   const updateFooterNavRow = (index, field, value) => {
     setEditAppearance((current) => {
       const rows = [...(current.footerNav || [])];
@@ -562,27 +584,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  const handleAddGaleri = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setUploading('galeri:new');
-    try {
-      const url = await uploadImage('galeri', file);
-      await createGalleryItem({
-        judul: file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ') || 'Foto baru',
-        kategori: 'Kegiatan',
-        image_url: url,
-        sort_order: editGaleri.length + 1,
-      });
-      await refresh();
-      showNotification('Foto galeri berhasil ditambahkan.');
-    } catch (err) {
-      alert('Gagal menambah foto: ' + err.message);
-    } finally {
-      setUploading('');
-    }
-  };
+  const handleAddGaleri = () => openCreate('galeri');
 
   const handleDeleteGaleri = async (idx) => {
     const target = editGaleri[idx];
@@ -626,70 +628,37 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  const handleAddMajor = async () => {
-    try {
-      const row = await createMajor({
-        kode: `BARU${String(Date.now()).slice(-6)}`,
-        nama: 'Program Keahlian Baru',
-        biaya_pendaftaran: 825000,
-        spp_bulanan: 275000,
-        warna: '#0284C7',
-        warna_soft: '#E0F2FE',
-        ikon: 'Network',
-        image_style: 'icon',
-      });
-      const next = [...editMajors, row];
-      setEditMajors(next);
-      setSelectedMajorIndex(next.length - 1);
-      showNotification('Jurusan baru tersimpan. Lengkapi datanya lalu tekan Simpan Perubahan.');
-    } catch (err) {
-      alert('Gagal menambah jurusan: ' + err.message);
-    }
-  };
+  const handleAddMajor = () => openCreate('major');
 
-  const handleDeleteMajor = () => {
-    if (editMajors.length <= 1) {
-      showNotification('Minimal harus ada 1 program keahlian.');
-      return;
-    }
-    const target = editMajors[selectedMajorIndex];
-    if (!target) return;
-    if (!target.dbId) {
-      showNotification('Jurusan ini belum tersimpan di database, jadi belum bisa dihapus.');
+  const handleDeleteMajor = (idx) => {
+    const target = editMajors[idx];
+    if (!target?.dbId) {
+      showNotification('Jurusan ini bukan data database, jadi tidak bisa dihapus.');
       return;
     }
     setConfirmState({
       open: true,
       tone: 'danger',
       title: 'Hapus Program Keahlian?',
-      message: `Hapus jurusan "${target?.name || target?.code || 'ini'}"? Jurusan ini akan hilang dari beranda dan pilihan PPDB.`,
+      message: `Hapus "${target?.name || target?.code || 'jurusan ini'}" dari database?`,
       confirmText: 'Hapus Jurusan',
       cancelText: 'Batal',
       loading: false,
-      extraDetails: 'Perhatian: data kelas (LMS) yang terhubung dengan jurusan ini juga bisa ikut terhapus.',
+      extraDetails: 'Pendaftar PPDB yang memilih jurusan ini akan kehilangan tautan jurusannya.',
       onConfirm: async () => {
         setConfirmState((prev) => ({ ...prev, loading: true }));
         try {
           await deleteMajor(target.dbId);
-          setEditMajors((prev) => prev.filter((m) => m.id !== target.id));
+          setEditMajors((prev) => prev.filter((m) => m.dbId !== target.dbId));
           setSelectedMajorIndex(0);
           setConfirmState((prev) => ({ ...prev, open: false, loading: false }));
-          showNotification('Program keahlian berhasil dihapus.');
+          showNotification('Jurusan berhasil dihapus.');
         } catch (err) {
           setConfirmState((prev) => ({ ...prev, loading: false }));
           alert('Gagal menghapus jurusan: ' + err.message);
         }
       },
     });
-  };
-
-  const handleSaveTeachers = async () => {
-    try {
-      await updateTeachers(editTeachers);
-      showNotification('Direktori Guru & Staf berhasil disimpan!');
-    } catch (err) {
-      alert('Gagal menyimpan data guru: ' + err.message);
-    }
   };
 
   const handleSaveEskul = async () => {
@@ -710,19 +679,130 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  const handleTeacherPhoto = async (teacherId, e) => {
+  const handleCreatePhoto = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
-    setUploading(`teacher:${teacherId}`);
+    if (!file || !createModal) return;
+    const bucket = CREATE_PHOTO_BUCKET[createModal.type];
+    if (!bucket) return;
+    setCreateModal((prev) => (prev ? { ...prev, uploading: true } : prev));
     try {
-      const url = await uploadImage('teacher-photos', file);
-      setEditTeachers((prev) => prev.map((t) => (t.id === teacherId ? { ...t, image: url } : t)));
-      showNotification('Foto guru diunggah. Tekan Simpan Perubahan untuk menerapkan.');
+      const url = await uploadImage(bucket, file);
+      setCreateModal((prev) => (
+        prev ? { ...prev, uploading: false, form: { ...prev.form, image_url: url } } : prev
+      ));
+      showNotification('Foto terunggah. Tekan Simpan Data untuk menyimpan.');
     } catch (err) {
-      alert('Gagal mengunggah foto guru: ' + err.message);
-    } finally {
-      setUploading('');
+      setCreateModal((prev) => (prev ? { ...prev, uploading: false } : prev));
+      alert('Gagal mengunggah foto: ' + err.message);
+    }
+  };
+
+  const submitCreate = async (e) => {
+    e.preventDefault();
+    if (!createModal || createModal.saving || createModal.uploading) return;
+    const { type, form } = createModal;
+    const text = (value) => String(value ?? '').trim();
+
+    if (type === 'major') {
+      if (!text(form.kode) || !text(form.nama)) {
+        alert('Kode dan nama program keahlian wajib diisi.');
+        return;
+      }
+      const kode = text(form.kode).toUpperCase();
+      if (editMajors.some((m) => String(m.code || '').toUpperCase() === kode)) {
+        alert(`Kode jurusan "${kode}" sudah dipakai.`);
+        return;
+      }
+    }
+    if (type === 'eskul') {
+      if (!text(form.nama)) {
+        alert('Nama ekstrakurikuler wajib diisi.');
+        return;
+      }
+      if (editEskul.some((item) => String(item.name || '').toLowerCase() === text(form.nama).toLowerCase())) {
+        alert('Nama ekstrakurikuler itu sudah ada.');
+        return;
+      }
+    }
+    if (type === 'facility' && !text(form.judul)) {
+      alert('Nama fasilitas wajib diisi.');
+      return;
+    }
+    if (type === 'galeri' && !text(form.judul)) {
+      alert('Judul foto wajib diisi.');
+      return;
+    }
+
+    setCreateModal((prev) => (prev ? { ...prev, saving: true } : prev));
+
+    try {
+      if (type === 'major') {
+        const row = await createMajor({
+          kode: text(form.kode),
+          nama: text(form.nama),
+          tagline: text(form.tagline),
+          deskripsi: text(form.deskripsi),
+          biaya_pendaftaran: Number(form.biaya_pendaftaran) || 0,
+          spp_bulanan: Number(form.spp_bulanan) || 0,
+          is_active: form.is_active !== false,
+        });
+        setSelectedMajorIndex(editMajors.length);
+        setEditMajors((prev) => [...prev, row]);
+        showNotification('Program keahlian baru berhasil ditambahkan!');
+      } else if (type === 'eskul') {
+        const row = await createEskul({
+          nama: text(form.nama),
+          kategori: text(form.kategori),
+          image_url: form.image_url || '',
+          deskripsi: text(form.deskripsi),
+          jadwal: text(form.jadwal),
+          pembina: text(form.pembina),
+          prestasi: text(form.prestasi),
+        });
+        setSelectedEskulIndex(editEskul.length);
+        setEditEskul((prev) => [...prev, row]);
+        showNotification('Ekstrakurikuler baru berhasil ditambahkan!');
+      } else if (type === 'facility') {
+        const row = await createFacility({
+          judul: text(form.judul),
+          badge: text(form.badge),
+          kategori: form.kategori || 'campus',
+          image_url: form.image_url || '',
+          specs: text(form.specs),
+          deskripsi: text(form.deskripsi),
+          sort_order: editFacilities.length + 1,
+        });
+        setSelectedFacIndex(editFacilities.length);
+        setEditFacilities((prev) => [...prev, row]);
+        showNotification('Fasilitas baru berhasil ditambahkan!');
+      } else {
+        const row = await createGalleryItem({
+          judul: text(form.judul),
+          kategori: text(form.kategori),
+          tanggal: text(form.tanggal),
+          deskripsi: text(form.deskripsi),
+          image_url: form.image_url || '',
+          sort_order: editGaleri.length + 1,
+        });
+        setEditGaleri((prev) => [...prev, {
+          id: row.id,
+          title: row.judul,
+          category: row.kategori,
+          date: row.tanggal,
+          description: row.deskripsi,
+          image: row.image_url || '',
+          rotate: row.rotate ?? 0,
+          is_active: row.is_active !== false,
+        }]);
+        showNotification('Foto galeri baru berhasil ditambahkan!');
+      }
+
+      setCreateModal(null);
+      refresh().catch(() => {});
+    } catch (err) {
+      setCreateModal((prev) => (prev ? { ...prev, saving: false } : prev));
+      alert('Gagal menambahkan data: ' + err.message);
     }
   };
 
@@ -804,47 +884,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleAddTeacher = async () => {
-    try {
-      const row = await createTeacher({
-        nama: 'Guru Baru, S.Pd',
-        jabatan: 'Guru Mata Pelajaran',
-        department: 'Akademik',
-        jam_kerja: 'Senin – Jumat',
-        email: 'guru@smkmuh8medan.sch.id',
-        bio: 'Pendidik berdedikasi tinggi di SMK Muhammadiyah 8 Medan.',
-        sertifikasi: ['Pendidik Profesional'],
-      });
-      setEditTeachers((prev) => [{
-        id: row.id,
-        name: row.nama,
-        role: row.jabatan,
-        department: row.department,
-        image: row.foto_url,
-        certifications: row.sertifikasi || [],
-        bio: row.bio,
-        hours: row.jam_kerja,
-        email: row.email,
-      }, ...prev]);
-      showNotification('Guru baru tersimpan di database. Lengkapi datanya lalu tekan Simpan.');
-    } catch (err) {
-      alert('Gagal menambah guru: ' + err.message);
-    }
-  };
-
-  const handleDeleteTeacher = async (idx) => {
-    const target = editTeachers[idx];
-    if (!target) return;
-    if (!confirm('Hapus guru ini dari direktori? Barisnya akan dihapus permanen dari database.')) return;
-    try {
-      await deleteTeacher(target.id);
-      setEditTeachers((prev) => prev.filter((_, i) => i !== idx));
-      showNotification('Guru berhasil dihapus dari database.');
-    } catch (err) {
-      alert('Gagal menghapus guru: ' + err.message);
-    }
-  };
-
   const handlePpdbStatus = async (id, status) => {
     try {
       await updatePpdbStatus(id, status);
@@ -875,31 +914,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleAddEskul = async () => {
-    try {
-      const row = await createEskul({
-        nama: `Eskul Baru ${editEskul.length + 1}`,
-        kategori: 'Olahraga & Seni',
-        jadwal: 'Sabtu, 14:00 - 16:00 WIB',
-        pembina: 'Pembina Baru, S.Pd',
-        prestasi: 'Prestasi Tingkat Kota',
-        deskripsi: 'Kegiatan ekstrakurikuler pembinaan minat, bakat, dan karakter siswa.',
-      });
-      const updated = [...editEskul, row];
-      setEditEskul(updated);
-      setSelectedEskulIndex(updated.length - 1);
-      showNotification('Ekstrakurikuler baru tersimpan di database.');
-    } catch (err) {
-      alert('Gagal menambah eskul: ' + err.message);
-    }
-  };
+  const handleAddEskul = () => openCreate('eskul');
 
   const handleDeleteEskul = (idx) => {
+    const target = editEskul[idx];
+    if (!target) return;
     if (editEskul.length <= 1) {
       showNotification('Minimal harus ada 1 kegiatan ekstrakurikuler.');
       return;
     }
-    const target = editEskul[idx];
     setConfirmState({
       open: true,
       tone: 'danger',
@@ -925,30 +948,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     });
   };
 
-  const handleAddFacility = async () => {
-    try {
-      const row = await createFacility({
-        judul: `Fasilitas Baru ${editFacilities.length + 1}`,
-        badge: 'Fasilitas Baru',
-        kategori: 'campus',
-        specs: 'AC, Proyektor Smart, Kapasitas 36 Siswa',
-        deskripsi: 'Fasilitas modern penunjang proses belajar mengajar terstandar.',
-      });
-      const updated = [...editFacilities, row];
-      setEditFacilities(updated);
-      setSelectedFacIndex(updated.length - 1);
-      showNotification('Fasilitas baru tersimpan di database.');
-    } catch (err) {
-      alert('Gagal menambah fasilitas: ' + err.message);
-    }
-  };
+  const handleAddFacility = () => openCreate('facility');
 
   const handleDeleteFacility = (idx) => {
+    const target = editFacilities[idx];
+    if (!target) return;
     if (editFacilities.length <= 1) {
       showNotification('Minimal harus ada 1 data fasilitas kampus.');
       return;
     }
-    const target = editFacilities[idx];
     setConfirmState({
       open: true,
       tone: 'danger',
@@ -975,7 +983,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const filteredTeachers = editTeachers.filter(t => {
+  const filteredTeachers = teachers.filter(t => {
     const s = teacherSearch.toLowerCase();
     const matchSearch = (t.name || '').toLowerCase().includes(s) || 
       (t.role || '').toLowerCase().includes(s) ||
@@ -1006,6 +1014,50 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       maxPerSlide={4}
       label="Navigasi panel admin"
     />
+  );
+
+  const createMeta = createModal ? CREATE_MODAL_META[createModal.type] : null;
+  const CreateIcon = createMeta?.Icon;
+
+  const createPhotoField = (label) => (
+    <div className="form-group full-width">
+      <label><Camera size={14} /> {label}</label>
+      <div className="cms-photo-field">
+        <div className="cms-photo-preview">
+          {createModal.form.image_url ? (
+            <img src={createModal.form.image_url} alt={label} />
+          ) : (
+            <span className="cms-photo-empty"><Camera size={22} /> Belum ada foto</span>
+          )}
+        </div>
+        <div className="cms-photo-actions">
+          <label className={`btn btn-outline btn-sm cms-upload-btn ${createModal.uploading ? 'is-disabled' : ''}`}>
+            {createModal.uploading
+              ? <Loader2 size={14} className="cms-spin" />
+              : <Upload size={14} />}
+            <span>{createModal.form.image_url ? 'Ganti Foto' : 'Unggah Foto'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="cms-file-input"
+              disabled={createModal.uploading}
+              onChange={handleCreatePhoto}
+            />
+          </label>
+          {createModal.form.image_url && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setCreateField('image_url', '')}
+            >
+              <Trash2 size={14} />
+              <span>Hapus Foto</span>
+            </button>
+          )}
+          <span className="cms-photo-hint">JPG/PNG/WEBP, maks. 5 MB.</span>
+        </div>
+      </div>
+    </div>
   );
 
   return (
@@ -1125,7 +1177,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 {CMS_TABS.map((t) => {
                   const Icon = t.icon;
                   let badgeCount = null;
-                  if (t.key === 'teachers') badgeCount = editTeachers.length;
+                  if (t.key === 'teachers') badgeCount = teachers.length;
                   if (t.key === 'eskul') badgeCount = editEskul.length;
                   if (t.key === 'facilities') badgeCount = editFacilities.length;
                   if (t.key === 'ppdb' && ppdbSubmissions.length > 0) badgeCount = ppdbSubmissions.length;
@@ -1340,7 +1392,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <div className="cms-summary-head"><Layers size={18} /> Ringkasan Konten</div>
                       <div className="cms-summary-rows">
                         <div className="cms-summary-row"><span>Program Keahlian</span><strong>{editMajors.length}</strong></div>
-                        <div className="cms-summary-row"><span>Guru & Staf</span><strong>{editTeachers.length}</strong></div>
+                        <div className="cms-summary-row"><span>Guru & Staf</span><strong>{teachers.length}</strong></div>
                         <div className="cms-summary-row"><span>Ekstrakurikuler</span><strong>{editEskul.length}</strong></div>
                         <div className="cms-summary-row"><span>Fasilitas</span><strong>{editFacilities.length}</strong></div>
                       </div>
@@ -1921,7 +1973,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           busy={uploading === 'profil:kartuDepan'}
                           onChange={(url) => setEditProfile({ ...editProfile, kartuDepan: url })}
                           onPick={handleProfileImage('kartuDepan')}
-                          hint="Gambar potret (rasio sekitar 3:4, mis. 1024x1440) supaya pas di kartu 3D. Kosongkan untuk otomatis memakai foto Kepala Sekolah dari tab Tenaga Pendidik, atau memakai kartu bawaan bila belum ada foto."
+                          hint="Gambar potret (rasio sekitar 3:4, mis. 1024x1440) supaya pas di kartu 3D. Hapus untuk memakai kartu bawaan situs."
                         />
 
                         <ProfileImageField
@@ -2245,14 +2297,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         <Plus size={16} />
                         <span>Tambah Jurusan</span>
                       </button>
-                      <button
-                        onClick={handleDeleteMajor}
-                        className="btn btn-outline"
-                        style={{ color: '#ef4444' }}
-                      >
-                        <Trash2 size={16} />
-                        <span>Hapus Jurusan Ini</span>
-                      </button>
                       <button onClick={handleSaveMajors} className="btn btn-primary btn-save">
                         <Save size={16} />
                         <span>Simpan Perubahan</span>
@@ -2267,8 +2311,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         key={m.id || idx}
                         className={`major-select-pill ${selectedMajorIndex === idx ? 'active' : ''}`}
                         onClick={() => setSelectedMajorIndex(idx)}
+                        title={m.isActive === false ? 'Belum tampil di website' : 'Tampil di website'}
                       >
                         <strong>{m.code || m.name}</strong>
+                        {m.isActive === false && <span className="major-pill-flag">nonaktif</span>}
                       </button>
                     ))}
                   </div>
@@ -2364,30 +2410,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           </select>
                         </div>
 
-                        <ProfileImageField
-                          label="Foto / Ilustrasi Jurusan"
-                          value={editMajors[selectedMajorIndex].fotoUrl}
-                          emptyText="Ilustrasi bawaan"
-                          busy={uploading === 'jurusan:foto'}
-                          onChange={(url) => updateMajorField('fotoUrl', url)}
-                          onPick={handleMajorImage}
-                          hint="Tampil sebagai gambar kartu jurusan di beranda. JPG/PNG/WEBP, maks. 5 MB. Hapus untuk memakai ilustrasi bawaan sesuai kode jurusan."
-                        />
-
-                        <div className="form-group full-width">
-                          <label>Tampilan Gambar Kartu</label>
-                          <select
-                            value={editMajors[selectedMajorIndex].imageStyle === 'full' ? 'full' : 'icon'}
-                            onChange={(e) => updateMajorField('imageStyle', e.target.value)}
-                          >
-                            <option value="icon">Ikon / Ilustrasi (dengan latar)</option>
-                            <option value="full">Gambar Full / Foto asli (tanpa latar)</option>
-                          </select>
-                          <span className="form-helper">
-                            Pilih &quot;Gambar Full&quot; bila memakai foto asli, gambar akan mengisi penuh kartu tanpa bingkai atau latar gelap.
-                          </span>
-                        </div>
-
                         <div className="form-group">
                           <label>Biaya SPP Bulanan (Rp)</label>
                           <input 
@@ -2450,6 +2472,34 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                             />
                           </div>
                         ))}
+
+                        <div className="form-group full-width">
+                          <label className="cms-check-field">
+                            <input
+                              type="checkbox"
+                              checked={editMajors[selectedMajorIndex].isActive !== false}
+                              onChange={(e) => updateMajorField('isActive', e.target.checked)}
+                            />
+                            <span>Tampilkan di website (beranda, modal PPDB, navbar, footer)</span>
+                          </label>
+                          <span className="form-helper">
+                            Matikan sementara saat data jurusan masih dirapikan agar kartu kosong tidak muncul di situs.
+                          </span>
+                        </div>
+
+                        <div className="form-group full-width cms-major-danger">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => handleDeleteMajor(selectedMajorIndex)}
+                          >
+                            <Trash2 size={14} />
+                            <span>Hapus Jurusan Ini</span>
+                          </button>
+                          <span className="form-helper">
+                            Menghapus permanen dari database. Pendaftar PPDB lama tetap tersimpan tanpa tautan jurusan.
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -2462,16 +2512,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   <div className="panel-title-strip">
                     <div>
                       <h3>Direktori Pendidik & Tenaga Kependidikan</h3>
-                      <p>Kelola profil tenaga pengajar, bidang keahlian, pembagian tugas piket, dan inventaris SDM sekolah.</p>
+                      <p>
+                        Tampilan baca-saja. Tambah, ubah, atau hapus data guru lewat tab Data Guru —
+                        perubahannya langsung tampil di bagian Tenaga Pendidik pada website.
+                      </p>
                     </div>
                     <div className="header-action-btns">
-                      <button onClick={handleAddTeacher} className="btn btn-outline">
-                        <Plus size={16} />
-                        <span>Tambah Guru Baru</span>
-                      </button>
-                      <button onClick={handleSaveTeachers} className="btn btn-primary btn-save">
-                        <Save size={16} />
-                        <span>Simpan Perubahan</span>
+                      <button onClick={() => setActiveTab('data-guru')} className="btn btn-primary">
+                        <Users size={16} />
+                        <span>Kelola di Data Guru</span>
                       </button>
                     </div>
                   </div>
@@ -2504,8 +2553,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     <div className="teacher-filter-pills">
                       {['ALL', 'TKJ', 'TSM', 'DKV', 'AKUNTANSI', 'UMUM'].map((dept) => {
                         const count = dept === 'ALL' 
-                          ? editTeachers.length 
-                          : editTeachers.filter(t => matchDeptFilter(t.department, dept)).length;
+                          ? teachers.length 
+                          : teachers.filter(t => matchDeptFilter(t.department, dept)).length;
                         return (
                           <button
                             key={dept}
@@ -2551,13 +2600,12 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <th>Jabatan / Mata Pelajaran</th>
                           <th>Departemen</th>
                           <th>Jam Kerja / Piket</th>
-                          <th style={{ width: '60px', textAlign: 'center' }}>Aksi</th>
                         </tr>
                       </thead>
                       <tbody>
                         {filteredTeachers.length === 0 ? (
                           <tr>
-                            <td colSpan="6" className="text-center py-5">
+                            <td colSpan="5" className="text-center py-5">
                               <div className="empty-search-state">
                                 <Users size={32} className="text-muted" />
                                 <p style={{ marginTop: '8px', color: 'var(--text-soft)' }}>
@@ -2574,7 +2622,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           </tr>
                         ) : (
                           paginatedTeachers.map((t, idx) => {
-                            const realIdx = editTeachers.findIndex(x => x.id === t.id);
                             const initial = (t.name || 'G').trim()[0].toUpperCase();
                             const rowNumber = startTeacherIdx + idx + 1;
                             return (
@@ -2582,109 +2629,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                                 <td className="text-muted text-sm font-semibold">{rowNumber}</td>
                                 <td>
                                   <div className="teacher-name-cell">
-                                    <label
-                                      className={`teacher-avatar-edit ${uploading === `teacher:${t.id}` ? 'is-busy' : ''}`}
-                                      title="Ganti foto guru"
-                                    >
+                                    <span className="teacher-avatar-static" aria-hidden="true">
                                       {t.image ? (
-                                        <img src={t.image} alt={t.name || 'Foto guru'} />
+                                        <img src={t.image} alt="" />
                                       ) : (
                                         <span className="teacher-avatar-badge">{initial}</span>
                                       )}
-                                      <span className="teacher-avatar-edit-badge">
-                                        {uploading === `teacher:${t.id}`
-                                          ? <Loader2 size={12} className="cms-spin" />
-                                          : <Camera size={12} />}
-                                      </span>
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        className="cms-file-input"
-                                        disabled={uploading === `teacher:${t.id}`}
-                                        onChange={(e) => handleTeacherPhoto(t.id, e)}
-                                      />
-                                    </label>
-                                    <input 
-                                      type="text"
-                                      className="inline-table-input font-medium"
-                                      value={t.name || ''}
-                                      placeholder="Nama Guru"
-                                      onChange={(e) => {
-                                        const updated = [...editTeachers];
-                                        if (realIdx >= 0) {
-                                          updated[realIdx].name = e.target.value;
-                                          setEditTeachers(updated);
-                                        }
-                                      }}
-                                    />
+                                    </span>
+                                    <span className="font-medium">{t.name || '—'}</span>
                                   </div>
                                 </td>
-                                <td>
-                                  <select
-                                    className="inline-table-input"
-                                    value={t.role || ''}
-                                    onChange={(e) => {
-                                      const updated = [...editTeachers];
-                                      if (realIdx >= 0) {
-                                        updated[realIdx].role = e.target.value;
-                                        setEditTeachers(updated);
-                                      }
-                                    }}
-                                  >
-                                    <option value="">— Pilih jabatan —</option>
-                                    {t.role && !TEACHER_ROLE_OPTIONS.includes(t.role) && (
-                                      <option value={t.role}>{t.role}</option>
-                                    )}
-                                    {TEACHER_ROLE_OPTIONS.map((role) => (
-                                      <option key={role} value={role}>{role}</option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td>
-                                  <select
-                                    className="inline-table-input"
-                                    value={t.department || ''}
-                                    onChange={(e) => {
-                                      const updated = [...editTeachers];
-                                      if (realIdx >= 0) {
-                                        updated[realIdx].department = e.target.value;
-                                        setEditTeachers(updated);
-                                      }
-                                    }}
-                                  >
-                                    <option value="">— Pilih departemen —</option>
-                                    {t.department && !TEACHER_DEPT_OPTIONS.includes(t.department) && (
-                                      <option value={t.department}>{t.department}</option>
-                                    )}
-                                    {TEACHER_DEPT_OPTIONS.map((dept) => (
-                                      <option key={dept} value={dept}>{dept}</option>
-                                    ))}
-                                  </select>
-                                </td>
-                                <td>
-                                  <input 
-                                    type="text"
-                                    className="inline-table-input text-sm"
-                                    value={t.hours || ''}
-                                    placeholder="Senin – Jumat 07.15 – 15.30"
-                                    onChange={(e) => {
-                                      const updated = [...editTeachers];
-                                      if (realIdx >= 0) {
-                                        updated[realIdx].hours = e.target.value;
-                                        setEditTeachers(updated);
-                                      }
-                                    }}
-                                  />
-                                </td>
-                                <td style={{ textAlign: 'center' }}>
-                                  <button 
-                                    onClick={() => handleDeleteTeacher(realIdx)}
-                                    className="btn-icon-delete"
-                                    title="Hapus Guru"
-                                  >
-                                    <Trash2 size={16} />
-                                  </button>
-                                </td>
+                                <td>{t.role || '—'}</td>
+                                <td>{t.department || '—'}</td>
+                                <td className="text-sm">{t.hours || '—'}</td>
                               </tr>
                             );
                           })
@@ -3151,19 +3108,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <p>Kelola foto-foto pada bagian Galeri di beranda. Tabel `gallery` — jalankan md/supabase_gallery.sql di SQL Editor bila belum ada.</p>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <label className={`btn btn-secondary ${uploading === 'galeri:new' ? 'is-disabled' : ''}`}>
-                        {uploading === 'galeri:new'
-                          ? <Loader2 size={16} className="cms-spin" />
-                          : <Plus size={16} />}
+                      <button onClick={handleAddGaleri} className="btn btn-secondary">
+                        <Plus size={16} />
                         <span>Tambah Foto</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="cms-file-input"
-                          disabled={uploading === 'galeri:new'}
-                          onChange={handleAddGaleri}
-                        />
-                      </label>
+                      </button>
                       <button onClick={handleSaveGaleri} className="btn btn-primary btn-save">
                         <Save size={16} />
                         <span>Simpan Perubahan</span>
@@ -3307,7 +3255,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
               )}
 
               {activeTab === 'data-guru' && (
-                <AdminGuruManager onNotify={showNotification} />
+                <AdminGuruManager onNotify={showNotification} onDataChange={refresh} />
               )}
 
               {activeTab === 'data-siswa' && (
@@ -3545,19 +3493,300 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
         {isAuthenticated && mobileTabBar}
       </div>
 
-      {/* Glass Confirmation Modal */}
-      <GlassConfirmModal
-        open={confirmState.open}
-        title={confirmState.title}
-        message={confirmState.message}
-        confirmText={confirmState.confirmText}
-        cancelText={confirmState.cancelText}
-        tone={confirmState.tone}
-        extraDetails={confirmState.extraDetails}
-        loading={confirmState.loading}
-        onConfirm={confirmState.onConfirm}
-        onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
-      />
+      {/* Modal layer: klik di dalam modal tidak boleh ikut menutup dashboard */}
+      <div onClick={(e) => e.stopPropagation()}>
+        {/* Glass Confirmation Modal */}
+        <GlassConfirmModal
+          open={confirmState.open}
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmText={confirmState.confirmText}
+          cancelText={confirmState.cancelText}
+          tone={confirmState.tone}
+          extraDetails={confirmState.extraDetails}
+          loading={confirmState.loading}
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+        />
+
+        {/* Modal Tambah Data CMS */}
+        {createModal && (
+          <AppModal
+            open
+            size="md"
+            title={createMeta.title}
+            subtitle={createMeta.subtitle}
+            icon={<CreateIcon size={18} />}
+            onClose={closeCreate}
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="gm-btn-ghost"
+                  onClick={closeCreate}
+                  disabled={createModal.saving || createModal.uploading}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  form="cms-create-form"
+                  className="gm-btn-primary"
+                  disabled={createModal.saving || createModal.uploading}
+                >
+                  {createModal.saving ? (
+                    <>
+                      <Loader2 size={16} className="gm-spin" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save size={16} />
+                      <span>Simpan Data</span>
+                    </>
+                  )}
+                </button>
+              </>
+            }
+          >
+            <form id="cms-create-form" className="cms-form-grid" onSubmit={submitCreate}>
+              {createModal.type === 'major' && (
+                <>
+                  <div className="form-group">
+                    <label>Kode Singkat *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.kode}
+                      onChange={(e) => setCreateField('kode', e.target.value)}
+                      placeholder="Contoh: TKJ"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Nama Program Keahlian *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.nama}
+                      onChange={(e) => setCreateField('nama', e.target.value)}
+                      placeholder="Contoh: Teknik Komputer & Jaringan"
+                      required
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Tagline / Fokus Keahlian</label>
+                    <input
+                      type="text"
+                      value={createModal.form.tagline}
+                      onChange={(e) => setCreateField('tagline', e.target.value)}
+                      placeholder="Contoh: Jaringan, Cloud & Infrastruktur Digital"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Uang Pendaftaran Awal (Rp)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={createModal.form.biaya_pendaftaran}
+                      onChange={(e) => setCreateField('biaya_pendaftaran', e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>SPP Bulanan (Rp)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={createModal.form.spp_bulanan}
+                      onChange={(e) => setCreateField('spp_bulanan', e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi Lengkap</label>
+                    <textarea
+                      rows="3"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Uraian singkat kompetensi yang dipelajari siswa..."
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label className="cms-check-field">
+                      <input
+                        type="checkbox"
+                        checked={createModal.form.is_active !== false}
+                        onChange={(e) => setCreateField('is_active', e.target.checked)}
+                      />
+                      <span>Tampilkan di website (beranda, modal PPDB, navbar, footer)</span>
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {createModal.type === 'eskul' && (
+                <>
+                  <div className="form-group">
+                    <label>Nama Ekstrakurikuler *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.nama}
+                      onChange={(e) => setCreateField('nama', e.target.value)}
+                      placeholder="Contoh: Tapak Suci Putra Muhammadiyah"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Kategori Kegiatan</label>
+                    <input
+                      type="text"
+                      value={createModal.form.kategori}
+                      onChange={(e) => setCreateField('kategori', e.target.value)}
+                      placeholder="Contoh: Bela Diri / Olahraga / Seni"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Jadwal Latihan Rutin</label>
+                    <input
+                      type="text"
+                      value={createModal.form.jadwal}
+                      onChange={(e) => setCreateField('jadwal', e.target.value)}
+                      placeholder="Contoh: Rabu & Sabtu 15.30 – 17.30 WIB"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Pembina / Pelatih Resmi</label>
+                    <input
+                      type="text"
+                      value={createModal.form.pembina}
+                      onChange={(e) => setCreateField('pembina', e.target.value)}
+                      placeholder="Nama Lengkap & Gelar Pembina"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Prestasi Unggulan (pisahkan dengan koma)</label>
+                    <input
+                      type="text"
+                      value={createModal.form.prestasi}
+                      onChange={(e) => setCreateField('prestasi', e.target.value)}
+                      placeholder="Contoh: Juara 1 Kejurda Sumut 2024, Medali Emas O2SN Kota Medan"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi Kegiatan</label>
+                    <textarea
+                      rows="3"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Penjelasan tujuan dan manfaat eskul..."
+                    />
+                  </div>
+                  {createPhotoField('Foto Ekstrakurikuler')}
+                </>
+              )}
+
+              {createModal.type === 'facility' && (
+                <>
+                  <div className="form-group full-width">
+                    <label>Nama Lengkap Fasilitas *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.judul}
+                      onChange={(e) => setCreateField('judul', e.target.value)}
+                      placeholder="Contoh: Lab Komputer Jaringan & Cloud Computing"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Badge Singkat</label>
+                    <input
+                      type="text"
+                      value={createModal.form.badge}
+                      onChange={(e) => setCreateField('badge', e.target.value)}
+                      placeholder="Contoh: Lab Jaringan"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Kategori Fasilitas</label>
+                    <select
+                      value={createModal.form.kategori || 'campus'}
+                      onChange={(e) => setCreateField('kategori', e.target.value)}
+                    >
+                      <option value="lab">Laboratorium & Bengkel Vokasi</option>
+                      <option value="campus">Gedung Kampus & Ruang Kelas</option>
+                      <option value="sports">Sarana Olahraga & Ekstrakurikuler</option>
+                      <option value="worship">Masjid Kampus & Pembinaan Karakter</option>
+                    </select>
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Spesifikasi Teknis & Sarana (pisahkan dengan koma)</label>
+                    <input
+                      type="text"
+                      value={createModal.form.specs}
+                      onChange={(e) => setCreateField('specs', e.target.value)}
+                      placeholder="Contoh: 36 PC Core i7, Switch Cisco Managed, Fiber Optic 100 Mbps"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi Ruangan & Manfaat</label>
+                    <textarea
+                      rows="3"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Uraian fungsi ruangan bagi kegiatan belajar siswa..."
+                    />
+                  </div>
+                  {createPhotoField('Foto Fasilitas')}
+                </>
+              )}
+
+              {createModal.type === 'galeri' && (
+                <>
+                  <div className="form-group">
+                    <label>Judul Foto *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.judul}
+                      onChange={(e) => setCreateField('judul', e.target.value)}
+                      placeholder="Contoh: Upacara Peringatan HUT RI"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Kategori</label>
+                    <input
+                      type="text"
+                      value={createModal.form.kategori}
+                      onChange={(e) => setCreateField('kategori', e.target.value)}
+                      placeholder="Kegiatan / Prestasi / Fasilitas"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Tanggal / Keterangan</label>
+                    <input
+                      type="text"
+                      value={createModal.form.tanggal}
+                      onChange={(e) => setCreateField('tanggal', e.target.value)}
+                      placeholder="Contoh: 17 Agustus 2025"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi</label>
+                    <textarea
+                      rows="2"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Keterangan singkat foto..."
+                    />
+                  </div>
+                  {createPhotoField('Foto Galeri')}
+                </>
+              )}
+            </form>
+          </AppModal>
+        )}
+      </div>
     </div>
   );
 }

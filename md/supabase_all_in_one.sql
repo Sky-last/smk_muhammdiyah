@@ -936,15 +936,24 @@ begin
   end if;
 end $$;
 
-create unique index if not exists teachers_nama_key on public.teachers (nama);
+-- Nama guru tidak dipaksa unik: dua guru bisa bernama sama dan CMS membuat
+-- baris draf dengan nama placeholder, sehingga unique index lama membuat
+-- insert guru baru gagal ("duplicate key value ... teachers_nama_key").
+drop index if exists public.teachers_nama_key;
+create index if not exists teachers_nama_idx on public.teachers (nama);
 
 -- Hapus 4 nama placeholder dari PRD (tidak ada di data asli sekolah)
 delete from public.teachers
 where nama in ('Agung Didik Sinugroho','Rahmat Hidayat','Siti Nurhaliza','Fatimah Azzahra');
 
-insert into public.teachers
-  (nama, jabatan, department, email, jam_kerja, bio, sertifikasi, sort_order)
-values
+-- Seed hanya berjalan sekali: tanpa unique index pada nama, ON CONFLICT (nama)
+-- tidak punya target lagi, jadi sisipan dijaga dengan pengecekan baris seed.
+do $$
+begin
+  if not exists (select 1 from public.teachers where sort_order = 1) then
+    insert into public.teachers
+      (nama, jabatan, department, email, jam_kerja, bio, sertifikasi, sort_order)
+    values
 ('Luliadi, M.Pd','Kepala Sekolah','Pimpinan Sekolah','luliadi@smkmuh8medan.sch.id','Senin – Jumat (07.30 – 16.00 WIB)',
  'Memimpin SMK Muhammadiyah 8 Medan menuju predikat SMK Pusat Keunggulan dengan fokus kurikulum berbasis industri 4.0 dan nilai-nilai Islami.',
  '["Kepala Sekolah Penggerak","Asesor Pendidikan Vokasi","Magister Pendidikan"]',1),
@@ -1017,14 +1026,9 @@ values
 ('Nur Asni Bate''e, SE','Kepala Tata Usaha & Administrasi','Tata Usaha & Keuangan','nur.asni@smkmuh8medan.sch.id','Senin – Sabtu (07.30 – 16.00 WIB)',
  'Melayani administrasi siswa, surat keterangan, kartu pelajar RFID, dan koordinasi penerimaan peserta didik baru (PPDB).',
  '["Manajemen Arsip Digital","Administrasi Pendidikan"]',24)
-on conflict (nama) do update set
-  jabatan = excluded.jabatan,
-  department = excluded.department,
-  email = excluded.email,
-  jam_kerja = excluded.jam_kerja,
-  bio = excluded.bio,
-  sertifikasi = excluded.sertifikasi,
-  sort_order = excluded.sort_order;
+    ;
+  end if;
+end $$;
 
 -- ============================================================
 -- C. VIDEOS: kolom kreator & software (data showcase)

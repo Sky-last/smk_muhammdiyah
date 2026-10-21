@@ -6,9 +6,16 @@ import {
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { getExamSession, formatExamSession } from '../../lib/examSession';
+import { playNotificationSound } from '../../lib/sounds';
 import './ExamRunner.css';
 
 const HURUF = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+/** Jumlah peringatan yang masih ditoleransi sebelum ujian dihentikan. */
+const MAX_WARNINGS = 3;
+
+/** Jeda minimum antar-peringatan (ms) agar 1 kejadian tidak dihitung berkali-kali. */
+const WARNING_COOLDOWN = 1500;
 
 const pad = (n) => String(n).padStart(2, '0');
 const mmss = (totalSec) => {
@@ -118,12 +125,27 @@ export default function ExamRunner({
   const [terminatedInfo, setTerminatedInfo] = useState(
     isTerminated ? { alasan: completedReason || 'Ganti tab', at: completedAt, stored: true } : null,
   );
+  const [warnings, setWarnings] = useState(0);
+  const [warningModal, setWarningModal] = useState(null);
 
   const startedAtRef = useRef(null);
   const timerRef = useRef(null);
   const submittingRef = useRef(false);
   const terminatedRef = useRef(false);
   const phaseRef = useRef(phase);
+  const warningsRef = useRef(0);
+  const lastViolationRef = useRef(0);
+  const cardRef = useRef(null);
+
+  // Di layar kecil kartu soal bisa tergulir jauh ke bawah. Setiap pindah soal,
+  // gulir balik ke atas kartu supaya pertanyaan baru langsung terlihat.
+  useEffect(() => {
+    if (phase !== 'running') return;
+    const el = cardRef.current;
+    if (!el) return;
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 900px)').matches) return;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [index, phase]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -177,6 +199,7 @@ export default function ExamRunner({
       
       
       markSubmitted({ id: attemptId, dikumpulkan_at: new Date().toISOString() });
+      playNotificationSound('success');
       setConfirmSubmit(false);
       if (timerRef.current) clearInterval(timerRef.current);
       if (onFinished) onFinished();
@@ -196,7 +219,9 @@ export default function ExamRunner({
     terminatedRef.current = true;
     rememberTermination(attemptId, reason);
     if (timerRef.current) clearInterval(timerRef.current);
+    playNotificationSound('failed');
     setConfirmSubmit(false);
+    setWarningModal(null);
     setSavedFlash('');
     setTerminatedInfo({ alasan: reason, at: new Date().toISOString(), pending: !!attemptId });
     setPhase('terminated');
@@ -218,20 +243,57 @@ export default function ExamRunner({
     }
   }, [attemptId]);
 
+  
+  const handleViolation = useCallback(async (reason) => {
+    if (phaseRef.current !== 'running') return;
+    if (terminatedRef.current || submittingRef.current) return;
+
+    const now = Date.now();
+    if (now - lastViolationRef.current < WARNING_COOLDOWN) return;
+    lastViolationRef.current = now;
+
+    const optimistic = warningsRef.current + 1;
+    warningsRef.current = optimistic;
+    setWarnings(optimistic);
+
+    
+    if (attemptId) {
+      try {
+        const { data, error: rpcErr } = await supabase.rpc('record_exam_warning', {
+          p_attempt_id: attemptId,
+        });
+        if (!rpcErr && typeof data === 'number' && data > 0) {
+          warningsRef.current = data;
+          setWarnings(data);
+        }
+      } catch {
+        
+      }
+    }
+
+    const count = warningsRef.current;
+
+    if (count >= MAX_WARNINGS) {
+      await terminateExam(`${reason} (peringatan ke-${count})`);
+      return;
+    }
+
+    playNotificationSound('warning');
+    setWarningModal({ no: count, reason });
+  }, [attemptId, terminateExam]);
+
   useEffect(() => {
     if (phase !== 'running') return undefined;
 
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') {
-        terminateExam('Ganti tab');
+        handleViolation('Berpindah tab');
       }
     };
     const onBlur = () => {
-      terminateExam('Berpindah jendela/aplikasi');
+      handleViolation('Berpindah jendela/aplikasi');
     };
     const onPageHide = () => {
-      
-      
       terminateExam('Meninggalkan halaman ujian');
     };
 
@@ -248,7 +310,7 @@ export default function ExamRunner({
         terminateExam('Meninggalkan halaman ujian');
       }
     };
-  }, [phase, terminateExam]);
+  }, [phase, handleViolation, terminateExam]);
 
   
   useEffect(() => {
@@ -425,11 +487,20 @@ export default function ExamRunner({
         }
       }
 
-      const { data: qs, error: qErr } = await supabase
+      let qsRes = await supabase
         .from('questions_safe')
-        .select('id, pertanyaan, opsi, tipe, bobot')
+        .select('id, pertanyaan, opsi, tipe, bobot, gambar_url')
         .eq('exam_id', exam.id)
         .order('created_at', { ascending: true });
+      // View lama belum punya kolom gambar_url -> fallback tanpa gambar.
+      if (qsRes.error) {
+        qsRes = await supabase
+          .from('questions_safe')
+          .select('id, pertanyaan, opsi, tipe, bobot')
+          .eq('exam_id', exam.id)
+          .order('created_at', { ascending: true });
+      }
+      const { data: qs, error: qErr } = qsRes;
       if (qErr) throw qErr;
 
       if (!qs || qs.length === 0) {
@@ -646,9 +717,9 @@ export default function ExamRunner({
                   <li>Ujian dikumpulkan otomatis saat waktu atau sesi ujian habis.</li>
                   <li><strong>Ujian hanya bisa dikerjakan satu kali.</strong> Setelah dikumpulkan, hasil langsung tersimpan.</li>
                   <li>
-                    <strong>Jangan berpindah tab/aplikasi atau memuat ulang halaman.</strong> Sistem
-                    akan menghentikan ujian dan jawaban tidak bisa dilanjutkan sampai admin/guru
-                    meresetnya.
+                    <strong>Jangan berpindah tab/aplikasi.</strong> Sistem memberi peringatan
+                    kuning lebih dulu. Pada <strong>pelanggaran ke-{MAX_WARNINGS}</strong>, ujian
+                    otomatis dihentikan dan hanya guru yang dapat membukanya kembali.
                   </li>
                 </ul>
 
@@ -715,8 +786,12 @@ export default function ExamRunner({
             </div>
 
             <div className="exr-bar-right">
-              <span className="exr-focus-warning" title="Berpindah tab akan menghentikan ujian">
-                <ShieldAlert size={13} /> Jangan pindah tab
+              <span
+                className={`exr-focus-warning ${warnings ? 'is-warned' : ''}`}
+                title={`Berpindah tab akan dicatat sebagai pelanggaran (maks. ${MAX_WARNINGS}x)`}
+              >
+                <ShieldAlert size={13} />
+                {warnings ? `Peringatan ${warnings}/${MAX_WARNINGS}` : 'Jangan pindah tab'}
               </span>
               {savedFlash && <span className="exr-saved">{savedFlash}</span>}
               <span className={`exr-timer ${urgent ? 'is-urgent' : ''}`}>
@@ -763,12 +838,18 @@ export default function ExamRunner({
             
             <main className="exr-main">
               {current && (
-                <div className="exr-card">
+                <div className="exr-card" ref={cardRef}>
                   <div className="exr-card-head">
                     <span className="exr-qnum">Soal {index + 1}</span>
                     <span className="exr-qweight">Bobot {current.bobot}</span>
                   </div>
                   <p className="exr-qtext">{current.pertanyaan}</p>
+
+                  {current.gambar_url && (
+                    <figure className="exr-qimage">
+                      <img src={current.gambar_url} alt={`Gambar soal ${index + 1}`} loading="lazy" />
+                    </figure>
+                  )}
 
                   <div className="exr-options">
                     {(current.opsi || []).map((opt, k) => {
@@ -827,6 +908,50 @@ export default function ExamRunner({
               )}
             </main>
           </div>
+
+          
+          {warningModal && (
+            <div className="exr-warn-backdrop">
+              <div
+                className="exr-warn"
+                role="alertdialog"
+                aria-modal="true"
+                aria-label="Peringatan kecurangan"
+              >
+                <span className="exr-warn-icon"><AlertTriangle size={26} /></span>
+                <h3>Jangan Curang!</h3>
+                <p>
+                  Terdeteksi <strong>{warningModal.reason}</strong> saat ujian berlangsung.
+                  Ujian <strong>masih bisa dilanjutkan</strong>, tetapi kejadian ini sudah dicatat
+                  dan dilaporkan ke guru.
+                </p>
+
+                <div className="exr-warn-meter" aria-hidden="true">
+                  {Array.from({ length: MAX_WARNINGS }).map((_, i) => (
+                    <span key={i} className={i < warningModal.no ? 'is-on' : ''} />
+                  ))}
+                </div>
+                <span className="exr-warn-count">
+                  Peringatan {warningModal.no} dari {MAX_WARNINGS}
+                </span>
+
+                {warningModal.no >= MAX_WARNINGS - 1 && (
+                  <p className="exr-warn-danger">
+                    Ini peringatan terakhir. Pelanggaran berikutnya langsung menghentikan ujian
+                    dan hanya guru yang dapat membukanya kembali.
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  className="gm-btn-primary"
+                  onClick={() => setWarningModal(null)}
+                >
+                  Saya Mengerti, Lanjutkan
+                </button>
+              </div>
+            </div>
+          )}
 
           
           {confirmSubmit && (

@@ -5,6 +5,16 @@ import {
   BookOpen, Monitor, Clock, CheckCircle2
 } from 'lucide-react';
 import { useAuth, emailForUsername } from '../hooks/useAuth';
+import { SESSION_NOTICE, conflictNotice } from '../hooks/useSessionGuard';
+import {
+  markFreshLogin,
+  cancelFreshLogin,
+  ensureSession,
+  resetSessionCache,
+  setNotice as writeNotice,
+  takeNotice,
+  clearNotice,
+} from '../lib/sessionGuard';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
 import LightTunnel from '../components/backgrounds/LightTunnel';
@@ -21,14 +31,52 @@ export default function LoginPortal() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [pandaMode, setPandaMode] = useState('idle');
+  const [notice, setNoticeMsg] = useState(() => takeNotice());
 
   const isLight = theme === 'light';
 
+  // Sudah punya sesi? Cek dulu masih berlaku (grace 5 menit), lalu langsung
+  // masuk dashboard tanpa perlu mengetik ulang kata sandi.
   useEffect(() => {
-    if (authLoading) return;
-    if (user && profile?.role === 'guru') navigate('/guru/dashboard', { replace: true });
-    if (user && profile?.role === 'siswa') navigate('/lms/dashboard', { replace: true });
-  }, [user, profile, authLoading, navigate]);
+    if (authLoading || loading || !user || !profile) return undefined;
+
+    let alive = true;
+    (async () => {
+      const role = profile.role;
+
+      // Aturan 1 akun 1 perangkat hanya berlaku untuk guru & siswa.
+      if (role === 'guru' || role === 'siswa') {
+        const result = await ensureSession();
+        if (!alive) return;
+
+        if (result.status === 'expired' || result.status === 'revoked' || result.status === 'conflict') {
+          const message = result.status === 'expired'
+            ? SESSION_NOTICE.expired
+            : result.status === 'revoked'
+              ? SESSION_NOTICE.revoked
+              : conflictNotice(result.otherLabel);
+          writeNotice(message);
+          setNoticeMsg(message);
+          resetSessionCache();
+          try {
+            await supabase.auth.signOut({ scope: 'local' });
+          } catch { /* biarkan form login tampil */ }
+          return;
+        }
+      } else if (role === 'admin') {
+        // Admin bebas aturan perangkat: jangan pernah tampilkan notice
+        // sisa sesi guru/siswa di halaman login admin.
+        clearNotice();
+        setNoticeMsg('');
+      }
+
+      if (profile.role === 'guru') navigate('/guru/dashboard', { replace: true });
+      else if (profile.role === 'siswa') navigate('/lms/dashboard', { replace: true });
+      else if (profile.role === 'admin') navigate('/admin/dashboard', { replace: true });
+    })();
+
+    return () => { alive = false; };
+  }, [user, profile, authLoading, loading, navigate]);
 
   const handleFieldBlur = (event) => {
     const form = event.currentTarget.form;
@@ -48,6 +96,7 @@ export default function LoginPortal() {
     }
 
     setLoading(true);
+    markFreshLogin();
     try {
       if (/^\d+$/.test(id)) {
         try {
@@ -70,15 +119,52 @@ export default function LoginPortal() {
         .eq('id', authUser.id)
         .maybeSingle();
 
-      if (prof?.role === 'guru') {
-        navigate('/guru/dashboard');
-      } else if (prof?.role === 'siswa') {
-        navigate('/lms/dashboard');
-      } else {
-        await supabase.auth.signOut();
+      const target = prof?.role === 'guru'
+        ? '/guru/dashboard'
+        : prof?.role === 'siswa'
+          ? '/lms/dashboard'
+          : prof?.role === 'admin'
+            ? '/admin/dashboard'
+            : '';
+
+      if (!target) {
+        cancelFreshLogin();
+        await supabase.auth.signOut({ scope: 'local' });
         setError('Akun ini tidak memiliki akses ke portal.');
+        return;
       }
+
+      // Aturan 1 akun = 1 perangkat: kalau akun masih aktif di perangkat lain,
+      // login ini DITOLAK dan sesi yang sedang berjalan tidak diganggu.
+      // Hanya guru/siswa; admin bebas login di banyak perangkat.
+      if (prof?.role === 'guru' || prof?.role === 'siswa') {
+        const sesi = await ensureSession();
+        if (sesi.status === 'conflict') {
+          resetSessionCache();
+          await supabase.auth.signOut({ scope: 'local' });
+          setError(conflictNotice(sesi.otherLabel));
+          return;
+        }
+        if (sesi.status === 'expired' || sesi.status === 'revoked') {
+          resetSessionCache();
+          await supabase.auth.signOut({ scope: 'local' });
+          setError(sesi.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked);
+          return;
+        }
+      } else if (prof?.role === 'admin') {
+        // Jangan tinggalkan flag fresh-login yang bisa memicu klaim sesi
+        // kalau ada kode lain memanggil ensureSession setelah ini.
+        cancelFreshLogin();
+        clearNotice();
+        setNoticeMsg('');
+      }
+
+      // Login berhasil: notice lama tidak relevan lagi.
+      clearNotice();
+      setNoticeMsg('');
+      navigate(target);
     } catch (err) {
+      cancelFreshLogin();
       setError(err.message || 'Kredensial salah. Coba lagi.');
     } finally {
       setLoading(false);
@@ -212,6 +298,12 @@ export default function LoginPortal() {
                   </button>
                 </div>
               </div>
+
+              {notice && !error && (
+                <div className="login-notice" role="status">
+                  {notice}
+                </div>
+              )}
 
               {error && (
                 <div className="login-error" role="alert">

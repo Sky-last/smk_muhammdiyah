@@ -1,5 +1,4 @@
-<<<<<<< HEAD
-# 🏆 PROJECT BRIEF & PRODUCT REQUIREMENT DOCUMENT (PRD) v2.0
+﻿# ðŸ† PROJECT BRIEF & PRODUCT REQUIREMENT DOCUMENT (PRD) v2.0
 ## Proyek: Redesain Website Institusi & Integrasi Mapan Learning Ecosystem (LMS)
 **Institusi:** SMK Pusat Keunggulan - SMK Muhammadiyah 8 Medan (MAPAN)  
 **Kategori Proyek:** Kompetisi Desain Web Edukasi / Lomba Karya Vokasi Nasional  
@@ -51,10 +50,10 @@ Berdasarkan analisis terhadap tangkapan layar website versi awal:
   - `Secondary Accent (Tech & Network)`: `#0284C7` (Cyan 600) & `#10B981` (Emerald status live)
   - `Border & Surface Low`: `#E2E8F0` & `#F1F5F9`
 * **Tipografi:** Plus Jakarta Sans / Inter
-  - Display Title: 36px–48px / Bold (700)
-  - Section Headings: 24px–30px / Semi-Bold (600)
-  - Body Text: 14px–16px / Regular (400)
-  - Caption & Badges: 11px–12px / Medium (500)
+  - Display Title: 36pxâ€“48px / Bold (700)
+  - Section Headings: 24pxâ€“30px / Semi-Bold (600)
+  - Body Text: 14pxâ€“16px / Regular (400)
+  - Caption & Badges: 11pxâ€“12px / Medium (500)
 * **Corner Radius & Shadow:**
   - Card & Container: `rounded-2xl` (16px) & `rounded-xl` (12px)
   - Buttons: `rounded-lg` (8px) hingga `rounded-full`
@@ -66,21 +65,21 @@ Berdasarkan analisis terhadap tangkapan layar website versi awal:
 
 ```
 [ GLOBAL TOP BAR: NPSN, Akreditasi A, Hotline, PPDB Status, Lokasi ]
-                       │
+                       â”‚
 [ GLOBAL HEADER: Logo SMK Mapan, Lencana Vokasi, Navigasi Utama, CTA E-Learning ]
-                       │
+                       â”‚
 [ HERO SECTION: Sambutan Resmi, Gedung Kampus, Dual CTA, Slogan Banner ]
-                       │
+                       â”‚
 [ INOVASI: MAPAN LEARNING ECOSYSTEM (Live Schedule, Lab Virtual, CBT, Modul) ]
-                       │
+                       â”‚
 [ PRA-PENDAFTARAN & BIAYA: Transparansi Biaya Pendaftaran, SPP, Kurikulum Jurusan ]
-                       │
+                       â”‚
 [ SHOWCASE KARYA SISWA: Video Player Motion Graphic by Team Creative Mapan ]
-                       │
+                       â”‚
 [ DIREKTORI TENAGA PENDIDIK: Guru Profesional & Bersertifikasi Industri ]
-                       │
+                       â”‚
 [ LAYANAN & INTERAKTIVITAS: Form Saran/PPDB + Peta Kampus Terintegrasi ]
-                       │
+                       â”‚
 [ GLOBAL FOOTER: Alamat, Link Navigasi, Info Institusi, Lencana Nasional, Copyright ]
 ```
 
@@ -125,7 +124,7 @@ Berdasarkan analisis terhadap tangkapan layar website versi awal:
 
 ### 4.7 Formulir Masukan & Saran Terpadu
 - Formulir kontak: Nama, Email, No Handphone, Pesan/Saran, tombol kirim.
-- Kolom alamat kampus terintegrasi: Jl. Gedung Arca No. 52 Medan dengan jam pelayanan resmi Senin–Sabtu (07.30 - 16.00 WIB).
+- Kolom alamat kampus terintegrasi: Jl. Gedung Arca No. 52 Medan dengan jam pelayanan resmi Seninâ€“Sabtu (07.30 - 16.00 WIB).
 
 ### 4.8 Footer
 - Rincian alamat, tautan cepat, deskripsi misi, lencana Vokasi Kuat & SMK Bisa-Hebat, serta tautan gerbang *Admin Panel*.
@@ -150,6 +149,3 @@ Berdasarkan analisis terhadap tangkapan layar website versi awal:
 - [ ] *Opsional:* Desain Halaman Dashboard Internal Siswa (*Student LMS View*)
 - [ ] *Opsional:* Desain Tampilan Versi Mobile Phone (390px)
 - [ ] *Opsional:* Alur Pendaftaran PPDB Siswa Baru Online (*Multi-Step Registration Flow*)
-=======
-# smk_muhammdiyah
->>>>>>> origin/main

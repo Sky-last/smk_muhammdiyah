@@ -382,6 +382,25 @@
   white-space: pre-wrap;
 }
 
+.exr-qimage {
+  margin: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.exr-qimage img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+}
+
 .exr-options {
   display: flex;
   flex-direction: column;
@@ -666,7 +685,9 @@
 
 @media (max-width: 900px) {
   .exr-body { grid-template-columns: 1fr; overflow-y: auto; }
-  .exr-nav { max-height: none; }
+  /* Soal tampil lebih dulu; navigasi nomor soal pindah ke bawah. */
+  .exr-main { order: 1; overflow: visible; }
+  .exr-nav { order: 2; max-height: none; }
   .exr-nav-grid { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
 }
 
@@ -675,7 +696,25 @@
   .exr-bar { padding: 10px 14px; }
   .exr-body { padding: 14px; }
   .exr-card { padding: 18px; }
-  .exr-card-foot { flex-wrap: wrap; }
+  /* Tombol Sebelumnya/Selanjutnya selalu terlihat di bawah layar. */
+  .exr-card-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0 -18px -18px;
+    padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: #fff;
+    border-top: 1px solid #e5e7eb;
+  }
+  .exr-card-foot .gm-btn-ghost,
+  .exr-card-foot .gm-btn-primary {
+    flex: 1 1 0;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .exr-card-foot .exr-card-count { flex: 0 0 auto; }
 }
 
 
@@ -1059,3 +1098,117 @@
 }
 
 .exr-terminated-box strong { font-weight: 800; }
+
+
+/* ============================================================
+   PERINGATAN KECURANGAN (kuning) — siswa masih boleh lanjut
+   ============================================================ */
+.exr-focus-warning.is-warned {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.exr-warn-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(3px);
+  animation: exr-fade 0.16s ease-out;
+}
+
+.exr-warn {
+  width: 100%;
+  max-width: 430px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 24px 22px;
+  border: 2px solid #fbbf24;
+  border-radius: 20px;
+  background: #fffbeb;
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.32);
+  text-align: center;
+  animation: exr-warn-pop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes exr-warn-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.exr-warn-icon {
+  width: 54px;
+  height: 54px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: #fde68a;
+  color: #b45309;
+}
+
+.exr-warn h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #92400e;
+  letter-spacing: -0.01em;
+}
+
+.exr-warn p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: #78350f;
+}
+
+.exr-warn p strong { font-weight: 800; }
+
+.exr-warn-meter {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.exr-warn-meter span {
+  width: 34px;
+  height: 7px;
+  border-radius: 999px;
+  background: #fde68a;
+  transition: background 0.2s ease;
+}
+
+.exr-warn-meter span.is-on {
+  background: #f59e0b;
+}
+
+.exr-warn-count {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #b45309;
+}
+
+.exr-warn-danger {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #fca5a5;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c !important;
+  font-weight: 700;
+  font-size: 0.75rem !important;
+}
+
+.exr-warn .gm-btn-primary {
+  width: 100%;
+  margin-top: 6px;
+}
+

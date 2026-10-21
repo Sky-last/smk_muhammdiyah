@@ -14,6 +14,12 @@ const majorImages = {
 
 const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
+// Data contoh (fallback) memakai id seperti "tkj"/"sulastri", bukan UUID.
+// Jangan pernah kirim id itu ke kolom uuid Supabase.
+const isDbId = (value) =>
+  typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+
 const mapMajor = (m) => ({
   id: m.kode.toLowerCase(),
   dbId: m.id,
@@ -29,13 +35,12 @@ const mapMajor = (m) => ({
   sppFormatted: rupiah(m.spp_bulanan) + ' / bulan',
   image: majorImages[m.kode] || ASSETS.facilities.gedungUtama,
   facilityImage: m.foto_url || majorImages[m.kode] || ASSETS.facilities.gedungUtama,
-  fotoUrl: m.foto_url || '',
-  imageStyle: m.image_style === 'full' ? 'full' : 'icon',
   description: m.deskripsi,
   curriculum: m.kurikulum || [],
   facilities: m.fasilitas || [],
   careers: m.karir || [],
   certifications: m.sertifikasi || [],
+  isActive: m.is_active !== false,
 });
 
 const mapTeacher = (t) => ({
@@ -346,6 +351,7 @@ export function ContentProvider({ children }) {
     },
     hero: HERO_DEFAULTS,
     majors: MAJORS_DATA,
+    allMajors: MAJORS_DATA,
     teachers: TEACHERS_DATA,
     eskul: [],
     facilities: [],
@@ -367,7 +373,7 @@ export function ContentProvider({ children }) {
       galleryRes,
     ] = await Promise.all([
       supabase.from('site_settings').select('key, value'),
-      supabase.from('majors').select('*').eq('is_active', true).order('kode'),
+      supabase.from('majors').select('*').order('kode'),
       supabase.from('teachers').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('eskul').select('*').eq('is_active', true).order('nama'),
       supabase.from('facilities').select('*').eq('is_active', true).order('sort_order'),
@@ -394,6 +400,12 @@ export function ContentProvider({ children }) {
       mappedTeachers.sort((a, b) => (a.role === 'Kepala Sekolah' ? -1 : b.role === 'Kepala Sekolah' ? 1 : 0));
     }
 
+    // Jurusan non-aktif tetap dibutuhkan CMS supaya bisa ditampilkan lagi,
+    // tetapi tidak boleh dipakai komponen landing page.
+    const mappedMajors = (majorsRes.data && majorsRes.data.length > 0)
+      ? majorsRes.data.map(mapMajor)
+      : MAJORS_DATA;
+
     setContent({
       schoolInfo,
       appearance: mapAppearance(settings),
@@ -412,7 +424,8 @@ export function ContentProvider({ children }) {
         kartuBelakang: settings.profil?.kartu_belakang || '',
       },
       hero: { ...HERO_DEFAULTS, ...(settings.hero || {}) },
-      majors: (majorsRes.data && majorsRes.data.length > 0) ? majorsRes.data.map(mapMajor) : MAJORS_DATA,
+      majors: mappedMajors.filter((m) => m.isActive !== false),
+      allMajors: mappedMajors,
       teachers: (mappedTeachers && mappedTeachers.length > 0) ? mappedTeachers : TEACHERS_DATA,
       eskul: (eskulRes.data || []).map(mapEskul),
       facilities: (facilitiesRes.data || []).map(mapFacility),
@@ -510,6 +523,9 @@ export function ContentProvider({ children }) {
 
   const updateMajors = async (majors) => {
     for (const m of majors) {
+      const useDbId = isDbId(m.dbId);
+      const matchValue = useDbId ? m.dbId : m.code;
+      if (!matchValue) continue;
       const { error } = await supabase.from('majors').update({
         kode: m.code,
         nama: m.name,
@@ -524,9 +540,8 @@ export function ContentProvider({ children }) {
         warna: m.color,
         warna_soft: m.colorSoft,
         ikon: m.icon,
-        foto_url: m.fotoUrl || null,
-        image_style: m.imageStyle === 'full' ? 'full' : 'icon',
-      }).eq(m.dbId ? 'id' : 'kode', m.dbId || m.code);
+        is_active: m.isActive !== false,
+      }).eq(useDbId ? 'id' : 'kode', matchValue);
       if (error) throw error;
     }
     await fetchAll();
@@ -545,6 +560,7 @@ export function ContentProvider({ children }) {
         warna: data.warna || '#0284C7',
         warna_soft: data.warna_soft || '#E0F2FE',
         ikon: data.ikon || 'Network',
+        is_active: data.is_active === true,
       })
       .select()
       .single();
@@ -553,6 +569,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteMajor = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data jurusan ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('majors').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -562,7 +581,9 @@ export function ContentProvider({ children }) {
   };
 
   const updateTeachers = async (teachers) => {
+    let saved = 0;
     for (const t of teachers) {
+      if (!isDbId(t.id)) continue;
       const { error } = await supabase.from('teachers').update({
         nama: t.name,
         jabatan: t.role,
@@ -574,12 +595,17 @@ export function ContentProvider({ children }) {
         foto_url: typeof t.image === 'string' && t.image.startsWith('http') ? t.image : undefined,
       }).eq('id', t.id);
       if (error) throw error;
+      saved++;
+    }
+    if (saved === 0 && teachers.length > 0) {
+      throw new Error('Data guru belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
     }
     await fetchAll();
   };
 
   const updateEskul = async (list) => {
     for (const e of list) {
+      if (!isDbId(e.id)) continue;
       const { error } = await supabase.from('eskul').update({
         nama: e.name,
         kategori: e.category,
@@ -599,26 +625,48 @@ export function ContentProvider({ children }) {
   };
 
   const createEskul = async (data = {}) => {
-    const { data: row, error } = await supabase
-      .from('eskul')
-      .insert({
-        nama: data.nama || 'Eskul Baru',
-        kategori: data.kategori || 'Olahraga & Seni',
-        image_url: data.image_url || null,
-        warna: data.warna || '#e55a00',
-        warna_soft: data.warna_soft || '#fff7ed',
-        deskripsi: data.deskripsi || '',
-        jadwal: data.jadwal || '',
-        pembina: data.pembina || '',
-        prestasi: data.prestasi || '',
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    return mapEskul(row);
+    let nama = data.nama || 'Eskul Baru';
+    let attempts = 0;
+    while (attempts < 5) {
+      const { data: row, error } = await supabase
+        .from('eskul')
+        .insert({
+          nama,
+          kategori: data.kategori || 'Olahraga & Seni',
+          image_url: data.image_url || null,
+          warna: data.warna || '#e55a00',
+          warna_soft: data.warna_soft || '#fff7ed',
+          deskripsi: data.deskripsi || '',
+          jadwal: data.jadwal || '',
+          pembina: data.pembina || '',
+          prestasi: data.prestasi || '',
+          is_active: true,
+        })
+        .select()
+        .single();
+
+      if (!error) return mapEskul(row);
+
+      const isDuplicate =
+        error.code === '23505' ||
+        String(error.message || '').includes('nama') ||
+        String(error.details || '').includes('Key (nama)');
+
+      if (isDuplicate) {
+        attempts++;
+        const rand = Math.floor(100 + Math.random() * 900);
+        nama = `Eskul Baru ${Date.now().toString().slice(-4)}${rand}`;
+        continue;
+      }
+
+      throw error;
+    }
   };
 
   const deleteEskul = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data eskul ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('eskul').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -629,6 +677,7 @@ export function ContentProvider({ children }) {
 
   const updateFacilities = async (list) => {
     for (const f of list) {
+      if (!isDbId(f.id)) continue;
       const { error } = await supabase.from('facilities').update({
         judul: f.title,
         kategori: f.category,
@@ -658,6 +707,7 @@ export function ContentProvider({ children }) {
         tags,
         badge: data.badge || 'Fasilitas Baru',
         sort_order: data.sort_order ?? 99,
+        is_active: true,
       })
       .select()
       .single();
@@ -666,6 +716,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteFacility = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data fasilitas ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('facilities').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -685,6 +738,7 @@ export function ContentProvider({ children }) {
         image_url: data.image_url || '',
         rotate: data.rotate ?? 0,
         sort_order: data.sort_order ?? 99,
+        is_active: true,
       })
       .select()
       .single();
@@ -693,6 +747,9 @@ export function ContentProvider({ children }) {
   };
 
   const deleteGalleryItem = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Foto galeri ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { data: deleted, error } = await supabase
       .from('gallery').delete().eq('id', id).select('id');
     if (error) throw error;
@@ -703,7 +760,7 @@ export function ContentProvider({ children }) {
 
   const updateGallery = async (list) => {
     for (const g of list) {
-      if (!g.id) continue;
+      if (!isDbId(g.id)) continue;
       const { error } = await supabase.from('gallery').update({
         judul: g.title,
         kategori: g.category,
@@ -782,25 +839,44 @@ export function ContentProvider({ children }) {
     setContactMessages((prev) => prev.filter((m) => m.id !== id));
   };
 
-  const createTeacher = async (data) => {
+  const createTeacher = async (data = {}) => {
+    const nama = String(data.nama || '').trim();
+    if (!nama) throw new Error('Nama lengkap guru wajib diisi.');
+
     const { data: row, error } = await supabase
       .from('teachers')
       .insert({
-        nama: data.nama,
+        nama,
         jabatan: data.jabatan || null,
         department: data.department || null,
         email: data.email || null,
         jam_kerja: data.jam_kerja || null,
         bio: data.bio || null,
         sertifikasi: data.sertifikasi || [],
+        is_active: true,
       })
       .select()
       .single();
-    if (error) throw error;
+
+    if (error) {
+      const isDuplicate =
+        error.code === '23505' ||
+        String(error.message || '').includes('teachers_nama_key') ||
+        String(error.details || '').includes('Key (nama)');
+      if (isDuplicate) {
+        throw new Error('Nama guru tersebut sudah terdaftar. Tambahkan gelar atau pembeda pada namanya.');
+      }
+      throw error;
+    }
+
+    await fetchAll();
     return row;
   };
 
   const deleteTeacher = async (id) => {
+    if (!isDbId(id)) {
+      throw new Error('Data guru ini belum tersinkron dari database. Muat ulang halaman lalu coba lagi.');
+    }
     const { error } = await supabase.from('teachers').delete().eq('id', id);
     if (error) throw error;
   };
@@ -853,6 +929,7 @@ export function ContentProvider({ children }) {
       profileExtras: content.profileExtras,
       hero: content.hero,
       majors: content.majors,
+      allMajors: content.allMajors,
       teachers: content.teachers,
       eskul: content.eskul,
       facilities: content.facilities,

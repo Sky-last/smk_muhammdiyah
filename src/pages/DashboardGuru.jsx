@@ -6,7 +6,7 @@ import {
   Users, ClipboardList, Award, PlusCircle, Save, Clock,
   Search, Pencil, Trash2, Eye, EyeOff,
   ListChecks, ClipboardCheck, AlertTriangle, Inbox, Loader2, UserCheck, KeyRound,
-  CalendarClock, ShieldAlert,
+  CalendarClock, ShieldAlert, BarChart3,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
@@ -20,8 +20,12 @@ import ExamCodeModal from '../components/guru/ExamCodeModal';
 import AssignmentSubmissionsModal from '../components/guru/AssignmentSubmissionsModal';
 import ExamAttemptsModal from '../components/ExamAttemptsModal';
 import ExamRecapCard from '../components/ExamRecapCard';
+import ExamClassRecap from '../components/guru/ExamClassRecap';
 import Pagination from '../components/ui/Pagination';
 import ExamQuestionsModal from '../components/guru/ExamQuestionsModal';
+import ExamLiveToasts from '../components/guru/ExamLiveToasts';
+import { useExamLiveEvents } from '../hooks/useExamLiveEvents';
+import { playNotificationSound, NOTIFICATION_KIND_BY_EVENT } from '../lib/sounds';
 import './DashboardSiswa.css';
 import './DashboardGuru.css';
 import { useTheme } from '../hooks/useTheme';
@@ -144,6 +148,7 @@ export default function DashboardGuru() {
   
   const [pageMateri, setPageMateri] = useState(1);
   const [pageTugas, setPageTugas] = useState(1);
+  const [liveEvents, setLiveEvents] = useState([]);
 
   const [dataLoading, setDataLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('kelas');
@@ -298,14 +303,42 @@ export default function DashboardGuru() {
     if (user && profile?.role === 'guru') queueMicrotask(loadData);
   }, [user, profile, loadData]);
 
+  
+  const dismissLiveEvent = useCallback((id) => {
+    setLiveEvents((prev) => prev.filter((evt) => evt.id !== id));
+  }, []);
+
+  const handleLiveEvent = useCallback((event) => {
+    if (!event) return;
+    const kind = NOTIFICATION_KIND_BY_EVENT[event.type] || 'warning';
+    playNotificationSound(kind);
+    setLiveEvents((prev) => [event, ...prev].slice(0, 4));
+    loadData();
+  }, [loadData]);
+
+  useExamLiveEvents({
+    teacherId: teacher?.id,
+    onEvent: handleLiveEvent,
+    enabled: !!teacher?.id,
+  });
+
   const loadQuestions = async (examId) => {
     setQuestionsLoading(true);
-    const { data } = await supabase
+    const base = 'id, tipe, pertanyaan, opsi, kunci_jawaban, bobot';
+    let res = await supabase
       .from('questions')
-      .select('id, tipe, pertanyaan, opsi, kunci_jawaban, bobot')
+      .select(`${base}, gambar_url`)
       .eq('exam_id', examId)
       .order('created_at');
-    setQuestions(data || []);
+    // Kolom gambar_url belum ada (migrasi belum dijalankan) -> fallback tanpa gambar.
+    if (res.error) {
+      res = await supabase
+        .from('questions')
+        .select(base)
+        .eq('exam_id', examId)
+        .order('created_at');
+    }
+    setQuestions(res.data || []);
     setQuestionsLoading(false);
   };
 
@@ -346,7 +379,7 @@ export default function DashboardGuru() {
 
     schedules.forEach((s) => {
       if (s.class_id && s.classes && !classes.some((c) => c.id === s.class_id)) {
-        classes.push({ id: s.class_id, nama: s.classes.nama });
+        classes.push({ id: s.class_id, nama: s.classes.nama, tingkat: s.classes.tingkat || null });
       }
       if (s.subject_id && s.subjects && !subjects.some((m) => m.id === s.subject_id)) {
         subjects.push({ id: s.subject_id, nama: s.subjects.nama });
@@ -882,19 +915,23 @@ export default function DashboardGuru() {
     }
   };
 
-  const handleAddQuestion = async ({ pertanyaan, opsi, kunci, bobot }) => {
+  const handleAddQuestion = async ({ pertanyaan, opsi, kunci, bobot, gambar_url }) => {
     if (!questionsExam) return false;
     setFormError('');
     setSaving('soal');
     try {
-      const { error } = await supabase.from('questions').insert({
+      const payload = {
         exam_id: questionsExam.id,
         tipe: 'pg',
         pertanyaan,
         opsi,
         kunci_jawaban: kunci,
         bobot,
-      });
+      };
+      // Hanya kirim gambar_url bila memang ada gambar (aman walau migrasi belum jalan).
+      if (gambar_url) payload.gambar_url = gambar_url;
+
+      const { error } = await supabase.from('questions').insert(payload);
       if (error) throw error;
 
       triggerNotice('Soal ditambahkan.');
@@ -904,6 +941,61 @@ export default function DashboardGuru() {
     } catch (err) {
       setFormError(err.message || 'Gagal menambah soal.');
       return false;
+    } finally {
+      setSaving('');
+    }
+  };
+
+  const handleUpdateQuestion = async (id, { pertanyaan, opsi, kunci, bobot, gambar_url }) => {
+    if (!questionsExam || !id) return false;
+    setFormError('');
+    setBusyQuestion(id);
+    try {
+      const original = questions.find((q) => q.id === id);
+      const patch = { pertanyaan, opsi, kunci_jawaban: kunci, bobot };
+      // Tulis gambar_url hanya bila berubah (termasuk saat gambar dihapus).
+      if ((original?.gambar_url || null) !== (gambar_url || null)) {
+        patch.gambar_url = gambar_url || null;
+      }
+
+      const { error } = await supabase.from('questions').update(patch).eq('id', id);
+      if (error) throw error;
+
+      triggerNotice('Soal diperbarui.');
+      await loadQuestions(questionsExam.id);
+      return true;
+    } catch (err) {
+      setFormError(err.message || 'Gagal memperbarui soal.');
+      return false;
+    } finally {
+      setBusyQuestion(null);
+    }
+  };
+
+  const handleImportQuestions = async (rows) => {
+    if (!questionsExam || !rows?.length) return 0;
+    setFormError('');
+    setSaving('import');
+    try {
+      const payload = rows.map((row) => ({
+        exam_id: questionsExam.id,
+        tipe: 'pg',
+        pertanyaan: row.pertanyaan,
+        opsi: row.opsi,
+        kunci_jawaban: row.kunci,
+        bobot: row.bobot,
+      }));
+
+      const { error } = await supabase.from('questions').insert(payload);
+      if (error) throw error;
+
+      triggerNotice(`${rows.length} soal berhasil diimpor.`);
+      await loadQuestions(questionsExam.id);
+      await loadData();
+      return rows.length;
+    } catch (err) {
+      setFormError(err.message || 'Gagal mengimpor soal.');
+      return 0;
     } finally {
       setSaving('');
     }
@@ -1006,7 +1098,10 @@ export default function DashboardGuru() {
     { id: 'materi', label: 'Materi', icon: BookOpen, active: activeTab === 'materi', onClick: () => setActiveTab('materi') },
     { id: 'tugas', label: 'Tugas', icon: ClipboardList, active: activeTab === 'tugas', onClick: () => setActiveTab('tugas') },
     ...(examFeatureOn
-      ? [{ id: 'ujian', label: 'Ujian', icon: Award, active: activeTab === 'ujian', onClick: () => setActiveTab('ujian') }]
+      ? [
+        { id: 'ujian', label: 'Ujian', icon: Award, active: activeTab === 'ujian', onClick: () => setActiveTab('ujian') },
+        { id: 'rekap', label: 'Rekap', icon: BarChart3, active: activeTab === 'rekap', onClick: () => setActiveTab('rekap') },
+      ]
       : []),
   ];
 
@@ -1089,6 +1184,15 @@ export default function DashboardGuru() {
           >
             <Award size={17} />
             <span>Ujian / CBT</span>
+          </button>
+        )}
+        {examFeatureOn && (
+          <button
+            className={`siswa-tab-btn ${activeTab === 'rekap' ? 'active' : ''}`}
+            onClick={() => setActiveTab('rekap')}
+          >
+            <BarChart3 size={17} />
+            <span>Rekap Nilai</span>
           </button>
         )}
         <div className="ps-sidebar-footer">
@@ -1648,6 +1752,19 @@ export default function DashboardGuru() {
               <ExamRecapCard attempts={attempts} exams={exams} />
             </div>
           )}
+
+          {activeTab === 'rekap' && examFeatureOn && (
+            <div className="siswa-tab-pane">
+              <ExamClassRecap
+                students={students}
+                attempts={attempts}
+                exams={exams}
+                schedules={schedules}
+                taughtClasses={taughtClasses}
+                loading={dataLoading}
+              />
+            </div>
+          )}
         </div>
           </>
         )}
@@ -2081,10 +2198,20 @@ export default function DashboardGuru() {
         questions={questions}
         loading={questionsLoading}
         saving={saving === 'soal' ? 'soal' : busyQuestion}
+        importing={saving === 'import'}
         error={formError}
         onClose={() => { setQuestionsExam(null); setQuestions([]); }}
         onAdd={handleAddQuestion}
+        onUpdate={handleUpdateQuestion}
         onDelete={handleDeleteQuestion}
+        onImport={handleImportQuestions}
+      />
+
+      <ExamLiveToasts
+        items={liveEvents}
+        students={students}
+        exams={exams}
+        onDismiss={dismissLiveEvent}
       />
 
       {/* Glass Confirmation Modal */}
