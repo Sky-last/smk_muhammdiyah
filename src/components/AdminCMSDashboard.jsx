@@ -237,7 +237,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     sectionCopy,
     profileExtras,
     hero,
-    majors, 
+    allMajors,
     teachers, 
     eskul, 
     facilities, 
@@ -251,6 +251,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     updateSectionCopy,
     updateMajors,
     createMajor,
+    deleteMajor,
     updateTeachers,
     updateEskul,
     createEskul,
@@ -316,7 +317,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [editCopy, setEditCopy] = useState({ ...sectionCopy });
   useEffect(() => { queueMicrotask(() => setEditCopy({ ...sectionCopy })); }, [sectionCopy]);
 
-  const [editMajors, setEditMajors] = useState([...majors]);
+  const [editMajors, setEditMajors] = useState([...allMajors]);
   const [editTeachers, setEditTeachers] = useState([...teachers]);
   const [editEskul, setEditEskul] = useState([...eskul]);
   const [editFacilities, setEditFacilities] = useState([...facilities]);
@@ -598,14 +599,46 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
         warna: '#0284C7',
         warna_soft: '#E0F2FE',
         ikon: 'Network',
+        is_active: false,
       });
       const next = [...editMajors, row];
       setEditMajors(next);
       setSelectedMajorIndex(next.length - 1);
-      showNotification('Jurusan baru tersimpan. Lengkapi datanya lalu tekan Simpan Perubahan.');
+      showNotification('Jurusan baru tersimpan sebagai draf (belum tampil di website). Centang "Tampilkan di website" setelah datanya lengkap.');
     } catch (err) {
       alert('Gagal menambah jurusan: ' + err.message);
     }
+  };
+
+  const handleDeleteMajor = (idx) => {
+    const target = editMajors[idx];
+    if (!target?.dbId) {
+      showNotification('Jurusan ini bukan data database, jadi tidak bisa dihapus.');
+      return;
+    }
+    setConfirmState({
+      open: true,
+      tone: 'danger',
+      title: 'Hapus Program Keahlian?',
+      message: `Hapus "${target?.name || target?.code || 'jurusan ini'}" dari database?`,
+      confirmText: 'Hapus Jurusan',
+      cancelText: 'Batal',
+      loading: false,
+      extraDetails: 'Pendaftar PPDB yang memilih jurusan ini akan kehilangan tautan jurusannya.',
+      onConfirm: async () => {
+        setConfirmState((prev) => ({ ...prev, loading: true }));
+        try {
+          await deleteMajor(target.dbId);
+          setEditMajors((prev) => prev.filter((m) => m.dbId !== target.dbId));
+          setSelectedMajorIndex(0);
+          setConfirmState((prev) => ({ ...prev, open: false, loading: false }));
+          showNotification('Jurusan berhasil dihapus.');
+        } catch (err) {
+          setConfirmState((prev) => ({ ...prev, loading: false }));
+          alert('Gagal menghapus jurusan: ' + err.message);
+        }
+      },
+    });
   };
 
   const handleSaveTeachers = async () => {
@@ -2184,8 +2217,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         key={m.id || idx}
                         className={`major-select-pill ${selectedMajorIndex === idx ? 'active' : ''}`}
                         onClick={() => setSelectedMajorIndex(idx)}
+                        title={m.isActive === false ? 'Belum tampil di website' : 'Tampil di website'}
                       >
                         <strong>{m.code || m.name}</strong>
+                        {m.isActive === false && <span className="major-pill-flag">draf</span>}
                       </button>
                     ))}
                   </div>
@@ -2343,6 +2378,34 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                             />
                           </div>
                         ))}
+
+                        <div className="form-group full-width">
+                          <label className="cms-check-field">
+                            <input
+                              type="checkbox"
+                              checked={editMajors[selectedMajorIndex].isActive !== false}
+                              onChange={(e) => updateMajorField('isActive', e.target.checked)}
+                            />
+                            <span>Tampilkan di website (beranda, modal PPDB, navbar, footer)</span>
+                          </label>
+                          <span className="form-helper">
+                            Matikan sementara saat data jurusan masih dirapikan agar kartu kosong tidak muncul di situs.
+                          </span>
+                        </div>
+
+                        <div className="form-group full-width cms-major-danger">
+                          <button
+                            type="button"
+                            className="btn btn-outline btn-sm"
+                            onClick={() => handleDeleteMajor(selectedMajorIndex)}
+                          >
+                            <Trash2 size={14} />
+                            <span>Hapus Jurusan Ini</span>
+                          </button>
+                          <span className="form-helper">
+                            Menghapus permanen dari database. Pendaftar PPDB lama tetap tersimpan tanpa tautan jurusan.
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}

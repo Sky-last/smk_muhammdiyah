@@ -1268,6 +1268,38 @@ html.dark .cms-summary-row strong.is-ok { color: #4ade80; }
   border-color: var(--accent);
   box-shadow: 0 4px 14px rgba(232, 112, 42, 0.35);
 }
+.major-pill-flag {
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, currentColor 20%, transparent);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cms-check-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+.cms-check-field input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.cms-major-danger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--card-border);
+}
 
 /* Teacher Directory UX */
 .teacher-table-top {

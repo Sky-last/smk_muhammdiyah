@@ -53,6 +53,8 @@ export function ProgramKeahlian() {
   const programKeahlian = majors?.length
     ? majors.map((m) => mapMajorToProgram(m, schoolInfo?.whatsapp || schoolInfo?.hotlineRaw))
     : staticPrograms
+  const count = programKeahlian.length
+  const fanMode = count <= 4
   const c = sectionCopy?.program || {}
 
   return (
@@ -68,7 +70,8 @@ export function ProgramKeahlian() {
 
         <div
           ref={stageRef}
-          className={`program-stage${inView ? ' is-open' : ''}`}
+          className={`program-stage${fanMode ? '' : ' program-stage--grid'}${inView ? ' is-open' : ''}`}
+          style={{ '--count': count }}
         >
           {programKeahlian.map((program, index) => {
             const Icon = icons[program.icon]
@@ -103,12 +106,16 @@ export function ProgramKeahlian() {
                 </div>
                 <div className="program-card__spacer" />
                 <h3 className="program-card__name">{program.name}</h3>
-                <p className="program-card__desc">{program.description}</p>
-                <ul className="program-card__features">
-                  {program.features.map((feature) => (
-                    <li key={feature}>{feature}</li>
-                  ))}
-                </ul>
+                {program.description && (
+                  <p className="program-card__desc">{program.description}</p>
+                )}
+                {program.features.length > 0 && (
+                  <ul className="program-card__features">
+                    {program.features.map((feature) => (
+                      <li key={feature}>{feature}</li>
+                    ))}
+                  </ul>
+                )}
                 <a
                   className="program-card__cta"
                   href={program.href}
