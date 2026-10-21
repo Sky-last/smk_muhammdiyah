@@ -2097,6 +2097,170 @@ html.dark .eqm-option-letter {
   color: #cbd5e1 !important;
 }
 
+/* Tab input manual / import */
+html.dark .eqm-tabs {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .eqm-tab { color: #94a3b8 !important; }
+html.dark .eqm-tab:hover { color: #f8fafc !important; }
+html.dark .eqm-tab.is-active {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #fb923c !important;
+  box-shadow: none !important;
+}
+
+/* Tombol edit pada daftar soal */
+html.dark .eqm-edit {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #cbd5e1 !important;
+}
+html.dark .eqm-edit:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+}
+html.dark .eqm-item.is-editing {
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.2) !important;
+}
+
+/* Thumbnail gambar soal */
+html.dark .eqm-thumb {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .eqm-thumb img { background: #0f172a !important; }
+html.dark .eqm-thumb span {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-top-color: rgba(255, 255, 255, 0.08) !important;
+  color: #94a3b8 !important;
+}
+
+/* Input gambar pada form */
+html.dark .eqm-image-drop {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #94a3b8 !important;
+}
+html.dark .eqm-image-drop:hover {
+  background: rgba(234, 88, 12, 0.1) !important;
+  border-color: rgba(234, 88, 12, 0.4) !important;
+  color: #fb923c !important;
+}
+html.dark .eqm-image-preview {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .eqm-image-del { color: #f87171 !important; }
+html.dark .eqm-image-replace { color: #fb923c !important; }
+
+/* Tombol batal */
+html.dark .eqm-cancel {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #cbd5e1 !important;
+}
+html.dark .eqm-cancel:hover { background: rgba(255, 255, 255, 0.12) !important; }
+
+/* Panel import */
+html.dark .eqm-pane.is-import {
+  background: rgba(255, 255, 255, 0.02) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .eqm-step { border-bottom-color: rgba(255, 255, 255, 0.08) !important; }
+html.dark .eqm-step-no {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+}
+html.dark .eqm-step-title { color: #f8fafc !important; }
+html.dark .eqm-step-desc { color: #94a3b8 !important; }
+
+html.dark .eqm-btn {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #cbd5e1 !important;
+}
+html.dark .eqm-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+html.dark .eqm-btn.is-excel {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  color: #6ee7b7 !important;
+}
+html.dark .eqm-btn.is-csv {
+  background: rgba(59, 130, 246, 0.14) !important;
+  border-color: rgba(59, 130, 246, 0.35) !important;
+  color: #93c5fd !important;
+}
+
+html.dark .eqm-file-drop {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+  color: #cbd5e1 !important;
+}
+html.dark .eqm-file-drop:hover {
+  background: rgba(234, 88, 12, 0.1) !important;
+  border-color: rgba(234, 88, 12, 0.4) !important;
+  color: #fb923c !important;
+}
+
+html.dark .eqm-note {
+  background: rgba(251, 191, 36, 0.1) !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+  color: #fcd34d !important;
+}
+html.dark .eqm-note b { color: #fde68a !important; }
+
+html.dark .eqm-ok {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+  color: #6ee7b7 !important;
+}
+
+html.dark .eqm-error {
+  background: rgba(248, 113, 113, 0.1) !important;
+  border-color: rgba(248, 113, 113, 0.3) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark .eqm-import-summary .is-ok {
+  background: rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+  color: #6ee7b7 !important;
+}
+html.dark .eqm-import-summary .is-bad {
+  background: rgba(248, 113, 113, 0.1) !important;
+  border-color: rgba(248, 113, 113, 0.3) !important;
+  color: #fca5a5 !important;
+}
+html.dark .eqm-import-hint { color: #fcd34d !important; }
+
+html.dark .eqm-import-preview {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html.dark .eqm-import-preview th {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
+  color: #94a3b8 !important;
+}
+html.dark .eqm-import-preview td {
+  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
+  color: #cbd5e1 !important;
+}
+html.dark .eqm-import-preview td.is-key { color: #6ee7b7 !important; }
+html.dark .eqm-import-more {
+  border-top-color: rgba(255, 255, 255, 0.06) !important;
+  color: #64748b !important;
+}
+html.dark .eqm-import-errors {
+  background: rgba(248, 113, 113, 0.08) !important;
+  border-color: rgba(248, 113, 113, 0.25) !important;
+  color: #fca5a5 !important;
+}
+
 /* ==========================================================================
    EXAM CODE MODAL (ECM) DARK MODE
    ========================================================================== */
@@ -2209,6 +2373,11 @@ html.dark .exr-qnum {
 html.dark .exr-qtext {
   color: #f8fafc !important;
 }
+html.dark .exr-qimage {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html.dark .exr-qimage img { background: #0b1120 !important; }
 html.dark .exr-option {
   background: rgba(255, 255, 255, 0.04) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
