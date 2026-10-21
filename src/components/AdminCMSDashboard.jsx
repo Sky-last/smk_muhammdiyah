@@ -32,7 +32,10 @@ import {
   KeyRound,
   Camera,
   Loader2,
-  LayoutGrid
+  LayoutGrid,
+  BookOpen,
+  CalendarDays,
+  School
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { uploadImage } from '../lib/uploadImage';
@@ -44,6 +47,9 @@ import { SCHOOL_INFO } from '../data/schoolData';
 import '../styles/portal-shell.css';
 import AdminGuruManager from './AdminGuruManager';
 import AdminSiswaManager from './AdminSiswaManager';
+import AdminMapelManager from './AdminMapelManager';
+import AdminJadwalManager from './AdminJadwalManager';
+import AdminKelasManager from './AdminKelasManager';
 import AdminAccountManager from './AdminAccountManager';
 import './AdminCMSDashboard.css';
 import { useTheme } from '../hooks/useTheme';
@@ -63,6 +69,8 @@ const CMS_TABS = [
   { key: 'copy', label: 'Teks Section', icon: Edit3 },
   { key: 'majors', label: 'Jurusan', icon: GraduationCap },
   { key: 'teachers', label: 'Guru', icon: Users },
+  { key: 'mapel', label: 'Mapel', icon: BookOpen },
+  { key: 'jadwal', label: 'Jadwal', icon: CalendarDays },
   { key: 'eskul', label: 'Eskul', icon: Trophy },
   { key: 'facilities', label: 'Fasilitas', icon: Building2 },
   { key: 'galeri', label: 'Galeri', icon: Camera },
@@ -73,6 +81,7 @@ const CMS_TABS = [
   { key: 'hosting-guide', label: 'Hosting', icon: HelpCircle },
   { key: 'data-guru', label: 'Data Guru', icon: Users },
   { key: 'data-siswa', label: 'Data Siswa', icon: GraduationCap },
+  { key: 'data-kelas', label: 'Kelas', icon: School },
   { key: 'akun', label: 'Kelola Akun', icon: KeyRound },
 ];
 
@@ -3264,6 +3273,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
 
               {activeTab === 'data-siswa' && (
                 <AdminSiswaManager onNotify={showNotification} />
+              )}
+
+              {activeTab === 'mapel' && (
+                <AdminMapelManager onNotify={showNotification} />
+              )}
+
+              {activeTab === 'data-kelas' && (
+                <AdminKelasManager onNotify={showNotification} />
+              )}
+
+              {activeTab === 'jadwal' && (
+                <AdminJadwalManager onNotify={showNotification} />
               )}
 
               {activeTab === 'akun' && (

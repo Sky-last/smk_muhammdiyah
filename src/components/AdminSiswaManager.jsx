@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  GraduationCap, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, School,
+  GraduationCap, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import './AdminPeopleManager.css';
@@ -16,22 +16,6 @@ const emptyForm = {
   password: '',
 };
 
-const ROMAN_TINGKAT = { 10: 'X', 11: 'XI', 12: 'XII' };
-
-// Tahun ajaran dimulai Juli; sebelum Juli masih tahun ajaran sebelumnya.
-const currentAcademicYear = () => {
-  const now = new Date();
-  const start = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
-  return `${start}/${start + 1}`;
-};
-
-const emptyClassForm = () => ({
-  mode: 'add',
-  major_id: '',
-  tingkat: '10',
-  nama: '',
-  tahun_ajaran: currentAcademicYear(),
-});
 
 export default function AdminSiswaManager({ onNotify }) {
   const [rows, setRows] = useState([]);
@@ -45,10 +29,6 @@ export default function AdminSiswaManager({ onNotify }) {
   const [form, setForm] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
   const [resetPw, setResetPw] = useState('');
-  const [classModalOpen, setClassModalOpen] = useState(false);
-  const [classForm, setClassForm] = useState(() => emptyClassForm());
-  const [classSaving, setClassSaving] = useState(false);
-  const [classError, setClassError] = useState('');
 
   const load = useCallback(async () => {
     const [sRes, cRes, mRes, aRes] = await Promise.all([
@@ -184,84 +164,6 @@ export default function AdminSiswaManager({ onNotify }) {
     }
   };
 
-  const openClassManager = () => {
-    setClassError('');
-    setClassForm(emptyClassForm());
-    setClassModalOpen(true);
-  };
-
-  const editClass = (c) => {
-    setClassError('');
-    setClassForm({
-      mode: 'edit',
-      id: c.id,
-      major_id: c.major_id || '',
-      tingkat: c.tingkat ? String(c.tingkat) : '',
-      nama: c.nama || '',
-      tahun_ajaran: c.tahun_ajaran || currentAcademicYear(),
-    });
-  };
-
-  const setClass = (key) => (e) => setClassForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const handleClassSubmit = async (e) => {
-    e.preventDefault();
-    if (classSaving) return;
-    const nama = classForm.nama.trim();
-    const tahunAjaran = classForm.tahun_ajaran.trim();
-    if (!nama) {
-      setClassError('Nama kelas wajib diisi.');
-      return;
-    }
-    if (!tahunAjaran) {
-      setClassError('Tahun ajaran wajib diisi.');
-      return;
-    }
-    const duplicate = classes.some((c) =>
-      c.id !== classForm.id &&
-      (c.nama || '').trim().toLowerCase() === nama.toLowerCase() &&
-      (c.tahun_ajaran || '').trim() === tahunAjaran
-    );
-    if (duplicate) {
-      setClassError('Kelas dengan nama dan tahun ajaran yang sama sudah ada.');
-      return;
-    }
-
-    setClassSaving(true);
-    setClassError('');
-    const payload = {
-      nama,
-      tingkat: classForm.tingkat ? Number(classForm.tingkat) : null,
-      tahun_ajaran: tahunAjaran,
-      major_id: classForm.major_id || null,
-    };
-
-    try {
-      if (classForm.mode === 'edit') {
-        const { error: err } = await supabase.from('classes').update(payload).eq('id', classForm.id);
-        if (err) throw err;
-        onNotify?.('Data kelas berhasil diperbarui.');
-      } else {
-        const { data: created, error: err } = await supabase
-          .from('classes')
-          .insert(payload)
-          .select('id')
-          .single();
-        if (err) throw err;
-        if (created?.id) {
-          setForm((f) => (f ? { ...f, class_id: created.id } : f));
-        }
-        onNotify?.('Kelas baru berhasil ditambahkan.');
-      }
-      await load();
-      setClassForm(emptyClassForm());
-    } catch (err) {
-      setClassError(err.message);
-    } finally {
-      setClassSaving(false);
-    }
-  };
-
   return (
     <div className="cms-panel animate-fade-in">
       <div className="panel-title-strip">
@@ -273,10 +175,6 @@ export default function AdminSiswaManager({ onNotify }) {
           <button className="btn btn-outline" onClick={load} title="Muat ulang data">
             <RefreshCw size={15} />
             <span>Refresh</span>
-          </button>
-          <button className="btn btn-outline" onClick={openClassManager} title="Tambah atau ubah pilihan kelas">
-            <School size={15} />
-            <span>Kelola Kelas</span>
           </button>
           <button
             className="btn btn-primary"
@@ -301,9 +199,8 @@ export default function AdminSiswaManager({ onNotify }) {
 
       {classes.length === 0 && !loading && (
         <div className="apm-hint" style={{ marginTop: 12 }}>
-          Belum ada kelas di database. Klik <strong>Kelola Kelas</strong> untuk menambahkan
-          pilihan kelas pertama, atau jalankan <code>md/supabase_seed_classes.sql</code> untuk
-          membuat kelas X–XII semua jurusan sekaligus.
+          Belum ada kelas di database. Tambahkan lewat menu <strong>Kelas</strong> di sidebar
+          sebelum membagi siswa ke rombongan belajar.
         </div>
       )}
 
@@ -432,12 +329,7 @@ export default function AdminSiswaManager({ onNotify }) {
                     />
                   </div>
                   <div className="apm-field">
-                    <div className="apm-field-head">
-                      <label>Kelas</label>
-                      <button type="button" className="apm-inline-link" onClick={openClassManager}>
-                        + Kelola Kelas
-                      </button>
-                    </div>
+                    <label>Kelas</label>
                     <select className="apm-select" value={form.class_id} onChange={set('class_id')}>
                       <option value="">— Tanpa kelas —</option>
                       {classGroups.map(([majorLabel, items]) => (
@@ -449,7 +341,7 @@ export default function AdminSiswaManager({ onNotify }) {
                       ))}
                     </select>
                     <span className="apm-hint" style={{ marginTop: 6 }}>
-                      Kelas dikelompokkan per jurusan. Tambah atau ubah pilihan lewat Kelola Kelas.
+                      Daftar kelas dikelola lewat menu <strong>Kelas</strong> di sidebar.
                     </span>
                   </div>
                   <div className="apm-field">
@@ -540,138 +432,6 @@ export default function AdminSiswaManager({ onNotify }) {
                 <button type="submit" className="apm-btn-solid" disabled={saving}>
                   <KeyRound size={15} />
                   <span>{saving ? 'Memproses…' : 'Reset Sandi'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {classModalOpen && createPortal(
-        <div className="apm-modal-overlay" onClick={() => setClassModalOpen(false)}>
-          <div className="apm-modal apm-modal-wide" onClick={(e) => e.stopPropagation()}>
-            <div className="apm-modal-head">
-              <h4>{classForm.mode === 'edit' ? 'Ubah Data Kelas' : 'Kelola Kelas'}</h4>
-              <button className="apm-modal-close" onClick={() => setClassModalOpen(false)} aria-label="Tutup">
-                <X size={18} />
-              </button>
-            </div>
-
-            <form className="apm-modal-form" onSubmit={handleClassSubmit}>
-              <div className="apm-modal-body">
-                {classError && (
-                  <div className="apm-error-box" role="alert" style={{ marginBottom: 16 }}>
-                    <AlertCircle size={16} />
-                    <span>{classError}</span>
-                  </div>
-                )}
-
-                <div className="apm-form-grid">
-                  <div className="apm-field">
-                    <label>Jurusan</label>
-                    <select className="apm-select" value={classForm.major_id} onChange={setClass('major_id')}>
-                      <option value="">— Tanpa jurusan —</option>
-                      {majors.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.kode ? `${m.kode} — ${m.nama}` : m.nama}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="apm-field">
-                    <label>Tingkat</label>
-                    <select className="apm-select" value={classForm.tingkat} onChange={setClass('tingkat')}>
-                      <option value="10">X (Kelas 10)</option>
-                      <option value="11">XI (Kelas 11)</option>
-                      <option value="12">XII (Kelas 12)</option>
-                    </select>
-                  </div>
-                  <div className="apm-field">
-                    <label>Nama kelas *</label>
-                    <input
-                      className="apm-input"
-                      value={classForm.nama}
-                      onChange={setClass('nama')}
-                      placeholder="Mis. X TKJ 2"
-                      required
-                    />
-                  </div>
-                  <div className="apm-field">
-                    <label>Tahun ajaran *</label>
-                    <input
-                      className="apm-input"
-                      value={classForm.tahun_ajaran}
-                      onChange={setClass('tahun_ajaran')}
-                      placeholder="2026/2027"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="apm-class-list">
-                  <div className="apm-class-list-head">
-                    <h5>Daftar Kelas</h5>
-                    <span>{classes.length} kelas</span>
-                  </div>
-                  <div className="apm-class-table-wrap">
-                    <table className="apm-class-table">
-                      <thead>
-                        <tr>
-                          <th>Nama Kelas</th>
-                          <th>Tingkat</th>
-                          <th>Jurusan</th>
-                          <th>Tahun Ajaran</th>
-                          <th aria-label="Aksi" />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {classes.length === 0 ? (
-                          <tr>
-                            <td colSpan="5" className="apm-loading-row">
-                              Belum ada kelas. Tambahkan lewat form di atas.
-                            </td>
-                          </tr>
-                        ) : (
-                          classes.map((c) => (
-                            <tr key={c.id}>
-                              <td><strong>{c.nama}</strong></td>
-                              <td>{ROMAN_TINGKAT[c.tingkat] || '-'}</td>
-                              <td>{c.majors?.nama || 'Tanpa jurusan'}</td>
-                              <td>{c.tahun_ajaran || '-'}</td>
-                              <td>
-                                <button
-                                  type="button"
-                                  className="apm-btn-small"
-                                  onClick={() => editClass(c)}
-                                >
-                                  <Edit3 size={12} />
-                                  Edit
-                                </button>
-                              </td>
-                            </tr>
-                          ))
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              <div className="apm-modal-actions">
-                {classForm.mode === 'edit' && (
-                  <button type="button" className="apm-btn-ghost" onClick={() => setClassForm(emptyClassForm())}>
-                    Batal Edit
-                  </button>
-                )}
-                <button type="button" className="apm-btn-ghost" onClick={() => setClassModalOpen(false)}>
-                  Tutup
-                </button>
-                <button type="submit" className="apm-btn-solid" disabled={classSaving}>
-                  <School size={15} />
-                  <span>
-                    {classSaving ? 'Menyimpan…' : classForm.mode === 'edit' ? 'Simpan Perubahan' : 'Tambah Kelas'}
-                  </span>
                 </button>
               </div>
             </form>
