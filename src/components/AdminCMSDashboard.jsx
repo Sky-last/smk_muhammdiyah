@@ -170,13 +170,6 @@ function ProfileImageField({ label, value, hint, emptyText, busy, onChange, onPi
           )}
         </div>
       </div>
-      <input
-        type="text"
-        className="mt-2"
-        value={value || ''}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Atau tempel URL gambar (https://...)"
-      />
       <p className="cms-photo-hint">{hint}</p>
     </div>
   );
@@ -548,6 +541,22 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       showNotification('Gambar terunggah. Klik Simpan Perubahan untuk menerapkan.');
     } catch (err) {
       showNotification('Gagal mengunggah gambar: ' + err.message);
+    } finally {
+      setUploading('');
+    }
+  };
+
+  const handleHeroImage = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading('hero:background');
+    try {
+      const url = await uploadImage('hero', file);
+      setEditHero((current) => ({ ...current, backgroundImage: url }));
+      showNotification('Foto latar terunggah. Klik Simpan Perubahan untuk menerapkan.');
+    } catch (err) {
+      showNotification('Gagal mengunggah foto latar: ' + err.message);
     } finally {
       setUploading('');
     }
@@ -1590,20 +1599,20 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <span>Foto Latar Hero</span>
                         </div>
                         <div className="cms-sub-card-desc">
-                          Kosongkan untuk memakai foto bawaan (/images/hero-bg.jpg). Gunakan URL gambar (mis. dari Supabase Storage).
+                          Unggah foto latar hero. Kosongkan untuk memakai foto bawaan (/images/hero-bg.jpg).
                         </div>
                       </div>
 
                       <div className="cms-form-grid">
-                        <div className="form-group full-width">
-                          <label>URL Gambar Latar</label>
-                          <input
-                            type="text"
-                            value={editHero.backgroundImage || ''}
-                            onChange={(e) => setEditHero({ ...editHero, backgroundImage: e.target.value })}
-                            placeholder="https://... (kosongkan = foto bawaan)"
-                          />
-                        </div>
+                        <ProfileImageField
+                          label="Foto Latar Hero"
+                          value={editHero.backgroundImage}
+                          emptyText="Pakai foto bawaan"
+                          busy={uploading === 'hero:background'}
+                          onChange={(url) => setEditHero({ ...editHero, backgroundImage: url })}
+                          onPick={handleHeroImage}
+                          hint="Disarankan rasio landscape lebar (mis. 1920x1080). JPG/PNG/WEBP, maks. 5 MB. Hapus untuk memakai foto bawaan situs."
+                        />
                       </div>
                     </div>
                   </div>
@@ -3243,22 +3252,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                                     <span>Hapus Foto</span>
                                   </button>
                                 )}
-                                <span className="cms-photo-hint">JPG/PNG/WEBP, maks. 5 MB. Bucket <code>galeri</code> — jalankan md/supabase_cms_media.sql bila belum ada.</span>
+                                <span className="cms-photo-hint">JPG/PNG/WEBP, maks. 5 MB. Foto disimpan di folder <code>public/uploads/galeri</code>.</span>
                               </div>
                             </div>
-                          </div>
-                          <div className="form-group full-width">
-                            <label>Atau URL Gambar eksternal (mis. /images/galeri/1.jpg)</label>
-                            <input
-                              type="text"
-                              value={item.image || ''}
-                              onChange={(e) => {
-                                const next = [...editGaleri];
-                                next[idx] = { ...next[idx], image: e.target.value };
-                                setEditGaleri(next);
-                              }}
-                              placeholder="/images/galeri/1.jpg"
-                            />
                           </div>
                         </div>
                       </div>

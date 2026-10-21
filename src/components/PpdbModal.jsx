@@ -68,7 +68,7 @@ export default function PpdbModal({ isOpen, onClose }) {
   };
 
   const modalContent = (
-    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 99999 }}>
+    <div className="modal-overlay ppdb-pra-overlay" onClick={onClose} style={{ zIndex: 99999 }}>
       <div className="ppdb-pra-modal-dialog" onClick={(e) => e.stopPropagation()}>
         {/* Floating Close Button */}
         <button 
@@ -129,7 +129,7 @@ export default function PpdbModal({ isOpen, onClose }) {
                 <div className="ppdb-pra-pricing-box">
                   <div className="pricing-row">
                     <div className="pricing-meta">
-                      <span className="pricing-label">Biaya Pendaftaran</span>
+                      <span className="pricing-label">Pendaftaran</span>
                       <span className="pricing-period">Sekali bayar</span>
                     </div>
                     <span className="pricing-amount reg-price">{plan.regFee}</span>
@@ -139,7 +139,7 @@ export default function PpdbModal({ isOpen, onClose }) {
 
                   <div className="pricing-row spp-row">
                     <div className="pricing-meta">
-                      <span className="pricing-label">Biaya SPP / bulan</span>
+                      <span className="pricing-label">SPP / bulan</span>
                       <span className="pricing-period">SPP reguler</span>
                     </div>
                     <div className="spp-amount-wrap">

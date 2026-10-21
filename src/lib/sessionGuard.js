@@ -67,6 +67,12 @@ export function localIdleMs() {
   return raw > 0 ? Date.now() - raw : null;
 }
 
+/** Bersihkan penanda sesi lokal tanpa menyentuh server. */
+export function clearLocalSession() {
+  clearSessionId();
+  clearLocalSeen();
+}
+
 export function setNotice(message) {
   try { sessionStorage.setItem(SESSION_NOTICE_KEY, message); } catch { /* ignore */ }
 }
@@ -78,6 +84,10 @@ export function takeNotice() {
   } catch {
     return '';
   }
+}
+
+export function clearNotice() {
+  try { sessionStorage.removeItem(SESSION_NOTICE_KEY); } catch { /* ignore */ }
 }
 
 const isUnsupported = (error) =>
@@ -140,8 +150,7 @@ export async function touchUserSession() {
 /** Logout sukarela: tandai sesi dicabut di server. */
 export async function releaseUserSession() {
   const sessionId = getSessionId();
-  clearSessionId();
-  clearLocalSeen();
+  clearLocalSession();
   if (!sessionId) return;
   try {
     await supabase.rpc('release_user_session', { p_session_id: sessionId });

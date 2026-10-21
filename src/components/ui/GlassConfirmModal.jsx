@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Trash2, LogOut, Info, CheckCircle2, Loader2, X } from 'lucide-react';
 import './GlassConfirmModal.css';
@@ -56,10 +57,17 @@ export default function GlassConfirmModal({
     }
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="glass-confirm-portal" role="dialog" aria-modal="true" aria-labelledby="glass-modal-title">
+        <div
+          className="glass-confirm-portal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="glass-modal-title"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
           {/* Backdrop gelap blur */}
           <motion.div
             className="glass-confirm-backdrop"
@@ -155,6 +163,7 @@ export default function GlassConfirmModal({
           </div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

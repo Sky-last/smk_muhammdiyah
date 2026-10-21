@@ -31,3 +31,7 @@ _classnames.cjs
 *.sw?
 # WorkBuddy / catatan kerja lokal (jangan di-commit)
 .workbuddy-ai/
+
+# Upload CMS lokal (runtime; tidak ikut di-commit)
+public/uploads/*
+!public/uploads/.gitkeep

@@ -4,6 +4,8 @@
 --   Perangkat A tidak ikut keluar.
 -- - Sesi yang ditinggalkan > 5 menit dianggap logout (grace period),
 --   jadi perangkat B baru boleh masuk setelah itu.
+-- - AKUN ADMIN DIKECUALIKAN: role 'admin' tidak pernah punya sesi
+--   perangkat, jadi bisa login di banyak perangkat tanpa bentrok.
 -- Jalankan manual di Supabase SQL Editor. Idempotent & aman diulang.
 -- ============================================================
 
@@ -29,6 +31,11 @@ create index if not exists user_sessions_user_idx
 create unique index if not exists user_sessions_one_active_idx
   on public.user_sessions (user_id)
   where revoked_at is null;
+
+-- Akun admin bebas aturan 1 perangkat: hapus sisa baris dari versi lama.
+delete from public.user_sessions s
+using public.profiles p
+where p.id = s.user_id and p.role = 'admin';
 
 -- ---------- 2. RLS: user hanya boleh membaca sesinya sendiri ----------
 alter table public.user_sessions enable row level security;
@@ -73,6 +80,15 @@ begin
   end if;
   if p_device_id is null or length(trim(p_device_id)) = 0 then
     raise exception 'device_id wajib diisi';
+  end if;
+
+  -- Admin tidak terikat aturan perangkat: tidak pernah membuat sesi.
+  if exists (
+    select 1 from public.profiles p
+     where p.id = v_uid and p.role = 'admin'
+  ) then
+    return query select 'ok'::text, null::uuid, null::text, null::timestamptz;
+    return;
   end if;
 
   select * into v_active
@@ -149,6 +165,14 @@ begin
     return 'none';
   end if;
 
+  -- Admin bebas aturan perangkat: anggap selalu aktif.
+  if exists (
+    select 1 from public.profiles p
+     where p.id = v_uid and p.role = 'admin'
+  ) then
+    return 'ok';
+  end if;
+
   select * into v_row
     from public.user_sessions s
    where s.user_id = v_uid
@@ -198,6 +222,14 @@ begin
     return false;
   end if;
 
+  -- Admin bebas aturan perangkat: heartbeat selalu dianggap aktif.
+  if exists (
+    select 1 from public.profiles p
+     where p.id = v_uid and p.role = 'admin'
+  ) then
+    return true;
+  end if;
+
   update public.user_sessions
      set last_seen = now()
    where id = p_session_id
@@ -220,6 +252,14 @@ set search_path = public
 as $$
 begin
   if auth.uid() is null or p_session_id is null then
+    return;
+  end if;
+
+  -- Admin bebas aturan perangkat: tidak ada sesi server yang perlu dicabut.
+  if exists (
+    select 1 from public.profiles p
+     where p.id = auth.uid() and p.role = 'admin'
+  ) then
     return;
   end if;
 
