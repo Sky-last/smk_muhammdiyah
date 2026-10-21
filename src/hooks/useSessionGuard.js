@@ -26,15 +26,20 @@ const HEARTBEAT_MS = 30000;
  *
  * Role 'admin' DIKECUALIKAN: admin boleh login di banyak perangkat
  * (mis. memantau ujian dari komputer lab sambil tetap terbuka di laptop).
+ *
+ * `ready` = role sudah diketahui. Selama profil belum termuat, guard
+ * TIDAK boleh jalan: kalau jalan, admin sempat diperiksa sebagai user
+ * biasa dan langsung ditendang sebelum role-nya ketahuan.
  */
-export function useSessionGuard(user, role = '') {
+export function useSessionGuard(user, role = '', ready = true) {
   const [status, setStatus] = useState('checking');
   const kickedRef = useRef(false);
   const userId = user?.id || '';
   const skip = role === 'admin';
+  const active = !!userId && ready && !skip;
 
   useEffect(() => {
-    if (!userId || skip) return undefined;
+    if (!active) return undefined;
 
     let alive = true;
     let timer = null;
@@ -135,9 +140,10 @@ export function useSessionGuard(user, role = '') {
       window.removeEventListener('pagehide', touch);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [userId, skip]);
+  }, [userId, active]);
 
-  // Admin tidak pernah diperiksa, jadi jangan pernah ditahan di 'checking'.
-  const effective = (!userId || skip) ? 'ok' : status;
+  // Admin (dan profil yang belum termuat) tidak pernah diperiksa, jadi
+  // jangan sampai tertahan di 'checking'.
+  const effective = (!userId || skip) ? 'ok' : (ready ? status : 'checking');
   return { status: effective, isBlocked: effective === 'blocked' };
 }

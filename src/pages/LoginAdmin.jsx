@@ -5,6 +5,7 @@ import {
   User, Lock
 } from 'lucide-react';
 import { useAuth, emailForUsername } from '../hooks/useAuth';
+import { takeNotice } from '../lib/sessionGuard';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
 import LightTunnel from '../components/backgrounds/LightTunnel';
@@ -19,6 +20,7 @@ export default function LoginAdmin() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice] = useState(() => takeNotice());
   const [loading, setLoading] = useState(false);
   const [pandaMode, setPandaMode] = useState('idle');
 
@@ -187,6 +189,12 @@ export default function LoginAdmin() {
                   </button>
                 </div>
               </div>
+
+              {notice && !error && (
+                <div className="login-notice" role="status">
+                  {notice}
+                </div>
+              )}
 
               {error && (
                 <div className="login-error" role="alert">
