@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { SESSION_NOTICE, conflictNotice } from '../hooks/useSessionGuard';
-import { ensureSession, resetSessionCache, setNotice } from '../lib/sessionGuard';
+import { ensureSession, resetSessionCache, setNotice, clearNotice } from '../lib/sessionGuard';
 
 const DASHBOARD_BY_ROLE = {
   guru: '/guru/dashboard',
@@ -31,8 +31,8 @@ export default function SessionResume() {
 
     let alive = true;
     (async () => {
-      // Admin tidak terikat aturan 1 akun 1 perangkat: langsung ke dashboard.
-      if (profile.role !== 'admin') {
+      const role = profile.role;
+      if (role === 'guru' || role === 'siswa') {
         const result = await ensureSession();
         if (!alive) return;
 
@@ -50,6 +50,9 @@ export default function SessionResume() {
           return;
         }
       } else {
+        // Admin (dan role lain) bebas dari aturan 1 perangkat: buang notice
+        // sisa sesi guru/siswa supaya tidak muncul di halaman admin.
+        clearNotice();
         try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
       }
 

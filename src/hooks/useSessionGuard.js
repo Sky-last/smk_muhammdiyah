@@ -26,6 +26,8 @@ const HEARTBEAT_MS = 30000;
  *
  * Role 'admin' DIKECUALIKAN: admin boleh login di banyak perangkat
  * (mis. memantau ujian dari komputer lab sambil tetap terbuka di laptop).
+ * Guard juga hanya berjalan untuk guru/siswa — role lain (termasuk yang
+ * belum termuat) tidak pernah menyentuh sesi server.
  *
  * `ready` = role sudah diketahui. Selama profil belum termuat, guard
  * TIDAK boleh jalan: kalau jalan, admin sempat diperiksa sebagai user
@@ -35,7 +37,7 @@ export function useSessionGuard(user, role = '', ready = true) {
   const [status, setStatus] = useState('checking');
   const kickedRef = useRef(false);
   const userId = user?.id || '';
-  const skip = role === 'admin';
+  const skip = role !== 'guru' && role !== 'siswa';
   const active = !!userId && ready && !skip;
 
   useEffect(() => {

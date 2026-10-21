@@ -13,6 +13,7 @@ import {
   resetSessionCache,
   setNotice as writeNotice,
   takeNotice,
+  clearNotice,
 } from '../lib/sessionGuard';
 import { supabase } from '../lib/supabase';
 import { useTheme } from '../hooks/useTheme';
@@ -41,8 +42,10 @@ export default function LoginPortal() {
 
     let alive = true;
     (async () => {
-      // Admin dikecualikan dari aturan 1 akun 1 perangkat.
-      if (profile.role !== 'admin') {
+      const role = profile.role;
+
+      // Aturan 1 akun 1 perangkat hanya berlaku untuk guru & siswa.
+      if (role === 'guru' || role === 'siswa') {
         const result = await ensureSession();
         if (!alive) return;
 
@@ -60,6 +63,11 @@ export default function LoginPortal() {
           } catch { /* biarkan form login tampil */ }
           return;
         }
+      } else if (role === 'admin') {
+        // Admin bebas aturan perangkat: jangan pernah tampilkan notice
+        // sisa sesi guru/siswa di halaman login admin.
+        clearNotice();
+        setNoticeMsg('');
       }
 
       if (profile.role === 'guru') navigate('/guru/dashboard', { replace: true });
@@ -121,15 +129,15 @@ export default function LoginPortal() {
 
       if (!target) {
         cancelFreshLogin();
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         setError('Akun ini tidak memiliki akses ke portal.');
         return;
       }
 
       // Aturan 1 akun = 1 perangkat: kalau akun masih aktif di perangkat lain,
       // login ini DITOLAK dan sesi yang sedang berjalan tidak diganggu.
-      // Admin dikecualikan, jadi tidak diperiksa.
-      if (prof?.role !== 'admin') {
+      // Hanya guru/siswa; admin bebas login di banyak perangkat.
+      if (prof?.role === 'guru' || prof?.role === 'siswa') {
         const sesi = await ensureSession();
         if (sesi.status === 'conflict') {
           resetSessionCache();
@@ -143,8 +151,17 @@ export default function LoginPortal() {
           setError(sesi.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked);
           return;
         }
+      } else if (prof?.role === 'admin') {
+        // Jangan tinggalkan flag fresh-login yang bisa memicu klaim sesi
+        // kalau ada kode lain memanggil ensureSession setelah ini.
+        cancelFreshLogin();
+        clearNotice();
+        setNoticeMsg('');
       }
 
+      // Login berhasil: notice lama tidak relevan lagi.
+      clearNotice();
+      setNoticeMsg('');
       navigate(target);
     } catch (err) {
       cancelFreshLogin();
