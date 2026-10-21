@@ -1,14 +1,20 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { useSessionGuard } from '../hooks/useSessionGuard';
 
 export default function RequireRole({ role, redirectTo = '/login', children }) {
   const { user, profile, loading } = useAuth();
+  const { status } = useSessionGuard(user);
 
   if (loading || (user && !profile)) return null;
   if (!user || profile?.role !== role) {
     return <Navigate to={redirectTo} replace />;
   }
+
+  // 'checking' = sedang verifikasi sesi; 'blocked' = sesi dicabut/kedaluwarsa
+  // (signOut sedang berjalan, jangan tampilkan isi dashboard dulu).
+  if (status === 'checking' || status === 'blocked') return null;
 
   return children;
 }

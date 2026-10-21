@@ -1,0 +1,54 @@
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../hooks/useAuth';
+import { SESSION_NOTICE } from '../hooks/useSessionGuard';
+import { ensureSession, setNotice } from '../lib/sessionGuard';
+
+const DASHBOARD_BY_ROLE = {
+  guru: '/guru/dashboard',
+  siswa: '/lms/dashboard',
+  admin: '/admin/dashboard',
+};
+
+/**
+ * Kalau pengguna sudah punya sesi yang masih berlaku (mis. tidak sengaja
+ * menutup tab lalu membukanya lagi di bawah 5 menit), langsung arahkan ke
+ * dashboard. Hanya sekali per tab supaya halaman publik tetap bisa dibuka.
+ */
+export default function SessionResume() {
+  const { user, profile, loading } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (loading || !user || !profile) return undefined;
+    if (pathname !== '/') return undefined;
+
+    let done = false;
+    try { done = sessionStorage.getItem('mapan.resume.done') === '1'; } catch { done = false; }
+    if (done) return undefined;
+
+    let alive = true;
+    (async () => {
+      const result = await ensureSession();
+      if (!alive) return;
+
+      try { sessionStorage.setItem('mapan.resume.done', '1'); } catch { /* ignore */ }
+
+      if (result.status === 'expired' || result.status === 'revoked') {
+        const message = result.status === 'expired' ? SESSION_NOTICE.expired : SESSION_NOTICE.revoked;
+        setNotice(message);
+        try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* ignore */ }
+        return;
+      }
+
+      const target = DASHBOARD_BY_ROLE[profile.role];
+      if (target) navigate(target, { replace: true });
+    })();
+
+    return () => { alive = false; };
+  }, [loading, user, profile, pathname, navigate]);
+
+  return null;
+}

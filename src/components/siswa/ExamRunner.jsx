@@ -135,6 +135,17 @@ export default function ExamRunner({
   const phaseRef = useRef(phase);
   const warningsRef = useRef(0);
   const lastViolationRef = useRef(0);
+  const cardRef = useRef(null);
+
+  // Di layar kecil kartu soal bisa tergulir jauh ke bawah. Setiap pindah soal,
+  // gulir balik ke atas kartu supaya pertanyaan baru langsung terlihat.
+  useEffect(() => {
+    if (phase !== 'running') return;
+    const el = cardRef.current;
+    if (!el) return;
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 900px)').matches) return;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [index, phase]);
 
   useEffect(() => {
     phaseRef.current = phase;
@@ -827,7 +838,7 @@ export default function ExamRunner({
             
             <main className="exr-main">
               {current && (
-                <div className="exr-card">
+                <div className="exr-card" ref={cardRef}>
                   <div className="exr-card-head">
                     <span className="exr-qnum">Soal {index + 1}</span>
                     <span className="exr-qweight">Bobot {current.bobot}</span>

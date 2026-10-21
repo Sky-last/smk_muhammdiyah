@@ -1,0 +1,128 @@
+import { useEffect, useRef, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import {
+  GRACE_MINUTES, ensureSession, touchUserSession, getSessionId, setNotice, markLocalSeen,
+} from '../lib/sessionGuard';
+
+export const SESSION_NOTICE = {
+  expired: `Sesi kamu berakhir karena lebih dari ${GRACE_MINUTES} menit tidak aktif. Silakan masuk lagi.`,
+  revoked: 'Akun ini login di perangkat lain. Sesi di perangkat ini berakhir.',
+  idle: `Sesi berakhir karena tidak aktif lebih dari ${GRACE_MINUTES} menit.`,
+  logout: 'Sesi ini sudah berakhir. Silakan masuk lagi.',
+};
+
+const HEARTBEAT_MS = 30000;
+
+/**
+ * Menjaga aturan "1 akun = 1 perangkat".
+ * - Saat halaman dibuka: cek sesi (resume). Lewat 5 menit -> dipaksa logout.
+ * - Heartbeat 30 detik: kalau sesi dicabut, langsung keluar.
+ * - Realtime: perangkat lama tahu seketika ketika perangkat baru login.
+ */
+export function useSessionGuard(user) {
+  const [status, setStatus] = useState('checking');
+  const kickedRef = useRef(false);
+  const userId = user?.id || '';
+
+  useEffect(() => {
+    if (!userId) return undefined;
+
+    let alive = true;
+    let timer = null;
+    let channel = null;
+
+    const kick = async (message) => {
+      if (kickedRef.current) return;
+      kickedRef.current = true;
+      setNotice(message);
+      setStatus('blocked');
+      try {
+        // 'local' -> hanya sesi di perangkat ini yang dibersihkan,
+        // jangan sampai ikut mematikan sesi perangkat yang menang.
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch { /* biarkan RequireRole mengarahkan ke login */ }
+    };
+
+    const boot = async () => {
+      const result = await ensureSession();
+      if (!alive) return;
+
+      if (result.status === 'expired') {
+        await kick(SESSION_NOTICE.expired);
+        return;
+      }
+      if (result.status === 'revoked') {
+        await kick(SESSION_NOTICE.revoked);
+        return;
+      }
+
+      setStatus('ok');
+      markLocalSeen();
+
+      timer = setInterval(async () => {
+        if (document.visibilityState === 'hidden') return;
+        let stillActive = true;
+        try {
+          stillActive = await touchUserSession();
+        } catch {
+          stillActive = true;
+        }
+        if (!alive) return;
+        if (!stillActive) {
+          await kick(SESSION_NOTICE.revoked);
+          return;
+        }
+        markLocalSeen();
+      }, HEARTBEAT_MS);
+
+      const myId = getSessionId();
+      if (!myId) return;
+
+      channel = supabase
+        .channel(`session-guard-${userId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'user_sessions',
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload) => {
+            const row = payload?.new;
+            if (!row?.revoked_at || row.id !== myId) return;
+            const reason = String(row.revoked_reason || '');
+            if (reason === 'login_device_lain') kick(SESSION_NOTICE.revoked);
+            else if (reason === 'idle_timeout') kick(SESSION_NOTICE.idle);
+            else kick(SESSION_NOTICE.logout);
+          },
+        )
+        .subscribe();
+    };
+
+    boot();
+
+    const touch = () => {
+      markLocalSeen();
+      touchUserSession().catch(() => {});
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') touch();
+      else touchUserSession().catch(() => {});
+    };
+
+    window.addEventListener('pagehide', touch);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      alive = false;
+      if (timer) clearInterval(timer);
+      if (channel) supabase.removeChannel(channel);
+      window.removeEventListener('pagehide', touch);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [userId]);
+
+  const effective = userId ? status : 'idle';
+  return { status: effective, isBlocked: effective === 'blocked' };
+}
