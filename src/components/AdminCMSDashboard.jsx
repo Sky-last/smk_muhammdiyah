@@ -32,8 +32,7 @@ import {
   KeyRound,
   Camera,
   Loader2,
-  LayoutGrid,
-  AlertTriangle
+  LayoutGrid
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { uploadImage } from '../lib/uploadImage';
@@ -51,6 +50,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useHeaderScroll } from '../hooks/useHeaderScroll';
 import AnimatedThemeToggler from './AnimatedThemeToggler';
 import GlassConfirmModal from './ui/GlassConfirmModal';
+import AppModal from './ui/AppModal';
 import MobileBottomNav from './MobileBottomNav';
 
 // Daftar tab untuk tab-bar pill di mobile (meniru bottom-nav referensi).
@@ -192,6 +192,49 @@ const matchDeptFilter = (department, filter) => {
 
 const rupiah = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
 
+const CREATE_DEFAULTS = {
+  major: {
+    kode: '', nama: '', tagline: '', deskripsi: '',
+    biaya_pendaftaran: 825000, spp_bulanan: 275000, is_active: true,
+  },
+  eskul: {
+    nama: '', kategori: 'Olahraga & Seni', jadwal: '', pembina: '',
+    prestasi: '', deskripsi: '', image_url: '',
+  },
+  facility: {
+    judul: '', badge: 'Fasilitas Baru', kategori: 'campus',
+    specs: '', deskripsi: '', image_url: '',
+  },
+  galeri: {
+    judul: '', kategori: 'Kegiatan', tanggal: '', deskripsi: '', image_url: '',
+  },
+};
+
+const CREATE_MODAL_META = {
+  major: {
+    title: 'Tambah Program Keahlian',
+    subtitle: 'Lengkapi data jurusan. Data baru langsung tersimpan ke database saat Anda menekan Simpan Data.',
+    Icon: GraduationCap,
+  },
+  eskul: {
+    title: 'Tambah Ekstrakurikuler',
+    subtitle: 'Isi informasi kegiatan baru, lalu simpan agar langsung tampil di website.',
+    Icon: Trophy,
+  },
+  facility: {
+    title: 'Tambah Fasilitas Kampus',
+    subtitle: 'Daftarkan sarana atau ruang baru beserta spesifikasi singkatnya.',
+    Icon: Building2,
+  },
+  galeri: {
+    title: 'Tambah Foto Galeri',
+    subtitle: 'Unggah foto kegiatan baru. Anda juga bisa menambahkan fotonya nanti lewat editor galeri.',
+    Icon: Camera,
+  },
+};
+
+const CREATE_PHOTO_BUCKET = { eskul: 'eskul', facility: 'fasilitas', galeri: 'galeri' };
+
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const {
     loading: contentLoading,
@@ -269,14 +312,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   useEffect(() => { queueMicrotask(() => setEditSchool({ ...schoolInfo })); }, [schoolInfo]);
   useEffect(() => { queueMicrotask(() => setEditProfile(profileToEdit(profileExtras))); }, [profileExtras]);
   const [editGaleri, setEditGaleri] = useState([...galeri]);
-  // Pertahankan draf lokal saat data galeri di-refresh dari database,
-  // supaya draf tidak hilang ketika tab lain disimpan.
-  useEffect(() => {
-    queueMicrotask(() => setEditGaleri((prev) => [
-      ...galeri,
-      ...prev.filter((g) => g.isDraft),
-    ]));
-  }, [galeri]);
+  useEffect(() => { queueMicrotask(() => setEditGaleri([...galeri])); }, [galeri]);
 
   const [editAppearance, setEditAppearance] = useState({ ...appearance });
   useEffect(() => { queueMicrotask(() => setEditAppearance({ ...appearance })); }, [appearance]);
@@ -311,43 +347,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [selectedEskulIndex, setSelectedEskulIndex] = useState(0);
   const [selectedFacIndex, setSelectedFacIndex] = useState(0);
   const [uploading, setUploading] = useState('');
+  const [createModal, setCreateModal] = useState(null);
 
-  const draftCounts = useMemo(() => ({
-    majors: editMajors.filter((m) => m.isDraft).length,
-    eskul: editEskul.filter((e) => e.isDraft).length,
-    facilities: editFacilities.filter((f) => f.isDraft).length,
-    galeri: editGaleri.filter((g) => g.isDraft).length,
-  }), [editMajors, editEskul, editFacilities, editGaleri]);
-  const totalDrafts = draftCounts.majors + draftCounts.eskul + draftCounts.facilities + draftCounts.galeri;
+  const openCreate = (type) => {
+    setCreateModal({ type, form: { ...CREATE_DEFAULTS[type] }, saving: false, uploading: false });
+  };
 
-  // Draf baru hanya ada di state lokal; cegah refresh menutup halaman
-  // sebelum pengguna menekan Simpan Perubahan.
-  useEffect(() => {
-    if (totalDrafts === 0) return undefined;
-    const handleBeforeUnload = (event) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [totalDrafts]);
+  const closeCreate = () => {
+    setCreateModal((prev) => (prev?.saving || prev?.uploading ? prev : null));
+  };
 
-  const renderDraftNotice = (count, label, onSave) => {
-    if (count === 0) return null;
-    return (
-      <div className="cms-unsaved-banner">
-        <AlertTriangle size={18} />
-        <span>
-          <strong>{count} {label} baru belum tersimpan ke database.</strong>{' '}
-          Klik &quot;Simpan Perubahan&quot; untuk menyimpannya. Jika halaman di-refresh
-          sekarang, draf ini akan hilang.
-        </span>
-        <button type="button" className="btn btn-primary btn-sm" onClick={onSave}>
-          <Save size={14} />
-          <span>Simpan Sekarang</span>
-        </button>
-      </div>
-    );
+  const setCreateField = (field, value) => {
+    setCreateModal((prev) => (prev ? { ...prev, form: { ...prev.form, [field]: value } } : prev));
   };
 
 
@@ -556,53 +567,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleSaveGaleri = async () => {
-    const list = [...editGaleri];
     try {
-      for (let i = 0; i < list.length; i++) {
-        const item = list[i];
-        if (!item.isDraft) continue;
-        const row = await createGalleryItem({
-          judul: item.title,
-          kategori: item.category,
-          tanggal: item.date,
-          deskripsi: item.description,
-          image_url: item.image || '',
-          rotate: item.rotate,
-          sort_order: i + 1,
-        });
-        list[i] = { ...item, id: row.id, isDraft: false };
-      }
-      await updateGallery(list);
-      setEditGaleri(list);
+      await updateGallery(editGaleri);
       showNotification('Galeri kegiatan berhasil disimpan!');
     } catch (err) {
-      setEditGaleri(list);
       alert('Gagal menyimpan galeri: ' + err.message);
     }
   };
 
-  const handleAddGaleri = () => {
-    setEditGaleri((prev) => [...prev, {
-      id: `draft-${Date.now()}`,
-      title: 'Foto baru',
-      category: 'Kegiatan',
-      date: '',
-      description: '',
-      image: '',
-      rotate: 0,
-      isDraft: true,
-    }]);
-    showNotification('Draf foto ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
-  };
+  const handleAddGaleri = () => openCreate('galeri');
 
   const handleDeleteGaleri = async (idx) => {
     const target = editGaleri[idx];
     if (!target) return;
-    if (target.isDraft) {
-      setEditGaleri((prev) => prev.filter((_, i) => i !== idx));
-      showNotification('Draf foto dihapus.');
-      return;
-    }
     if (!confirm(`Hapus "${target.title}" dari galeri? Barisnya dihapus permanen dari database.`)) return;
     try {
       await deleteGalleryItem(target.id);
@@ -634,69 +611,18 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleSaveMajors = async () => {
-    const list = [...editMajors];
     try {
-      for (let i = 0; i < list.length; i++) {
-        const m = list[i];
-        if (!m.isDraft) continue;
-        const saved = await createMajor({
-          kode: m.code,
-          nama: m.name,
-          tagline: m.tagline,
-          deskripsi: m.description,
-          biaya_pendaftaran: m.registrationFee,
-          spp_bulanan: m.monthlySpp,
-          warna: m.color,
-          warna_soft: m.colorSoft,
-          ikon: m.icon,
-          is_active: m.isActive,
-        });
-        list[i] = { ...m, id: saved.id, dbId: saved.dbId, isDraft: false };
-      }
-      await updateMajors(list);
-      setEditMajors(list);
+      await updateMajors(editMajors);
       showNotification('Data Program Keahlian & Biaya SPP berhasil disimpan!');
     } catch (err) {
-      setEditMajors(list);
       alert('Gagal menyimpan jurusan: ' + err.message);
     }
   };
 
-  const handleAddMajor = () => {
-    const draft = {
-      id: `draft-${Date.now()}`,
-      code: `BARU${String(Date.now()).slice(-6)}`,
-      name: 'Program Keahlian Baru',
-      tagline: '',
-      color: '#0284C7',
-      colorSoft: '#E0F2FE',
-      icon: 'Network',
-      registrationFee: 825000,
-      monthlySpp: 275000,
-      registrationFormatted: rupiah(825000),
-      sppFormatted: rupiah(275000) + ' / bulan',
-      description: '',
-      curriculum: [],
-      facilities: [],
-      careers: [],
-      certifications: [],
-      isActive: true,
-      isDraft: true,
-    };
-    const next = [...editMajors, draft];
-    setEditMajors(next);
-    setSelectedMajorIndex(next.length - 1);
-    showNotification('Draf jurusan ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
-  };
+  const handleAddMajor = () => openCreate('major');
 
   const handleDeleteMajor = (idx) => {
     const target = editMajors[idx];
-    if (target?.isDraft) {
-      setEditMajors((prev) => prev.filter((_, i) => i !== idx));
-      setSelectedMajorIndex(0);
-      showNotification('Draf jurusan dihapus.');
-      return;
-    }
     if (!target?.dbId) {
       showNotification('Jurusan ini bukan data database, jadi tidak bisa dihapus.');
       return;
@@ -727,57 +653,147 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   const handleSaveEskul = async () => {
-    const list = [...editEskul];
     try {
-      for (let i = 0; i < list.length; i++) {
-        const e = list[i];
-        if (!e.isDraft) continue;
-        const saved = await createEskul({
-          nama: e.name,
-          kategori: e.category,
-          image_url: e.image || '',
-          warna: e.color,
-          warna_soft: e.colorSoft,
-          deskripsi: e.description,
-          jadwal: e.schedule,
-          pembina: e.coach,
-          prestasi: e.achievements,
-        });
-        list[i] = { ...e, name: saved.name || e.name, id: saved.id, isDraft: false };
-      }
-      await updateEskul(list);
-      setEditEskul(list);
+      await updateEskul(editEskul);
       showNotification('Data Ekstrakurikuler berhasil disimpan!');
     } catch (err) {
-      setEditEskul(list);
       alert('Gagal menyimpan eskul: ' + err.message);
     }
   };
 
   const handleSaveFacilities = async () => {
-    const list = [...editFacilities];
     try {
-      for (let i = 0; i < list.length; i++) {
-        const f = list[i];
-        if (!f.isDraft) continue;
-        const saved = await createFacility({
-          judul: f.title,
-          kategori: f.category,
-          image_url: f.image || '',
-          specs: f.specs,
-          deskripsi: f.description,
-          tags: f.tags,
-          badge: f.badge,
-          sort_order: i + 1,
-        });
-        list[i] = { ...f, tags: saved.tags ?? f.tags, id: saved.id, isDraft: false };
-      }
-      await updateFacilities(list);
-      setEditFacilities(list);
+      await updateFacilities(editFacilities);
       showNotification('Data Fasilitas Kampus berhasil disimpan!');
     } catch (err) {
-      setEditFacilities(list);
       alert('Gagal menyimpan fasilitas: ' + err.message);
+    }
+  };
+
+  const handleCreatePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !createModal) return;
+    const bucket = CREATE_PHOTO_BUCKET[createModal.type];
+    if (!bucket) return;
+    setCreateModal((prev) => (prev ? { ...prev, uploading: true } : prev));
+    try {
+      const url = await uploadImage(bucket, file);
+      setCreateModal((prev) => (
+        prev ? { ...prev, uploading: false, form: { ...prev.form, image_url: url } } : prev
+      ));
+      showNotification('Foto terunggah. Tekan Simpan Data untuk menyimpan.');
+    } catch (err) {
+      setCreateModal((prev) => (prev ? { ...prev, uploading: false } : prev));
+      alert('Gagal mengunggah foto: ' + err.message);
+    }
+  };
+
+  const submitCreate = async (e) => {
+    e.preventDefault();
+    if (!createModal || createModal.saving || createModal.uploading) return;
+    const { type, form } = createModal;
+    const text = (value) => String(value ?? '').trim();
+
+    if (type === 'major') {
+      if (!text(form.kode) || !text(form.nama)) {
+        alert('Kode dan nama program keahlian wajib diisi.');
+        return;
+      }
+      const kode = text(form.kode).toUpperCase();
+      if (editMajors.some((m) => String(m.code || '').toUpperCase() === kode)) {
+        alert(`Kode jurusan "${kode}" sudah dipakai.`);
+        return;
+      }
+    }
+    if (type === 'eskul') {
+      if (!text(form.nama)) {
+        alert('Nama ekstrakurikuler wajib diisi.');
+        return;
+      }
+      if (editEskul.some((item) => String(item.name || '').toLowerCase() === text(form.nama).toLowerCase())) {
+        alert('Nama ekstrakurikuler itu sudah ada.');
+        return;
+      }
+    }
+    if (type === 'facility' && !text(form.judul)) {
+      alert('Nama fasilitas wajib diisi.');
+      return;
+    }
+    if (type === 'galeri' && !text(form.judul)) {
+      alert('Judul foto wajib diisi.');
+      return;
+    }
+
+    setCreateModal((prev) => (prev ? { ...prev, saving: true } : prev));
+
+    try {
+      if (type === 'major') {
+        const row = await createMajor({
+          kode: text(form.kode),
+          nama: text(form.nama),
+          tagline: text(form.tagline),
+          deskripsi: text(form.deskripsi),
+          biaya_pendaftaran: Number(form.biaya_pendaftaran) || 0,
+          spp_bulanan: Number(form.spp_bulanan) || 0,
+          is_active: form.is_active !== false,
+        });
+        setSelectedMajorIndex(editMajors.length);
+        setEditMajors((prev) => [...prev, row]);
+        showNotification('Program keahlian baru berhasil ditambahkan!');
+      } else if (type === 'eskul') {
+        const row = await createEskul({
+          nama: text(form.nama),
+          kategori: text(form.kategori),
+          image_url: form.image_url || '',
+          deskripsi: text(form.deskripsi),
+          jadwal: text(form.jadwal),
+          pembina: text(form.pembina),
+          prestasi: text(form.prestasi),
+        });
+        setSelectedEskulIndex(editEskul.length);
+        setEditEskul((prev) => [...prev, row]);
+        showNotification('Ekstrakurikuler baru berhasil ditambahkan!');
+      } else if (type === 'facility') {
+        const row = await createFacility({
+          judul: text(form.judul),
+          badge: text(form.badge),
+          kategori: form.kategori || 'campus',
+          image_url: form.image_url || '',
+          specs: text(form.specs),
+          deskripsi: text(form.deskripsi),
+          sort_order: editFacilities.length + 1,
+        });
+        setSelectedFacIndex(editFacilities.length);
+        setEditFacilities((prev) => [...prev, row]);
+        showNotification('Fasilitas baru berhasil ditambahkan!');
+      } else {
+        const row = await createGalleryItem({
+          judul: text(form.judul),
+          kategori: text(form.kategori),
+          tanggal: text(form.tanggal),
+          deskripsi: text(form.deskripsi),
+          image_url: form.image_url || '',
+          sort_order: editGaleri.length + 1,
+        });
+        setEditGaleri((prev) => [...prev, {
+          id: row.id,
+          title: row.judul,
+          category: row.kategori,
+          date: row.tanggal,
+          description: row.deskripsi,
+          image: row.image_url || '',
+          rotate: row.rotate ?? 0,
+          is_active: row.is_active !== false,
+        }]);
+        showNotification('Foto galeri baru berhasil ditambahkan!');
+      }
+
+      setCreateModal(null);
+      refresh().catch(() => {});
+    } catch (err) {
+      setCreateModal((prev) => (prev ? { ...prev, saving: false } : prev));
+      alert('Gagal menambahkan data: ' + err.message);
     }
   };
 
@@ -889,45 +905,11 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleAddEskul = () => {
-    let maxNum = 1;
-    editEskul.forEach((e) => {
-      const match = String(e.name || '').match(/Eskul Baru\s*(\d*)/i);
-      if (match) {
-        const num = match[1] ? parseInt(match[1], 10) : 1;
-        if (num >= maxNum) maxNum = num + 1;
-      }
-    });
-    const nama = `Eskul Baru ${maxNum > 1 ? maxNum : (editEskul.length + 1)}`;
-    const next = [...editEskul, {
-      id: `draft-${Date.now()}`,
-      name: nama,
-      category: 'Olahraga & Seni',
-      image: '',
-      color: '#e55a00',
-      colorSoft: '#fff7ed',
-      description: 'Kegiatan ekstrakurikuler pembinaan minat, bakat, dan karakter siswa.',
-      schedule: 'Sabtu, 14:00 - 16:00 WIB',
-      coach: 'Pembina Baru, S.Pd',
-      achievements: '',
-      members: 0,
-      maxMembers: null,
-      isDraft: true,
-    }];
-    setEditEskul(next);
-    setSelectedEskulIndex(next.length - 1);
-    showNotification('Draf ekstrakurikuler ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
-  };
+  const handleAddEskul = () => openCreate('eskul');
 
   const handleDeleteEskul = (idx) => {
     const target = editEskul[idx];
     if (!target) return;
-    if (target.isDraft) {
-      setEditEskul((prev) => prev.filter((_, i) => i !== idx));
-      setSelectedEskulIndex(0);
-      showNotification('Draf ekstrakurikuler dihapus.');
-      return;
-    }
     if (editEskul.length <= 1) {
       showNotification('Minimal harus ada 1 kegiatan ekstrakurikuler.');
       return;
@@ -957,32 +939,11 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     });
   };
 
-  const handleAddFacility = () => {
-    const next = [...editFacilities, {
-      id: `draft-${Date.now()}`,
-      title: `Fasilitas Baru ${editFacilities.length + 1}`,
-      badge: 'Fasilitas Baru',
-      category: 'campus',
-      image: '',
-      specs: 'AC, Proyektor Smart, Kapasitas 36 Siswa',
-      description: 'Fasilitas modern penunjang proses belajar mengajar terstandar.',
-      tags: [],
-      isDraft: true,
-    }];
-    setEditFacilities(next);
-    setSelectedFacIndex(next.length - 1);
-    showNotification('Draf fasilitas ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
-  };
+  const handleAddFacility = () => openCreate('facility');
 
   const handleDeleteFacility = (idx) => {
     const target = editFacilities[idx];
     if (!target) return;
-    if (target.isDraft) {
-      setEditFacilities((prev) => prev.filter((_, i) => i !== idx));
-      setSelectedFacIndex(0);
-      showNotification('Draf fasilitas dihapus.');
-      return;
-    }
     if (editFacilities.length <= 1) {
       showNotification('Minimal harus ada 1 data fasilitas kampus.');
       return;
@@ -1044,6 +1005,50 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       maxPerSlide={4}
       label="Navigasi panel admin"
     />
+  );
+
+  const createMeta = createModal ? CREATE_MODAL_META[createModal.type] : null;
+  const CreateIcon = createMeta?.Icon;
+
+  const createPhotoField = (label) => (
+    <div className="form-group full-width">
+      <label><Camera size={14} /> {label}</label>
+      <div className="cms-photo-field">
+        <div className="cms-photo-preview">
+          {createModal.form.image_url ? (
+            <img src={createModal.form.image_url} alt={label} />
+          ) : (
+            <span className="cms-photo-empty"><Camera size={22} /> Belum ada foto</span>
+          )}
+        </div>
+        <div className="cms-photo-actions">
+          <label className={`btn btn-outline btn-sm cms-upload-btn ${createModal.uploading ? 'is-disabled' : ''}`}>
+            {createModal.uploading
+              ? <Loader2 size={14} className="cms-spin" />
+              : <Upload size={14} />}
+            <span>{createModal.form.image_url ? 'Ganti Foto' : 'Unggah Foto'}</span>
+            <input
+              type="file"
+              accept="image/*"
+              className="cms-file-input"
+              disabled={createModal.uploading}
+              onChange={handleCreatePhoto}
+            />
+          </label>
+          {createModal.form.image_url && (
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={() => setCreateField('image_url', '')}
+            >
+              <Trash2 size={14} />
+              <span>Hapus Foto</span>
+            </button>
+          )}
+          <span className="cms-photo-hint">JPG/PNG/WEBP, maks. 5 MB.</span>
+        </div>
+      </div>
+    </div>
   );
 
   return (
@@ -2290,8 +2295,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  {renderDraftNotice(draftCounts.majors, 'jurusan', handleSaveMajors)}
-
                   
                   <div className="majors-edit-selector">
                     {editMajors.map((m, idx) => (
@@ -2302,8 +2305,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         title={m.isActive === false ? 'Belum tampil di website' : 'Tampil di website'}
                       >
                         <strong>{m.code || m.name}</strong>
-                        {m.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
-                        {!m.isDraft && m.isActive === false && <span className="major-pill-flag">nonaktif</span>}
+                        {m.isActive === false && <span className="major-pill-flag">nonaktif</span>}
                       </button>
                     ))}
                   </div>
@@ -2710,8 +2712,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  {renderDraftNotice(draftCounts.eskul, 'ekstrakurikuler', handleSaveEskul)}
-
                   <div className="majors-edit-selector mt-4">
                     {editEskul.map((esk, idx) => (
                       <button 
@@ -2721,7 +2721,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       >
                         <Trophy size={14} />
                         <strong>{esk.name}</strong>
-                        {esk.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
                       </button>
                     ))}
                   </div>
@@ -2915,8 +2914,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  {renderDraftNotice(draftCounts.facilities, 'fasilitas', handleSaveFacilities)}
-
                   <div className="majors-edit-selector mt-4">
                     {editFacilities.map((fac, idx) => (
                       <button 
@@ -2926,7 +2923,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       >
                         <Building2 size={14} />
                         <strong>{fac.badge || fac.title?.slice(0, 20)}</strong>
-                        {fac.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
                       </button>
                     ))}
                   </div>
@@ -3114,8 +3110,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
-                  {renderDraftNotice(draftCounts.galeri, 'foto galeri', handleSaveGaleri)}
-
                   <div className="cms-sub-cards-stack mt-4">
                     {editGaleri.length === 0 && (
                       <div className="cms-sub-card">
@@ -3132,7 +3126,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <div className="cms-sub-card-title">
                             <Camera size={18} />
                             <span>{String(idx + 1).padStart(2, '0')} — {item.title || '(tanpa judul)'}</span>
-                            {item.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
                           </div>
                           <button onClick={() => handleDeleteGaleri(idx)} className="btn btn-outline btn-sm" title="Hapus foto">
                             <Trash2 size={14} />
@@ -3504,19 +3497,300 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
         {isAuthenticated && mobileTabBar}
       </div>
 
-      {/* Glass Confirmation Modal */}
-      <GlassConfirmModal
-        open={confirmState.open}
-        title={confirmState.title}
-        message={confirmState.message}
-        confirmText={confirmState.confirmText}
-        cancelText={confirmState.cancelText}
-        tone={confirmState.tone}
-        extraDetails={confirmState.extraDetails}
-        loading={confirmState.loading}
-        onConfirm={confirmState.onConfirm}
-        onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
-      />
+      {/* Modal layer: klik di dalam modal tidak boleh ikut menutup dashboard */}
+      <div onClick={(e) => e.stopPropagation()}>
+        {/* Glass Confirmation Modal */}
+        <GlassConfirmModal
+          open={confirmState.open}
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmText={confirmState.confirmText}
+          cancelText={confirmState.cancelText}
+          tone={confirmState.tone}
+          extraDetails={confirmState.extraDetails}
+          loading={confirmState.loading}
+          onConfirm={confirmState.onConfirm}
+          onCancel={() => setConfirmState((prev) => ({ ...prev, open: false }))}
+        />
+
+        {/* Modal Tambah Data CMS */}
+        {createModal && (
+          <AppModal
+            open
+            size="md"
+            title={createMeta.title}
+            subtitle={createMeta.subtitle}
+            icon={<CreateIcon size={18} />}
+            onClose={closeCreate}
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="gm-btn-ghost"
+                  onClick={closeCreate}
+                  disabled={createModal.saving || createModal.uploading}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  form="cms-create-form"
+                  className="gm-btn-primary"
+                  disabled={createModal.saving || createModal.uploading}
+                >
+                  {createModal.saving ? (
+                    <>
+                      <Loader2 size={16} className="gm-spin" />
+                      <span>Menyimpan...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save size={16} />
+                      <span>Simpan Data</span>
+                    </>
+                  )}
+                </button>
+              </>
+            }
+          >
+            <form id="cms-create-form" className="cms-form-grid" onSubmit={submitCreate}>
+              {createModal.type === 'major' && (
+                <>
+                  <div className="form-group">
+                    <label>Kode Singkat *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.kode}
+                      onChange={(e) => setCreateField('kode', e.target.value)}
+                      placeholder="Contoh: TKJ"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Nama Program Keahlian *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.nama}
+                      onChange={(e) => setCreateField('nama', e.target.value)}
+                      placeholder="Contoh: Teknik Komputer & Jaringan"
+                      required
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Tagline / Fokus Keahlian</label>
+                    <input
+                      type="text"
+                      value={createModal.form.tagline}
+                      onChange={(e) => setCreateField('tagline', e.target.value)}
+                      placeholder="Contoh: Jaringan, Cloud & Infrastruktur Digital"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Uang Pendaftaran Awal (Rp)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={createModal.form.biaya_pendaftaran}
+                      onChange={(e) => setCreateField('biaya_pendaftaran', e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>SPP Bulanan (Rp)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={createModal.form.spp_bulanan}
+                      onChange={(e) => setCreateField('spp_bulanan', e.target.value)}
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi Lengkap</label>
+                    <textarea
+                      rows="3"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Uraian singkat kompetensi yang dipelajari siswa..."
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label className="cms-check-field">
+                      <input
+                        type="checkbox"
+                        checked={createModal.form.is_active !== false}
+                        onChange={(e) => setCreateField('is_active', e.target.checked)}
+                      />
+                      <span>Tampilkan di website (beranda, modal PPDB, navbar, footer)</span>
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {createModal.type === 'eskul' && (
+                <>
+                  <div className="form-group">
+                    <label>Nama Ekstrakurikuler *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.nama}
+                      onChange={(e) => setCreateField('nama', e.target.value)}
+                      placeholder="Contoh: Tapak Suci Putra Muhammadiyah"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Kategori Kegiatan</label>
+                    <input
+                      type="text"
+                      value={createModal.form.kategori}
+                      onChange={(e) => setCreateField('kategori', e.target.value)}
+                      placeholder="Contoh: Bela Diri / Olahraga / Seni"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Jadwal Latihan Rutin</label>
+                    <input
+                      type="text"
+                      value={createModal.form.jadwal}
+                      onChange={(e) => setCreateField('jadwal', e.target.value)}
+                      placeholder="Contoh: Rabu & Sabtu 15.30 – 17.30 WIB"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Pembina / Pelatih Resmi</label>
+                    <input
+                      type="text"
+                      value={createModal.form.pembina}
+                      onChange={(e) => setCreateField('pembina', e.target.value)}
+                      placeholder="Nama Lengkap & Gelar Pembina"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Prestasi Unggulan (pisahkan dengan koma)</label>
+                    <input
+                      type="text"
+                      value={createModal.form.prestasi}
+                      onChange={(e) => setCreateField('prestasi', e.target.value)}
+                      placeholder="Contoh: Juara 1 Kejurda Sumut 2024, Medali Emas O2SN Kota Medan"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi Kegiatan</label>
+                    <textarea
+                      rows="3"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Penjelasan tujuan dan manfaat eskul..."
+                    />
+                  </div>
+                  {createPhotoField('Foto Ekstrakurikuler')}
+                </>
+              )}
+
+              {createModal.type === 'facility' && (
+                <>
+                  <div className="form-group full-width">
+                    <label>Nama Lengkap Fasilitas *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.judul}
+                      onChange={(e) => setCreateField('judul', e.target.value)}
+                      placeholder="Contoh: Lab Komputer Jaringan & Cloud Computing"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Badge Singkat</label>
+                    <input
+                      type="text"
+                      value={createModal.form.badge}
+                      onChange={(e) => setCreateField('badge', e.target.value)}
+                      placeholder="Contoh: Lab Jaringan"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Kategori Fasilitas</label>
+                    <select
+                      value={createModal.form.kategori || 'campus'}
+                      onChange={(e) => setCreateField('kategori', e.target.value)}
+                    >
+                      <option value="lab">Laboratorium & Bengkel Vokasi</option>
+                      <option value="campus">Gedung Kampus & Ruang Kelas</option>
+                      <option value="sports">Sarana Olahraga & Ekstrakurikuler</option>
+                      <option value="worship">Masjid Kampus & Pembinaan Karakter</option>
+                    </select>
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Spesifikasi Teknis & Sarana (pisahkan dengan koma)</label>
+                    <input
+                      type="text"
+                      value={createModal.form.specs}
+                      onChange={(e) => setCreateField('specs', e.target.value)}
+                      placeholder="Contoh: 36 PC Core i7, Switch Cisco Managed, Fiber Optic 100 Mbps"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi Ruangan & Manfaat</label>
+                    <textarea
+                      rows="3"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Uraian fungsi ruangan bagi kegiatan belajar siswa..."
+                    />
+                  </div>
+                  {createPhotoField('Foto Fasilitas')}
+                </>
+              )}
+
+              {createModal.type === 'galeri' && (
+                <>
+                  <div className="form-group">
+                    <label>Judul Foto *</label>
+                    <input
+                      type="text"
+                      value={createModal.form.judul}
+                      onChange={(e) => setCreateField('judul', e.target.value)}
+                      placeholder="Contoh: Upacara Peringatan HUT RI"
+                      autoFocus
+                      required
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Kategori</label>
+                    <input
+                      type="text"
+                      value={createModal.form.kategori}
+                      onChange={(e) => setCreateField('kategori', e.target.value)}
+                      placeholder="Kegiatan / Prestasi / Fasilitas"
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Tanggal / Keterangan</label>
+                    <input
+                      type="text"
+                      value={createModal.form.tanggal}
+                      onChange={(e) => setCreateField('tanggal', e.target.value)}
+                      placeholder="Contoh: 17 Agustus 2025"
+                    />
+                  </div>
+                  <div className="form-group full-width">
+                    <label>Deskripsi</label>
+                    <textarea
+                      rows="2"
+                      value={createModal.form.deskripsi}
+                      onChange={(e) => setCreateField('deskripsi', e.target.value)}
+                      placeholder="Keterangan singkat foto..."
+                    />
+                  </div>
+                  {createPhotoField('Foto Galeri')}
+                </>
+              )}
+            </form>
+          </AppModal>
+        )}
+      </div>
     </div>
   );
 }
