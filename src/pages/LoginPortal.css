@@ -52,8 +52,9 @@
   align-items: center;
   justify-content: center;
   min-height: 100svh;
-  padding: clamp(56px, 8vh, 92px) clamp(16px, 3vw, 32px) clamp(28px, 4vh, 48px);
-  overflow: hidden;
+  padding: clamp(24px, 3.5vh, 44px) clamp(16px, 2.5vw, 32px);
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--page-bg);
   color: var(--text);
   font-family: 'Plus Jakarta Sans', 'Inter', 'Outfit', sans-serif;
@@ -228,21 +229,21 @@
   /* Beruang: besar, duduk DI ATAS kartu tanpa tertimpa.
      --mascot-w = ukuran beruang.
      --mascot-tuck = seberapa dalam beruang masuk ke balik kartu (0 = tidak menimpa). */
-  --mascot-w: clamp(330px, 30vw, 460px);
+  --mascot-w: clamp(280px, 24vw, 380px);
   --mascot-tuck: 0px;
   --mascot-space: calc(var(--mascot-w) * 0.75 - var(--mascot-tuck));
   --mascot-pad: calc(var(--mascot-space) + 14px);
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(400px, 520px);
-  align-items: stretch;
-  gap: clamp(24px, 3.2vw, 48px);
+  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 490px);
+  align-items: center;
+  gap: clamp(20px, 2.6vw, 40px);
   width: 100%;
-  max-width: 1340px;
-  padding: clamp(36px, 4vw, 56px) clamp(36px, 4.5vw, 64px);
+  max-width: 1260px;
+  padding: clamp(24px, 2.8vw, 42px) clamp(26px, 3.2vw, 48px);
   border: 1px solid var(--shell-border);
-  border-radius: 38px;
+  border-radius: 34px;
   background: var(--shell-bg);
   -webkit-backdrop-filter: blur(32px) saturate(180%);
   backdrop-filter: blur(32px) saturate(180%);
@@ -260,7 +261,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(30px, 4vw, 50px);
+  gap: clamp(16px, 2.5vh, 32px);
   max-width: none;
   animation: panel-slide-in 0.8s 0.1s cubic-bezier(0.16,1,0.3,1) both;
 }
@@ -273,14 +274,14 @@
 .login-brand {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
 }
 
 .login-logo {
-  width: 82px;
-  height: 82px;
+  width: 70px;
+  height: 70px;
   padding: 4px;
-  border-radius: 22px;
+  border-radius: 20px;
   background: #ffffff;
   object-fit: contain;
   box-shadow: 0 12px 30px rgba(0,0,0,0.24), 0 0 0 1px rgba(255,255,255,0.15);
@@ -295,18 +296,18 @@
 .login-brand-text {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .login-brand-name {
-  font-size: 1.85rem;
+  font-size: 1.65rem;
   font-weight: 800;
   letter-spacing: 0.015em;
   color: var(--text);
 }
 
 .login-brand-school {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -314,16 +315,16 @@
 .login-hero {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
 .login-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.92rem;
+  font-size: 0.85rem;
   font-weight: 800;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -335,7 +336,7 @@
 
 .login-hero-title {
   margin: 0;
-  font-size: clamp(2.6rem, 4.8vw, 4.2rem);
+  font-size: clamp(2.2rem, 3.8vw, 3.4rem);
   font-weight: 900;
   line-height: 1.08;
   letter-spacing: -0.025em;
@@ -365,29 +366,29 @@
 .login-hero-desc {
   margin: 0;
   max-width: 44ch;
-  font-size: 1.25rem;
-  line-height: 1.7;
+  font-size: 1.1rem;
+  line-height: 1.6;
   color: var(--muted);
 }
 
 .login-features {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 11px;
 }
 
 .login-feature {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 14px 18px;
+  gap: 10px;
+  padding: 10px 14px;
   border: 1px solid var(--glass-border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--glass-bg);
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -402,8 +403,8 @@
 .login-feature svg {
   color: var(--accent);
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .login-form-panel {
@@ -414,7 +415,7 @@
   justify-content: center;
   align-self: center;
   width: 100%;
-  max-width: 520px;
+  max-width: 490px;
   margin-inline: auto;
   padding: 0;
   animation: form-panel-in 0.8s 0.2s cubic-bezier(0.16,1,0.3,1) both;
@@ -427,11 +428,11 @@
   bottom: auto !important;
   left: auto !important;
   transform: none !important;
-  width: var(--mascot-w, 350px) !important;
+  width: var(--mascot-w, 320px) !important;
   aspect-ratio: 4 / 3 !important;
   height: auto !important;
   overflow: visible !important;
-  margin: calc(var(--mascot-w, 350px) * -0.13) auto -4px !important;
+  margin: calc(var(--mascot-w, 320px) * -0.13) auto -4px !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   pointer-events: none;
@@ -457,10 +458,10 @@
   position: relative;
   z-index: 3;
   width: 100%;
-  padding: 30px 34px 28px;
+  padding: 24px 28px 22px;
   overflow: hidden;
   border: 1px solid var(--form-border);
-  border-radius: 26px;
+  border-radius: 24px;
   background: var(--form-bg);
   -webkit-backdrop-filter: blur(32px) saturate(200%);
   backdrop-filter: blur(32px) saturate(200%);
@@ -499,20 +500,20 @@
 .login-form-header {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-bottom: 18px;
+  gap: 3px;
+  margin-bottom: 14px;
 }
 
 .login-form-title {
   margin: 0;
-  font-size: 2.05rem;
+  font-size: 1.85rem;
   font-weight: 800;
   letter-spacing: -0.015em;
   color: var(--text);
 }
 
 .login-form-subtitle {
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   color: var(--muted);
   font-weight: 500;
   margin-top: 2px;
@@ -521,17 +522,17 @@
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 13px;
 }
 
 .login-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .login-label {
-  font-size: 0.94rem;
+  font-size: 0.88rem;
   font-weight: 650;
   letter-spacing: 0.01em;
   color: var(--label);
@@ -545,7 +546,7 @@
 
 .login-input-icon {
   position: absolute;
-  left: 16px;
+  left: 15px;
   color: var(--muted);
   pointer-events: none;
   transition: color 0.2s ease;
@@ -557,12 +558,12 @@
 
 .login-input {
   width: 100%;
-  padding: 15px 48px 15px 46px;
+  padding: 13px 44px 13px 44px;
   border: 1px solid var(--input-border);
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--input-bg);
   color: var(--text);
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-family: inherit;
   font-weight: 500;
   outline: none;
@@ -885,6 +886,101 @@
   }
   .login-hero-title {
     font-size: 1.75rem;
+  }
+}
+
+/* Responsif untuk layar laptop/display dengan tinggi viewport terbatas */
+@media (max-height: 820px) and (min-width: 961px) {
+  .login-page {
+    padding: 20px 18px;
+  }
+
+  .login-shell {
+    --mascot-w: 260px;
+    padding: 20px 28px;
+    gap: 22px;
+    border-radius: 28px;
+    max-width: 1180px;
+  }
+
+  .login-brand-panel {
+    gap: 14px;
+  }
+
+  .login-logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+  }
+
+  .login-brand-name {
+    font-size: 1.4rem;
+  }
+
+  .login-brand-school {
+    font-size: 0.95rem;
+  }
+
+  .login-hero {
+    gap: 8px;
+  }
+
+  .login-hero-title {
+    font-size: 2.15rem;
+  }
+
+  .login-hero-desc {
+    font-size: 0.95rem;
+    line-height: 1.48;
+  }
+
+  .login-features {
+    gap: 8px;
+  }
+
+  .login-feature {
+    padding: 8px 11px;
+    font-size: 0.8rem;
+  }
+
+  .login-form-panel {
+    max-width: 440px;
+  }
+
+  .login-form-glass {
+    padding: 20px 22px 18px;
+    border-radius: 20px;
+  }
+
+  .login-form-header {
+    margin-bottom: 10px;
+  }
+
+  .login-form-title {
+    font-size: 1.65rem;
+  }
+
+  .login-form {
+    gap: 10px;
+  }
+
+  .login-field {
+    gap: 5px;
+  }
+
+  .login-label {
+    font-size: 0.82rem;
+  }
+
+  .login-input {
+    padding: 11px 40px;
+    font-size: 0.92rem;
+  }
+
+  .login-submit {
+    margin-top: 3px;
+    padding: 12px 18px;
+    font-size: 0.92rem;
   }
 }
 
