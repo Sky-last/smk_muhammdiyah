@@ -2,8 +2,8 @@
 
 /* Penyelarasan ukuran kotak dan posisi maskot pada panel admin */
 .admin-shell {
-  max-width: 1260px;
-  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 490px);
+  max-width: 1240px;
+  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 480px);
 }
 
 .admin-form-panel {
@@ -14,13 +14,13 @@
   justify-content: center;
   align-self: center;
   width: 100%;
-  max-width: 490px;
+  max-width: 480px;
   margin-inline: auto;
   padding: 0;
   animation: form-panel-in 0.8s 0.2s cubic-bezier(0.16,1,0.3,1) both;
 }
 
-/* Beruang dinaikkan rapat menempel pas di atas kartu form admin */
+/* Beruang proporsional, tangan menempel pas di atas kartu form admin */
 .admin-form-panel .teddy-stage {
   position: relative !important;
   top: auto !important;
@@ -31,7 +31,7 @@
   aspect-ratio: 4 / 3 !important;
   height: auto !important;
   overflow: visible !important;
-  margin: calc(var(--mascot-w, 320px) * -0.13) auto -4px !important;
+  margin: -6px auto -6px !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   pointer-events: none;

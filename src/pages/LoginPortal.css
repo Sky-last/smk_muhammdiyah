@@ -226,22 +226,21 @@
 }
 
 .login-shell {
-  /* Beruang: besar, duduk DI ATAS kartu tanpa tertimpa.
-     --mascot-w = ukuran beruang.
-     --mascot-tuck = seberapa dalam beruang masuk ke balik kartu (0 = tidak menimpa). */
-  --mascot-w: clamp(280px, 24vw, 380px);
+  /* Beruang: proporsional, duduk rapi DI ATAS kartu dengan jarak simetris atas & bawah.
+     --mascot-w = ukuran beruang. */
+  --mascot-w: clamp(280px, 24vw, 360px);
   --mascot-tuck: 0px;
   --mascot-space: calc(var(--mascot-w) * 0.75 - var(--mascot-tuck));
   --mascot-pad: calc(var(--mascot-space) + 14px);
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 490px);
+  grid-template-columns: minmax(0, 1.18fr) minmax(360px, 480px);
   align-items: center;
-  gap: clamp(20px, 2.6vw, 40px);
+  gap: clamp(24px, 3vw, 44px);
   width: 100%;
-  max-width: 1260px;
-  padding: clamp(24px, 2.8vw, 42px) clamp(26px, 3.2vw, 48px);
+  max-width: 1240px;
+  padding: 38px clamp(28px, 3.4vw, 50px);
   border: 1px solid var(--shell-border);
   border-radius: 34px;
   background: var(--shell-bg);
@@ -260,8 +259,8 @@
 .login-brand-panel {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(16px, 2.5vh, 32px);
+  justify-content: center;
+  gap: 28px;
   max-width: none;
   animation: panel-slide-in 0.8s 0.1s cubic-bezier(0.16,1,0.3,1) both;
 }
@@ -415,13 +414,13 @@
   justify-content: center;
   align-self: center;
   width: 100%;
-  max-width: 490px;
+  max-width: 480px;
   margin-inline: auto;
   padding: 0;
   animation: form-panel-in 0.8s 0.2s cubic-bezier(0.16,1,0.3,1) both;
 }
 
-/* Beruang dinaikkan rapat menempel pas di atas kartu */
+/* Beruang proporsional, tangan menempel pas di atas kartu tanpa menyundul batas atas */
 .teddy-stage {
   position: relative !important;
   top: auto !important;
@@ -432,7 +431,7 @@
   aspect-ratio: 4 / 3 !important;
   height: auto !important;
   overflow: visible !important;
-  margin: calc(var(--mascot-w, 320px) * -0.13) auto -4px !important;
+  margin: -6px auto -6px !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   pointer-events: none;
@@ -458,7 +457,7 @@
   position: relative;
   z-index: 3;
   width: 100%;
-  padding: 24px 28px 22px;
+  padding: 26px 28px 24px;
   overflow: hidden;
   border: 1px solid var(--form-border);
   border-radius: 24px;
