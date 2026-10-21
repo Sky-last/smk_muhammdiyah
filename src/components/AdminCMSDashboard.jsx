@@ -32,7 +32,8 @@ import {
   KeyRound,
   Camera,
   Loader2,
-  LayoutGrid
+  LayoutGrid,
+  AlertTriangle
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
 import { uploadImage } from '../lib/uploadImage';
@@ -268,7 +269,14 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   useEffect(() => { queueMicrotask(() => setEditSchool({ ...schoolInfo })); }, [schoolInfo]);
   useEffect(() => { queueMicrotask(() => setEditProfile(profileToEdit(profileExtras))); }, [profileExtras]);
   const [editGaleri, setEditGaleri] = useState([...galeri]);
-  useEffect(() => { queueMicrotask(() => setEditGaleri([...galeri])); }, [galeri]);
+  // Pertahankan draf lokal saat data galeri di-refresh dari database,
+  // supaya draf tidak hilang ketika tab lain disimpan.
+  useEffect(() => {
+    queueMicrotask(() => setEditGaleri((prev) => [
+      ...galeri,
+      ...prev.filter((g) => g.isDraft),
+    ]));
+  }, [galeri]);
 
   const [editAppearance, setEditAppearance] = useState({ ...appearance });
   useEffect(() => { queueMicrotask(() => setEditAppearance({ ...appearance })); }, [appearance]);
@@ -303,6 +311,44 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [selectedEskulIndex, setSelectedEskulIndex] = useState(0);
   const [selectedFacIndex, setSelectedFacIndex] = useState(0);
   const [uploading, setUploading] = useState('');
+
+  const draftCounts = useMemo(() => ({
+    majors: editMajors.filter((m) => m.isDraft).length,
+    eskul: editEskul.filter((e) => e.isDraft).length,
+    facilities: editFacilities.filter((f) => f.isDraft).length,
+    galeri: editGaleri.filter((g) => g.isDraft).length,
+  }), [editMajors, editEskul, editFacilities, editGaleri]);
+  const totalDrafts = draftCounts.majors + draftCounts.eskul + draftCounts.facilities + draftCounts.galeri;
+
+  // Draf baru hanya ada di state lokal; cegah refresh menutup halaman
+  // sebelum pengguna menekan Simpan Perubahan.
+  useEffect(() => {
+    if (totalDrafts === 0) return undefined;
+    const handleBeforeUnload = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [totalDrafts]);
+
+  const renderDraftNotice = (count, label, onSave) => {
+    if (count === 0) return null;
+    return (
+      <div className="cms-unsaved-banner">
+        <AlertTriangle size={18} />
+        <span>
+          <strong>{count} {label} baru belum tersimpan ke database.</strong>{' '}
+          Klik &quot;Simpan Perubahan&quot; untuk menyimpannya. Jika halaman di-refresh
+          sekarang, draf ini akan hilang.
+        </span>
+        <button type="button" className="btn btn-primary btn-sm" onClick={onSave}>
+          <Save size={14} />
+          <span>Simpan Sekarang</span>
+        </button>
+      </div>
+    );
+  };
 
 
   const adminBentoItems = useMemo(() => [
@@ -546,7 +592,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       rotate: 0,
       isDraft: true,
     }]);
-    showNotification('Draf foto ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
+    showNotification('Draf foto ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
   };
 
   const handleDeleteGaleri = async (idx) => {
@@ -634,13 +680,13 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       facilities: [],
       careers: [],
       certifications: [],
-      isActive: false,
+      isActive: true,
       isDraft: true,
     };
     const next = [...editMajors, draft];
     setEditMajors(next);
     setSelectedMajorIndex(next.length - 1);
-    showNotification('Draf jurusan ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
+    showNotification('Draf jurusan ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
   };
 
   const handleDeleteMajor = (idx) => {
@@ -870,7 +916,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }];
     setEditEskul(next);
     setSelectedEskulIndex(next.length - 1);
-    showNotification('Draf ekstrakurikuler ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
+    showNotification('Draf ekstrakurikuler ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
   };
 
   const handleDeleteEskul = (idx) => {
@@ -925,7 +971,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }];
     setEditFacilities(next);
     setSelectedFacIndex(next.length - 1);
-    showNotification('Draf fasilitas ditambahkan. Lengkapi data lalu klik Simpan Perubahan.');
+    showNotification('Draf fasilitas ditambahkan — belum tersimpan. Klik Simpan Perubahan untuk menyimpan ke database.');
   };
 
   const handleDeleteFacility = (idx) => {
@@ -2244,6 +2290,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
+                  {renderDraftNotice(draftCounts.majors, 'jurusan', handleSaveMajors)}
+
                   
                   <div className="majors-edit-selector">
                     {editMajors.map((m, idx) => (
@@ -2254,7 +2302,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         title={m.isActive === false ? 'Belum tampil di website' : 'Tampil di website'}
                       >
                         <strong>{m.code || m.name}</strong>
-                        {m.isActive === false && <span className="major-pill-flag">draf</span>}
+                        {m.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
+                        {!m.isDraft && m.isActive === false && <span className="major-pill-flag">nonaktif</span>}
                       </button>
                     ))}
                   </div>
@@ -2661,6 +2710,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
+                  {renderDraftNotice(draftCounts.eskul, 'ekstrakurikuler', handleSaveEskul)}
+
                   <div className="majors-edit-selector mt-4">
                     {editEskul.map((esk, idx) => (
                       <button 
@@ -2670,6 +2721,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       >
                         <Trophy size={14} />
                         <strong>{esk.name}</strong>
+                        {esk.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
                       </button>
                     ))}
                   </div>
@@ -2863,6 +2915,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
+                  {renderDraftNotice(draftCounts.facilities, 'fasilitas', handleSaveFacilities)}
+
                   <div className="majors-edit-selector mt-4">
                     {editFacilities.map((fac, idx) => (
                       <button 
@@ -2872,6 +2926,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       >
                         <Building2 size={14} />
                         <strong>{fac.badge || fac.title?.slice(0, 20)}</strong>
+                        {fac.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
                       </button>
                     ))}
                   </div>
@@ -3059,6 +3114,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     </div>
                   </div>
 
+                  {renderDraftNotice(draftCounts.galeri, 'foto galeri', handleSaveGaleri)}
+
                   <div className="cms-sub-cards-stack mt-4">
                     {editGaleri.length === 0 && (
                       <div className="cms-sub-card">
@@ -3075,6 +3132,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <div className="cms-sub-card-title">
                             <Camera size={18} />
                             <span>{String(idx + 1).padStart(2, '0')} — {item.title || '(tanpa judul)'}</span>
+                            {item.isDraft && <span className="major-pill-flag is-draft">belum disimpan</span>}
                           </div>
                           <button onClick={() => handleDeleteGaleri(idx)} className="btn btn-outline btn-sm" title="Hapus foto">
                             <Trash2 size={14} />

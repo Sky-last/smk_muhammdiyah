@@ -640,6 +640,7 @@ export function ContentProvider({ children }) {
           jadwal: data.jadwal || '',
           pembina: data.pembina || '',
           prestasi: data.prestasi || '',
+          is_active: true,
         })
         .select()
         .single();
@@ -706,6 +707,7 @@ export function ContentProvider({ children }) {
         tags,
         badge: data.badge || 'Fasilitas Baru',
         sort_order: data.sort_order ?? 99,
+        is_active: true,
       })
       .select()
       .single();
@@ -736,6 +738,7 @@ export function ContentProvider({ children }) {
         image_url: data.image_url || '',
         rotate: data.rotate ?? 0,
         sort_order: data.sort_order ?? 99,
+        is_active: true,
       })
       .select()
       .single();
