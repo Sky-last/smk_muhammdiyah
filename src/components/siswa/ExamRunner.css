@@ -1371,3 +1371,11 @@ html.dark .exr-empty-opt {
   color: #94a3b8;
 }
 
+/* Catatan biru (resume & jadwal override) dijadikan glass aksen oranye */
+html.dark .exr-resume-note,
+html.dark .exr-session-note.is-override {
+  border-color: rgba(251, 146, 60, 0.35);
+  background: rgba(251, 146, 60, 0.1);
+  color: #fdba74;
+}
+

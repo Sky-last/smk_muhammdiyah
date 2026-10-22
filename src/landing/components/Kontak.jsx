@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowUpRight,
+  CheckCircle2,
   Mail,
   MapPin,
   MessageCircle,
@@ -46,6 +47,7 @@ export function Kontak() {
   const { addContactMessage, schoolInfo, sectionCopy } = useContent()
   const c = sectionCopy?.kontak || {}
   const [form, setForm] = useState({ name: '', contact: '', message: '' })
+  const [status, setStatus] = useState('idle')
 
   const schoolName = schoolInfo?.name || 'SMK Muhammadiyah 8 Medan'
   const whatsapp = schoolInfo?.whatsapp || schoolInfo?.hotlineRaw || ''
@@ -83,30 +85,30 @@ export function Kontak() {
     setForm((current) => ({ ...current, [field]: value }))
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
+    if (status === 'sending') return
 
     const name = form.name.trim()
     const contact = form.contact.trim()
     const message = form.message.trim()
     if (!name || !message) return
 
-    // Simpan ke tabel suggestions agar muncul di tab Pesan CMS (fire-and-forget).
-    addContactMessage({
-      name,
-      email: contact.includes('@') ? contact : '',
-      phone: contact && !contact.includes('@') ? contact : '',
-      category: 'Website',
-      message,
-    }).catch(() => {})
-
-    const reach = contact ? ` Saya dapat dihubungi melalui ${contact}.` : ''
-    const text = `Assalamu'alaikum, saya ${name}.${reach}\n\n${message}`
-    const url = whatsapp
-      ? waLink(whatsapp, text)
-      : `mailto:${email}?subject=${encodeURIComponent(`Pertanyaan dari ${name}`)}&body=${encodeURIComponent(text)}`
-
-    window.open(url, '_blank', 'noopener,noreferrer')
+    setStatus('sending')
+    try {
+      // Masuk ke tabel suggestions → tampil di tab Pesan CMS admin sekolah.
+      await addContactMessage({
+        name,
+        email: contact.includes('@') ? contact : '',
+        phone: contact && !contact.includes('@') ? contact : '',
+        category: 'Website',
+        message,
+      })
+      setForm({ name: '', contact: '', message: '' })
+      setStatus('sent')
+    } catch {
+      setStatus('error')
+    }
   }
 
   return (
@@ -217,78 +219,125 @@ export function Kontak() {
           </article>
 
           <article className="kontak__card kontak__card--form">
-            <form className="kontak__form" onSubmit={handleSubmit}>
-              <div className="kontak__card-head">
-                <span className="kontak__kicker">
-                  <Send aria-hidden="true" />
-                  Kirim pesan
-                </span>
-                <span className="kontak__index">02</span>
-              </div>
-
-              <h3 className="kontak__form-title">Ceritakan kebutuhan Anda.</h3>
-              <p className="kontak__form-lead">
-                Isi kolom di bawah, lalu lanjutkan percakapan melalui WhatsApp
-                Humas.
-              </p>
-
-              <div className="kontak__fields">
-                <label className="kontak__field">
-                  <span>Nama</span>
-                  <input
-                    type="text"
-                    name="name"
-                    autoComplete="name"
-                    placeholder="Nama lengkap"
-                    required
-                    value={form.name}
-                    onChange={(event) => updateField('name', event.target.value)}
-                  />
-                </label>
-
-                <label className="kontak__field">
-                  <span>
-                    Email / WhatsApp
-                    <em>opsional</em>
+            {status === 'sent' ? (
+              <div className="kontak__success" role="status">
+                <div className="kontak__card-head">
+                  <span className="kontak__kicker">
+                    <Send aria-hidden="true" />
+                    Pesan terkirim
                   </span>
-                  <input
-                    type="text"
-                    name="contact"
-                    autoComplete="email"
-                    placeholder="Cara menghubungi Anda"
-                    value={form.contact}
+                  <span className="kontak__index">02</span>
+                </div>
+
+                <span className="kontak__success-icon">
+                  <CheckCircle2 aria-hidden="true" />
+                </span>
+
+                <h3 className="kontak__form-title">Pesan Anda sudah masuk.</h3>
+                <p className="kontak__form-lead">
+                  Pesan tersimpan di kotak pesan CMS admin sekolah dan akan
+                  ditindaklanjuti petugas pada hari kerja. Pastikan kontak yang
+                  Anda cantumkan aktif agar kami bisa membalas.
+                </p>
+
+                <button
+                  type="button"
+                  className="kontak__submit"
+                  onClick={() => setStatus('idle')}
+                >
+                  Kirim pesan lain
+                  <ArrowUpRight aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <form className="kontak__form" onSubmit={handleSubmit}>
+                <div className="kontak__card-head">
+                  <span className="kontak__kicker">
+                    <Send aria-hidden="true" />
+                    Kirim pesan
+                  </span>
+                  <span className="kontak__index">02</span>
+                </div>
+
+                <h3 className="kontak__form-title">
+                  Ceritakan kebutuhan Anda.
+                </h3>
+                <p className="kontak__form-lead">
+                  Isi kolom di bawah. Pesan langsung masuk ke kotak pesan admin
+                  sekolah, tanpa dialihkan ke WhatsApp.
+                </p>
+
+                <div className="kontak__fields">
+                  <label className="kontak__field">
+                    <span>Nama</span>
+                    <input
+                      type="text"
+                      name="name"
+                      autoComplete="name"
+                      placeholder="Nama lengkap"
+                      required
+                      value={form.name}
+                      onChange={(event) =>
+                        updateField('name', event.target.value)
+                      }
+                    />
+                  </label>
+
+                  <label className="kontak__field">
+                    <span>
+                      Email / WhatsApp
+                      <em>opsional</em>
+                    </span>
+                    <input
+                      type="text"
+                      name="contact"
+                      autoComplete="email"
+                      placeholder="Cara menghubungi Anda"
+                      value={form.contact}
+                      onChange={(event) =>
+                        updateField('contact', event.target.value)
+                      }
+                    />
+                  </label>
+                </div>
+
+                <label className="kontak__field kontak__field--message">
+                  <span>Pesan</span>
+                  <textarea
+                    name="message"
+                    rows={4}
+                    placeholder="Tulis pertanyaan atau kebutuhan Anda..."
+                    required
+                    value={form.message}
                     onChange={(event) =>
-                      updateField('contact', event.target.value)
+                      updateField('message', event.target.value)
                     }
                   />
                 </label>
-              </div>
 
-              <label className="kontak__field kontak__field--message">
-                <span>Pesan</span>
-                <textarea
-                  name="message"
-                  rows={4}
-                  placeholder="Tulis pertanyaan atau kebutuhan Anda..."
-                  required
-                  value={form.message}
-                  onChange={(event) =>
-                    updateField('message', event.target.value)
-                  }
-                />
-              </label>
+                {status === 'error' && (
+                  <p className="kontak__form-error" role="alert">
+                    Pesan gagal dikirim. Periksa koneksi lalu coba lagi.
+                  </p>
+                )}
 
-              <button type="submit" className="kontak__submit">
-                {whatsapp ? 'Kirim via WhatsApp' : 'Kirim via Email'}
-                <ArrowUpRight aria-hidden="true" />
-              </button>
+                <button
+                  type="submit"
+                  className="kontak__submit"
+                  disabled={status === 'sending'}
+                >
+                  {status === 'sending'
+                    ? 'Mengirim...'
+                    : 'Kirim ke Admin Sekolah'}
+                  <ArrowUpRight aria-hidden="true" />
+                </button>
 
-              <p className="kontak__form-note">
-                Pesan diteruskan ke {whatsapp ? 'WhatsApp Humas' : 'email resmi'}{' '}
-                sekolah dan tercatat di kotak pesan admin agar bisa
-                ditindaklanjuti.
-              </p>
-            </form>
+                <p className="kontak__form-note">
+                  Pesan tercatat di kotak pesan CMS admin sekolah dan
+                  ditindaklanjuti pada hari kerja.
+                </p>
+              </form>
+            )}
           </article>
         </div>
       </div>

@@ -502,7 +502,7 @@ create policy "guru kelola soal sendiri"
 -- View dibuat oleh postgres (bypass RLS) dan hanya menampilkan soal
 -- dari ujian yang aktif, jadi kunci jawaban tidak pernah bocor ke siswa.
 create or replace view public.questions_safe as
-  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at
+  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at, q.gambar_url
   from public.questions q
   join public.exams e on e.id = q.exam_id
   where e.is_active = true;
@@ -1852,7 +1852,7 @@ create policy "siswa ubah jawaban sendiri"
 -- ---------- 2. questions_safe: hanya ujian aktif + disetujui ----------
 -- View dibuat oleh postgres (bypass RLS), jadi filter harus eksplisit.
 create or replace view public.questions_safe as
-  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at
+  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at, q.gambar_url
   from public.questions q
   join public.exams e on e.id = q.exam_id
   where e.is_active = true
@@ -2453,7 +2453,7 @@ grant execute on function public.exam_session_open(uuid) to authenticated;
 -- 4. VIEW SOAL: hanya terbuka saat sesi berlangsung
 -- ============================================================
 create or replace view public.questions_safe as
-  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at
+  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at, q.gambar_url
   from public.questions q
   join public.exams e on e.id = q.exam_id
   where e.is_active = true

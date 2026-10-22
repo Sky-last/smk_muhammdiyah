@@ -267,8 +267,29 @@
 
 @media (max-width: 640px) {
   .siswa-day-grid { grid-template-columns: 1fr; }
-  .siswa-day-item { align-items: flex-start; }
   .siswa-section-head { flex-wrap: wrap; }
+
+  /* Kartu jadwal: badge jam di baris atas, mapel & guru dapat lebar penuh
+     agar nama mapel panjang tidak terpotong ellipsis di layar sempit. */
+  .siswa-day-item {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 6px;
+  }
+
+  .siswa-day-body {
+    flex: 1 1 100%;
+  }
+
+  .siswa-day-body strong,
+  .siswa-day-body span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  /* Chevron dekoratif disembunyikan saat baris widget bertumpuk */
+  .dash-widget-box .siswa-day-item > svg { display: none; }
 
   /* Widget Tugas Perlu Dikerjakan Responsive */
   .dashboard-shell .dash-widget-box {

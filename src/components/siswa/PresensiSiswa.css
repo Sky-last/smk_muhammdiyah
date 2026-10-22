@@ -359,7 +359,7 @@ html.dark .psr-card-foot {
 html.dark .psr-stat.is-main strong { color: #6ee7b7; }
 html.dark .psr-stat strong.is-hadir { color: #6ee7b7; }
 html.dark .psr-stat strong.is-terlambat { color: #fcd34d; }
-html.dark .psr-stat strong.is-izin { color: #93c5fd; }
+html.dark .psr-stat strong.is-izin { color: #e2e8f0; }
 html.dark .psr-stat strong.is-alpa { color: #fca5a5; }
 
 /* Chip & jam */
@@ -381,9 +381,10 @@ html.dark .psr-card-time { background: rgba(255, 255, 255, 0.08); }
 /* Badge status */
 html.dark .psr-badge.is-hadir { border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
 html.dark .psr-badge.is-terlambat { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
-html.dark .psr-badge.is-izin { border-color: rgba(59, 130, 246, 0.45); background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+html.dark .psr-badge.is-izin { border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
 html.dark .psr-badge.is-sakit { border-color: rgba(139, 92, 246, 0.45); background: rgba(139, 92, 246, 0.16); color: #c4b5fd; }
 html.dark .psr-badge.is-alpa { border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+html.dark .psr-dot.is-izin { background: #94a3b8; }
 html.dark .psr-badge.is-open { border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08); color: #cbd5e1; }
 
 /* Alert */

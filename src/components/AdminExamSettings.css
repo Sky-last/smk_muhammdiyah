@@ -30,12 +30,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(14, 165, 233, 0.16);
-  color: #0284c7;
+  background: rgba(232, 112, 42, 0.16);
+  color: #e8702a;
 }
 
 html.dark .aes-header-icon {
-  color: #38bdf8;
+  background: rgba(251, 146, 60, 0.16);
+  color: #fb923c;
 }
 
 .aes-header-text {
@@ -325,12 +326,12 @@ html.dark .aes-header-icon {
 }
 
 .aes-pill.is-ok {
-  background: rgba(14, 165, 233, 0.15);
-  color: #0284c7;
+  background: rgba(16, 185, 129, 0.15);
+  color: #047857;
 }
 
 html.dark .aes-pill.is-ok {
-  color: #38bdf8;
+  color: #6ee7b7;
 }
 
 .aes-pill.is-wait {
@@ -386,17 +387,17 @@ html.dark .aes-pill.is-wait {
 }
 
 .aes-btn.is-on {
-  background: rgba(14, 165, 233, 0.16);
-  color: #0284c7;
-  border-color: rgba(14, 165, 233, 0.3);
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.3);
 }
 
 html.dark .aes-btn.is-on {
-  color: #38bdf8;
+  color: #6ee7b7;
 }
 
 .aes-btn.is-on:hover {
-  background: #0284c7;
+  background: #10b981;
   color: #ffffff;
 }
 

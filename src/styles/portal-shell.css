@@ -508,7 +508,7 @@ html.dark .ps-theme-toggle svg { color: #facc15; }
 
   /* Navbar dirapatkan di mobile ala Kerental SuperAdmin */
   .dashboard-shell .siswa-top-navbar {
-    padding: 8px 0;
+    padding: 12px 0;
     border-radius: 0 0 18px 18px;
   }
   .dashboard-shell .siswa-navbar-container { 
@@ -637,14 +637,14 @@ html.dark .ps-theme-toggle svg { color: #facc15; }
 /* Dashboard Overview Widgets */
 .dashboard-shell .dash-widget-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
 
 @media (max-width: 900px) {
   .dashboard-shell .dash-widget-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -700,6 +700,112 @@ html.dark .ps-theme-toggle svg { color: #facc15; }
 
 .dashboard-shell .dash-widget-cta:hover {
   background: rgba(232, 112, 42, 0.12);
+}
+
+/* Baris tugas di widget "Tugas Perlu Dikerjakan" */
+.dashboard-shell .dash-task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.dashboard-shell .dash-task-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.dashboard-shell .dash-task-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: 2px;
+}
+
+.dashboard-shell .dash-task-meta .task-subject-tag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-shell .dash-task-deadline {
+  flex-shrink: 0;
+  font-size: 0.6875rem;
+  color: var(--ps-faint);
+}
+
+.dashboard-shell .dash-task-title {
+  display: block;
+  margin: 0;
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-shell .dash-task-btn {
+  flex: 0 0 auto;
+  width: auto;
+  padding: 6px 12px;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 640px) {
+  /* Ruang konten dashboard siswa di ponsel */
+  .dashboard-shell .siswa-tab-pane {
+    padding: 18px 14px;
+  }
+
+  .dashboard-shell .dash-widget-box {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  /* Judul widget & CTA tidak lagi berdesakan dalam satu baris */
+  .dashboard-shell .dash-widget-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 6px;
+  }
+
+  .dashboard-shell .dash-widget-title {
+    min-width: 0;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .dashboard-shell .dash-widget-title span {
+    min-width: 0;
+  }
+
+  .dashboard-shell .dash-widget-cta {
+    margin-left: auto;
+    padding: 4px 6px;
+  }
+
+  /* Baris tugas bertumpuk vertikal: judul tidak lagi terhimpit tombol */
+  .dashboard-shell .dash-task-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .dashboard-shell .dash-task-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+
+  /* Jadwal hari ini: jam & nama mapel boleh turun baris */
+  .dashboard-shell .siswa-day-item {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
 }
 
 .dashboard-shell .dash-exam-alert-card {
@@ -966,11 +1072,11 @@ html.dark .dashboard-shell .siswa-grades-table td {
 
 /* Feedback & Exam Notes */
 html.dark .dashboard-shell .siswa-feedback-box {
-  background: rgba(59, 130, 246, 0.12) !important;
-  border-color: rgba(59, 130, 246, 0.3) !important;
-  color: #93c5fd !important;
+  background: rgba(251, 146, 60, 0.1) !important;
+  border-color: rgba(251, 146, 60, 0.28) !important;
+  color: #fdba74 !important;
 }
-html.dark .dashboard-shell .siswa-feedback-box p { color: #bfdbfe !important; }
+html.dark .dashboard-shell .siswa-feedback-box p { color: #fed7aa !important; }
 html.dark .dashboard-shell .siswa-exam-note {
   background: rgba(245, 158, 11, 0.12) !important;
   border-color: rgba(245, 158, 11, 0.3) !important;
@@ -979,14 +1085,14 @@ html.dark .dashboard-shell .siswa-exam-note {
 
 /* Modal Dialogs (AppModal, GuruModal, Submission, Grade, dsb) */
 html.dark .gm-dialog {
-  background: #0f172a !important;
+  background: #141619 !important;
   border: 1px solid rgba(255, 255, 255, 0.15) !important;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7) !important;
   color: #f8fafc !important;
 }
 html.dark .gm-head,
 html.dark .gm-foot {
-  background: #1e293b !important;
+  background: rgba(255, 255, 255, 0.045) !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 html.dark .gm-head h3 { color: #f8fafc !important; }
@@ -1393,9 +1499,9 @@ html.dark .dashboard-shell .siswa-exam-session-note.is-unscheduled {
   color: #94a3b8 !important;
 }
 html.dark .dashboard-shell .siswa-exam-session-note.is-override {
-  background: rgba(59, 130, 246, 0.12) !important;
-  border-color: rgba(59, 130, 246, 0.3) !important;
-  color: #93c5fd !important;
+  background: rgba(251, 146, 60, 0.1) !important;
+  border-color: rgba(251, 146, 60, 0.3) !important;
+  color: #fdba74 !important;
 }
 
 /* --- Approval note --- */
@@ -1634,9 +1740,9 @@ html.dark .dashboard-shell .psr-badge.is-terlambat {
   border-color: rgba(245, 158, 11, 0.3) !important;
 }
 html.dark .dashboard-shell .psr-badge.is-izin {
-  background: rgba(59, 130, 246, 0.15) !important;
-  color: #93c5fd !important;
-  border-color: rgba(59, 130, 246, 0.3) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1 !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
 }
 html.dark .dashboard-shell .psr-badge.is-sakit {
   background: rgba(139, 92, 246, 0.15) !important;
@@ -1822,7 +1928,7 @@ html.dark .dashboard-shell .siswa-task-score.is-graded {
    ========================================================================== */
 html.dark .erc-card,
 html.dark .dashboard-shell .erc-card {
-  background: #0f172a !important;
+  background: rgba(255, 255, 255, 0.05) !important;
   border-color: rgba(255, 255, 255, 0.12) !important;
   box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.5) !important;
 }
@@ -1857,9 +1963,14 @@ html.dark .dashboard-shell .erc-search input {
 }
 html.dark .erc-filters select,
 html.dark .dashboard-shell .erc-filters select {
-  background: #1e293b !important;
+  background: rgba(255, 255, 255, 0.06) !important;
   border-color: rgba(255, 255, 255, 0.15) !important;
   color: #f8fafc !important;
+}
+html.dark .erc-filters select option,
+html.dark .dashboard-shell .erc-filters select option {
+  background: #141619;
+  color: #f8fafc;
 }
 html.dark .erc-reset-filter,
 html.dark .dashboard-shell .erc-reset-filter {
@@ -1878,8 +1989,8 @@ html.dark .dashboard-shell .erc-chip {
 }
 html.dark .erc-chip.is-total,
 html.dark .dashboard-shell .erc-chip.is-total {
-  background: rgba(99, 102, 241, 0.15) !important;
-  color: #a5b4fc !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1 !important;
 }
 html.dark .erc-chip.is-ok,
 html.dark .dashboard-shell .erc-chip.is-ok {
@@ -1888,8 +1999,8 @@ html.dark .dashboard-shell .erc-chip.is-ok {
 }
 html.dark .erc-chip.is-live,
 html.dark .dashboard-shell .erc-chip.is-live {
-  background: rgba(59, 130, 246, 0.15) !important;
-  color: #93c5fd !important;
+  background: rgba(245, 158, 11, 0.16) !important;
+  color: #fcd34d !important;
 }
 html.dark .erc-chip.is-danger,
 html.dark .dashboard-shell .erc-chip.is-danger {
@@ -1907,7 +2018,7 @@ html.dark .dashboard-shell .erc-table-wrap {
 }
 html.dark .erc-table thead th,
 html.dark .dashboard-shell .erc-table thead th {
-  background: #1e293b !important;
+  background: rgba(255, 255, 255, 0.06) !important;
   border-bottom-color: rgba(255, 255, 255, 0.12) !important;
   color: #cbd5e1 !important;
 }
@@ -1999,9 +2110,9 @@ html.dark .eam-btn:hover {
   color: #ffffff !important;
 }
 html.dark .eam-note {
-  background: rgba(59, 130, 246, 0.12) !important;
-  border-color: rgba(59, 130, 246, 0.3) !important;
-  color: #93c5fd !important;
+  background: rgba(251, 146, 60, 0.14) !important;
+  border-color: rgba(251, 146, 60, 0.4) !important;
+  color: #fdba74 !important;
 }
 html.dark .eam-alert {
   background: rgba(239, 68, 68, 0.12) !important;

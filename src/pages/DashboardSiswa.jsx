@@ -786,7 +786,7 @@ export default function DashboardSiswa() {
             <div className="siswa-brand-meta">
               <img src={ASSETS.logos.official} alt="Logo SMK Mapan" className="siswa-logo-img" />
               <div>
-                <span className="siswa-system-name">LMS MAPAN 4.0</span>
+                <span className="siswa-system-name">LMS MAPAN</span>
                 <span className="siswa-school-name">{SCHOOL_INFO.shortName || 'SMK Muhammadiyah 8 Medan'}</span>
               </div>
             </div>
@@ -1048,7 +1048,7 @@ export default function DashboardSiswa() {
                           <div className="dash-task-content">
                             <div className="dash-task-meta">
                               <span className="task-subject-tag">{subject?.nama || 'Tugas'}</span>
-                              <span style={{ fontSize: '0.6875rem', color: 'var(--ps-faint)' }}>&bull; Batas: {formatTanggalPendek(a.deadline)}</span>
+                              <span className="dash-task-deadline">&bull; Batas: {formatTanggalPendek(a.deadline)}</span>
                             </div>
                             <strong className="task-title-text dash-task-title">
                               {a.judul}

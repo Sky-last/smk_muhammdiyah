@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import './AppModal.css';
 
@@ -32,7 +33,9 @@ export default function AppModal({
 
   if (!open) return null;
 
-  return (
+  // Portal ke body: kalau dirender di dalam .cms-panel yang punya transform,
+  // position: fixed mengikuti panel sehingga dialog bisa keluar layar.
+  return createPortal(
     <div
       className="gm-backdrop"
       onMouseDown={(e) => {
@@ -57,6 +60,7 @@ export default function AppModal({
 
         {footer && <footer className="gm-foot">{footer}</footer>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
