@@ -1,57 +1,13 @@
 @import './LoginPortal.css';
 
-/* Penyelarasan ukuran kotak dan posisi maskot pada panel admin */
-.admin-shell {
-  max-width: 900px;
-  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 310px);
-}
-
-.admin-form-panel {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  width: 100%;
-  max-width: 310px;
-  margin-inline: auto;
-  margin-bottom: 32px;
-  padding: 0;
-  animation: form-panel-in 0.8s 0.2s cubic-bezier(0.16,1,0.3,1) both;
-}
-
-/* Beruang proporsional, tangan menempel rapi di atas kartu form admin */
-.admin-form-panel .teddy-stage {
-  position: relative !important;
-  top: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-  transform: none !important;
-  width: var(--mascot-w, 280px) !important;
-  aspect-ratio: 4 / 3 !important;
-  height: auto !important;
-  overflow: visible !important;
-  margin: 0 auto -4px !important;
-  -webkit-mask-image: none !important;
-  mask-image: none !important;
-  pointer-events: none;
-}
-
-.admin-form-panel .teddy-canvas {
-  position: relative !important;
-  top: auto !important;
-  bottom: auto !important;
-  left: auto !important;
-  transform: none !important;
-  width: 100% !important;
-  height: 100% !important;
-  display: block;
-}
+/* Shell, panel form, dan maskot admin sengaja tidak dioverride di sini:
+   keduanya memakai kelas LoginPortal agar perubahan layout cukup dilakukan sekali. */
 
 .admin-security-notice {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  margin-bottom: auto;
   padding: 14px 18px;
   border: 1px solid var(--glass-border);
   border-radius: 16px;
