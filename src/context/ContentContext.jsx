@@ -35,6 +35,9 @@ const mapMajor = (m) => ({
   sppFormatted: rupiah(m.spp_bulanan) + ' / bulan',
   image: majorImages[m.kode] || ASSETS.facilities.gedungUtama,
   facilityImage: m.foto_url || majorImages[m.kode] || ASSETS.facilities.gedungUtama,
+  // Foto hasil unggahan CMS saja (tanpa fallback) supaya editor tahu
+  // apakah admin sudah punya foto sendiri atau masih memakai ilustrasi bawaan.
+  photo: m.foto_url || '',
   description: m.deskripsi,
   curriculum: m.kurikulum || [],
   facilities: m.fasilitas || [],
@@ -541,6 +544,7 @@ export function ContentProvider({ children }) {
         warna_soft: m.colorSoft,
         ikon: m.icon,
         is_active: m.isActive !== false,
+        foto_url: typeof m.photo === 'string' ? m.photo : undefined,
       }).eq(useDbId ? 'id' : 'kode', matchValue);
       if (error) throw error;
     }
@@ -560,6 +564,7 @@ export function ContentProvider({ children }) {
         warna: data.warna || '#0284C7',
         warna_soft: data.warna_soft || '#E0F2FE',
         ikon: data.ikon || 'Network',
+        foto_url: data.foto_url || '',
         is_active: data.is_active === true,
       })
       .select()
