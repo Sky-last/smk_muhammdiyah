@@ -259,8 +259,8 @@
   --mascot-h: calc(var(--mascot-w) * 0.75);
   /* Ruang kosong artboard di atas kepala beruang, dipotong supaya shell tidak memanjang */
   --mascot-crop: calc(var(--mascot-w) * 0.10);
-  /* Negatif supaya dasar beruang menempel (overlap) ke tepi atas kartu form */
-  --mascot-gap: -14px;
+  /* 0px agar beruang dan kartu form nempel persis tanpa menimpa (bukan nimpah) */
+  --mascot-gap: 0px;
 
   position: relative;
   z-index: 1;
@@ -850,7 +850,7 @@
   .login-shell {
     --mascot-w: clamp(230px, 45vw, 280px);
     --mascot-crop: calc(var(--mascot-w) * 0.10);
-    --mascot-gap: -14px;
+    --mascot-gap: 0px;
     grid-template-columns: minmax(0, 1fr);
     max-width: 420px;
     row-gap: 16px;
@@ -904,7 +904,7 @@
     /* Ukuran beruang besar & proporsional seperti referensi Flutter/Rive */
     --mascot-w: clamp(220px, 66vw, 260px);
     --mascot-crop: calc(var(--mascot-w) * 0.08);
-    --mascot-gap: -14px;
+    --mascot-gap: 0px;
     row-gap: 12px;
     max-width: 100%;
   }
@@ -965,7 +965,7 @@
   .login-shell {
     --mascot-w: clamp(190px, 62vw, 220px);
     --mascot-crop: calc(var(--mascot-w) * 0.08);
-    --mascot-gap: -10px;
+    --mascot-gap: 0px;
     row-gap: 8px;
   }
 
