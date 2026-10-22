@@ -458,7 +458,7 @@
   }
 }
 
-/* Penyeimbang kolom kiri di desktop */
+/* Penyeimbang kolom kiri & kanan di desktop */
 @media (min-width: 961px) {
   .login-brand-panel {
     padding-top: clamp(14px, 3vh, 28px);
@@ -466,6 +466,10 @@
 
   .login-features {
     margin-bottom: clamp(36px, 6.5vh, 64px);
+  }
+
+  .login-form-panel {
+    top: calc(clamp(36px, 6.5vh, 64px) * -1);
   }
 }
 
