@@ -2743,32 +2743,37 @@ html.dark .ecr-stats .is-avg {
   color: #93c5fd !important;
 }
 html.dark .ecr-table-wrap {
-  background: #0b1120 !important;
+  background: transparent !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html.dark .ecr-table thead th {
-  background: #111c33 !important;
-  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
-  color: #94a3b8 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: blur(20px) !important;
+  border-bottom-color: var(--ps-border) !important;
+  color: var(--ps-faint) !important;
 }
-html.dark .ecr-th-exam { color: #f1f5f9 !important; }
-html.dark .ecr-th-mapel { color: #64748b !important; }
+html.dark .ecr-th-exam { color: var(--ps-strong) !important; }
+html.dark .ecr-th-mapel { color: var(--ps-faint) !important; }
 html.dark .ecr-table tbody td {
-  border-bottom-color: rgba(255, 255, 255, 0.06) !important;
-  color: #cbd5e1 !important;
+  border-bottom-color: var(--ps-border) !important;
+  color: var(--ps-soft) !important;
 }
-html.dark .ecr-table tbody tr:hover td { background: rgba(255, 255, 255, 0.04) !important; }
+html.dark .ecr-table tbody tr:hover td { background: var(--ps-hover) !important; }
 html.dark .ecr-table tbody td.is-name-col {
-  background: #0b1120 !important;
-  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.08) !important;
-  color: #f8fafc !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  box-shadow: 2px 0 6px rgba(0, 0, 0, 0.2) !important;
+  color: var(--ps-strong) !important;
 }
-html.dark .ecr-table tbody tr:hover td.is-name-col { background: #111c33 !important; }
-html.dark .ecr-table .is-mono { color: #94a3b8 !important; }
+html.dark .ecr-table tbody tr:hover td.is-name-col { background: rgba(255, 255, 255, 0.08) !important; }
+html.dark .ecr-table .is-mono { color: var(--ps-faint) !important; }
 html.dark .ecr-table .is-avg-col {
-  background: rgba(255, 255, 255, 0.03) !important;
-  border-left-color: rgba(255, 255, 255, 0.1) !important;
-  color: #f8fafc !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-left-color: var(--ps-border) !important;
+  color: var(--ps-accent) !important;
 }
 html.dark .ecr-table td.is-pass { background: rgba(16, 185, 129, 0.14) !important; color: #6ee7b7 !important; }
 html.dark .ecr-table td.is-fail { background: rgba(239, 68, 68, 0.14) !important; color: #fca5a5 !important; }
@@ -2776,12 +2781,14 @@ html.dark .ecr-table td.is-running { background: rgba(59, 130, 246, 0.14) !impor
 html.dark .ecr-table td.is-stopped { background: rgba(239, 68, 68, 0.1) !important; color: #fca5a5 !important; }
 html.dark .ecr-table td.is-empty { color: #475569 !important; }
 html.dark .ecr-table tfoot td {
-  background: #111c33 !important;
-  border-top-color: rgba(255, 255, 255, 0.1) !important;
-  color: #f1f5f9 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  -webkit-backdrop-filter: var(--ps-glass-blur) !important;
+  backdrop-filter: var(--ps-glass-blur) !important;
+  border-top-color: var(--ps-border) !important;
+  color: var(--ps-soft) !important;
 }
-html.dark .ecr-table tfoot td.is-foot-label { color: #94a3b8 !important; }
-html.dark .ecr-table tfoot td.is-foot-val { color: #fdba74 !important; }
+html.dark .ecr-table tfoot td.is-foot-label { color: var(--ps-faint) !important; }
+html.dark .ecr-table tfoot td.is-foot-val { color: var(--ps-accent) !important; }
 html.dark .ecr-pill.is-ok { background: rgba(16, 185, 129, 0.16) !important; border-color: rgba(16, 185, 129, 0.3) !important; color: #6ee7b7 !important; }
 html.dark .ecr-pill.is-warn { background: rgba(245, 158, 11, 0.16) !important; border-color: rgba(245, 158, 11, 0.3) !important; color: #fcd34d !important; }
 html.dark .ecr-pill.is-empty { background: rgba(255, 255, 255, 0.07) !important; border-color: rgba(255, 255, 255, 0.12) !important; color: #94a3b8 !important; }

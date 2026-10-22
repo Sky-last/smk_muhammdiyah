@@ -279,8 +279,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     deletePpdbSubmission,
     updatePpdbStatus,
     deleteContactMessage,
-    exportContentJson,
-    importContentJson,
     resetToDefaults
   } = useContent();
   const { theme, setTheme } = useTheme();
@@ -960,24 +958,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   };
 
   
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const res = importContentJson(event.target.result);
-      if (res.success) {
-        showNotification('File JSON berhasil diimpor! Konten diperbarui.');
-        setTimeout(() => window.location.reload(), 1000);
-      } else {
-        alert('Gagal mengimpor file: ' + res.error);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  
   const handleExportPpdbCsv = () => {
     if (ppdbSubmissions.length === 0) {
       alert('Belum ada data pendaftar.');
@@ -1202,34 +1182,14 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
 
           <div className="admin-cms-top-actions">
             {isAuthenticated && (
-              <>
-                <button 
-                  onClick={exportContentJson}
-                  className="btn-cms-action btn-cms-secondary"
-                  title="Unduh seluruh data website menjadi file backup data.json"
-                >
-                  <Download size={15} />
-                  <span>Backup JSON</span>
-                </button>
-
-                <label 
-                  className="btn-cms-action btn-cms-secondary cursor-pointer"
-                  title="Unggah file JSON untuk memperbarui seluruh website"
-                >
-                  <Upload size={15} />
-                  <span>Restore JSON</span>
-                  <input type="file" accept=".json" onChange={handleFileUpload} style={{ display: 'none' }} />
-                </label>
-
-                <button 
-                  onClick={handleLogout}
-                  className="btn-cms-action btn-cms-danger"
-                  title="Kunci sesi admin"
-                >
-                  <Lock size={15} />
-                  <span>Kunci</span>
-                </button>
-              </>
+              <button 
+                onClick={handleLogout}
+                className="btn-cms-action btn-cms-danger"
+                title="Kunci sesi admin"
+              >
+                <Lock size={15} />
+                <span>Kunci</span>
+              </button>
             )}
 
             <AnimatedThemeToggler
@@ -1373,12 +1333,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <h3>Ringkasan & Status Sistem</h3>
                       <p>Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas sekolah, pendaftaran PPDB, dan status ujian.</p>
                     </div>
-                    <div className="header-action-btns">
-                      <button onClick={exportContentJson} className="btn btn-primary btn-save">
-                        <Download size={16} />
-                        <span>Unduh Backup (.json)</span>
-                      </button>
-                    </div>
                   </div>
                   
                   {/* Hero banner ringkasan */}
@@ -1464,7 +1418,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         <strong> Vercel, Netlify, cPanel, atau GitHub Pages</strong>, admin dapat mengubah informasi kapan saja secara instan.
                       </p>
                       <div className="quick-backup-strip mt-3">
-                        <button onClick={exportContentJson} className="btn btn-primary"><Download size={16} /><span>Unduh Backup (.json)</span></button>
                         <button onClick={() => setActiveTab('hosting-guide')} className="btn btn-outline"><HelpCircle size={16} /><span>Panduan Hosting</span></button>
                       </div>
                     </div>
