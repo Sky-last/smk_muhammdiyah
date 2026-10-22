@@ -1448,6 +1448,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         <div className="cms-summary-row"><span>Fasilitas</span><strong>{editFacilities.length}</strong></div>
                       </div>
                     </div>
+                  </div>
 
                   <AdminAnalytics embedded />
                 </div>
@@ -3603,7 +3604,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              )}
 
             </main>
           </div>
