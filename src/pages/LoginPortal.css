@@ -843,14 +843,17 @@
 @media (max-width: 960px) {
   .login-page {
     align-items: flex-start;
-    padding-top: max(72px, calc(env(safe-area-inset-top) + 64px));
+    padding-top: max(56px, calc(env(safe-area-inset-top) + 48px));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 
   .login-shell {
-    --mascot-w: clamp(150px, 38vw, 210px);
+    --mascot-w: clamp(160px, 32vw, 220px);
+    --mascot-crop: calc(var(--mascot-w) * 0.15);
+    --mascot-gap: 0px;
     grid-template-columns: minmax(0, 1fr);
-    max-width: 480px;
-    row-gap: 20px;
+    max-width: 420px;
+    row-gap: 16px;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -864,7 +867,7 @@
 
   .login-brand-panel {
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     margin-bottom: 0;
     padding-top: 0;
     text-align: center;
@@ -873,7 +876,8 @@
 
   .login-hero { align-items: center; margin-top: 0; margin-bottom: 0; }
   .login-eyebrow { justify-content: center; }
-  .login-hero-desc { max-width: 48ch; text-align: center; }
+  .login-hero-title { font-size: clamp(1.5rem, 5vw, 2rem); }
+  .login-hero-desc { max-width: 48ch; text-align: center; font-size: 0.88rem; }
   .login-features { margin-bottom: 0; }
 
   .login-form-panel {
@@ -881,49 +885,96 @@
     margin-bottom: 0;
     animation: none;
   }
+
+  .login-form-glass {
+    padding: 22px 20px 18px;
+    border-radius: 20px;
+  }
 }
 
 /* ─── HP ───────────────────────────────────────────────────────────── */
 @media (max-width: 520px) {
-  .login-page { padding-inline: 14px; padding-bottom: 28px; }
+  .login-page {
+    padding-inline: 14px;
+    padding-top: max(48px, calc(env(safe-area-inset-top) + 40px));
+    padding-bottom: 24px;
+  }
 
   .login-shell {
-    --mascot-w: clamp(130px, 40vw, 160px);
-    row-gap: 14px;
+    --mascot-w: clamp(120px, 34vw, 150px);
+    --mascot-crop: calc(var(--mascot-w) * 0.15);
+    --mascot-gap: 0px;
+    row-gap: 10px;
+    max-width: 100%;
   }
 
   /* Sembunyikan elemen sekunder supaya tombol Masuk tidak jauh di bawah */
   .login-hero-desc,
   .login-features { display: none; }
 
-  .login-brand-panel { gap: 12px; }
-  .login-brand-name { font-size: 1.16rem; }
-  .login-hero-title { font-size: 1.65rem; }
+  .login-brand-panel { gap: 8px; }
+  .login-brand-name { font-size: 1.1rem; }
+  .login-brand-school { font-size: 0.8rem; }
+  .login-hero-title { font-size: 1.4rem; }
+  .login-eyebrow { font-size: 0.7rem; }
+
+  .login-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
 
   .login-form-glass {
-    padding: 22px 18px 20px;
-    border-radius: 20px;
+    padding: 20px 16px 18px;
+    border-radius: 18px;
   }
+
+  .login-form-header {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+
+  .login-form-title { font-size: 1.2rem; }
+  .login-form-subtitle { font-size: 0.82rem; }
+
+  .login-form { gap: 10px; }
+  .login-field { gap: 5px; }
+  .login-label { font-size: 0.76rem; }
 
   /* 16px mencegah auto-zoom di iOS Safari */
   .login-input {
-    height: 48px;
+    height: 46px;
     font-size: 16px;
+    border-radius: 11px;
   }
 
   .login-pw-toggle { width: 38px; height: 38px; }
 
   .login-submit {
-    min-height: 48px;
-    font-size: 0.9rem;
+    min-height: 46px;
+    font-size: 0.88rem;
+    margin-top: 2px;
   }
 }
 
+/* ─── HP sangat kecil ──────────────────────────────────────────────── */
 @media (max-width: 360px) {
-  .login-page { padding-inline: 12px; }
-  .login-form-glass { padding: 20px 14px 18px; }
-  .login-hero-title { font-size: 1.5rem; }
-  .login-brand-school { font-size: 0.8rem; }
+  .login-page { padding-inline: 10px; }
+
+  .login-shell {
+    --mascot-w: clamp(100px, 30vw, 130px);
+    row-gap: 8px;
+  }
+
+  .login-brand-panel { gap: 6px; }
+  .login-brand-name { font-size: 1rem; }
+  .login-hero-title { font-size: 1.25rem; }
+  .login-eyebrow { font-size: 0.66rem; }
+
+  .login-form-glass { padding: 18px 12px 16px; }
+  .login-form-title { font-size: 1.1rem; }
+  .login-input { height: 44px; }
+  .login-submit { min-height: 44px; }
 }
 
 /* ─── HP landscape (tinggi sangat pendek) ──────────────────────────── */

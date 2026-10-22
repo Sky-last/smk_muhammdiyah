@@ -1043,28 +1043,26 @@ export default function DashboardSiswa() {
                       {pendingAssignments.slice(0, 3).map(({ assignment: a, subject }) => (
                         <div
                           key={a.id}
-                          className="task-row-card"
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px' }}
+                          className="task-row-card dash-task-item"
                         >
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                          <div className="dash-task-content">
+                            <div className="dash-task-meta">
                               <span className="task-subject-tag">{subject?.nama || 'Tugas'}</span>
                               <span style={{ fontSize: '0.6875rem', color: 'var(--ps-faint)' }}>&bull; Batas: {formatTanggalPendek(a.deadline)}</span>
                             </div>
-                            <strong className="task-title-text" style={{ fontSize: '0.85rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>
+                            <strong className="task-title-text dash-task-title">
                               {a.judul}
                             </strong>
                           </div>
                           <button
                             type="button"
-                            className="guru-primary-btn"
-                            style={{ padding: '6px 12px', fontSize: '0.72rem', flexShrink: 0 }}
+                            className="guru-primary-btn dash-task-btn"
                             onClick={() => {
                               setSubError('');
                               setSubmitTarget({ assignment: a, subjectName: subject?.nama });
                             }}
                           >
-                            <Paperclip size={12} /> Kumpulkan
+                            <Paperclip size={13} /> Kumpulkan
                           </button>
                         </div>
                       ))}
