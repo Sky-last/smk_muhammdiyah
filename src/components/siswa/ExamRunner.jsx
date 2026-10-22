@@ -5,7 +5,10 @@ import {
   CalendarClock, ShieldAlert,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { getExamSession, formatExamSession } from '../../lib/examSession';
+import {
+  getExamSession, formatExamSession, markReloadPending, isReloadPending,
+  setActiveExam, clearActiveExam,
+} from '../../lib/examSession';
 import { playNotificationSound } from '../../lib/sounds';
 import './ExamRunner.css';
 
@@ -165,6 +168,7 @@ export default function ExamRunner({
     setAttemptId(att?.id || null);
     setSubmitted({ dikumpulkanAt: att?.dikumpulkan_at || new Date().toISOString() });
     setPhase('submitted');
+    clearActiveExam();
   }, []);
 
   
@@ -174,6 +178,31 @@ export default function ExamRunner({
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, [open]);
+
+  // Navigation API menandai reload sebelum pagehide fires, sehingga refresh
+  // bisa dibedakan dari menutup tab/meninggalkan halaman.
+  useEffect(() => {
+    if (!open) return undefined;
+    const nav = typeof window !== 'undefined' ? window.navigation : undefined;
+    if (!nav || typeof nav.addEventListener !== 'function') return undefined;
+    const onNavigate = (e) => {
+      if (e?.navigationType === 'reload') markReloadPending();
+    };
+    nav.addEventListener('navigate', onNavigate);
+    return () => nav.removeEventListener('navigate', onNavigate);
+  }, [open]);
+
+  // Cache unlock di klien bisa basi (kode diganti/reset oleh guru) ->
+  // verifikasi ulang ke server sebelum menyembunyikan form kode.
+  useEffect(() => {
+    if (!open || !exam || !needsCode || !alreadyUnlocked) return undefined;
+    let alive = true;
+    supabase.rpc('has_exam_unlock', { p_exam_id: exam.id }).then(({ data, error }) => {
+      if (!alive || error) return;
+      if (data === false) setUnlocked(false);
+    });
+    return () => { alive = false; };
+  }, [open, exam, needsCode, alreadyUnlocked]);
 
   
   useEffect(() => {
@@ -218,6 +247,7 @@ export default function ExamRunner({
 
     terminatedRef.current = true;
     rememberTermination(attemptId, reason);
+    clearActiveExam();
     if (timerRef.current) clearInterval(timerRef.current);
     playNotificationSound('failed');
     setConfirmSubmit(false);
@@ -294,6 +324,9 @@ export default function ExamRunner({
       handleViolation('Berpindah jendela/aplikasi');
     };
     const onPageHide = () => {
+      // Refresh juga memicu pagehide; ujian harus bisa dilanjutkan kembali,
+      // jadi jangan dihentikan saat reload terdeteksi.
+      if (isReloadPending()) return;
       terminateExam('Meninggalkan halaman ujian');
     };
 
@@ -306,11 +339,49 @@ export default function ExamRunner({
       window.removeEventListener('pagehide', onPageHide);
       
       
-      if (phaseRef.current === 'running' && !submittingRef.current && !terminatedRef.current) {
+      if (phaseRef.current === 'running' && !submittingRef.current && !terminatedRef.current && !isReloadPending()) {
         terminateExam('Meninggalkan halaman ujian');
       }
     };
   }, [phase, handleViolation, terminateExam]);
+
+  // Best-effort anti-tangkap layar: blokir PrintScreen, cetak/simpan halaman,
+  // klik kanan, dan salin/cut selama ujian berjalan; percobaan dicatat
+  // sebagai pelanggaran seperti ganti tab.
+  useEffect(() => {
+    if (phase !== 'running') return undefined;
+
+    const onKey = (e) => {
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        handleViolation('Percobaan tangkap layar (PrintScreen)');
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P' || e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        handleViolation('Percobaan cetak/simpan halaman ujian');
+      }
+    };
+    const onContextMenu = (e) => e.preventDefault();
+    const onCopyCut = (e) => {
+      e.preventDefault();
+      handleViolation('Percobaan menyalin konten ujian');
+    };
+    const onSelectStart = (e) => e.preventDefault();
+
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('contextmenu', onContextMenu);
+    document.addEventListener('copy', onCopyCut);
+    document.addEventListener('cut', onCopyCut);
+    document.addEventListener('selectstart', onSelectStart);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('contextmenu', onContextMenu);
+      document.removeEventListener('copy', onCopyCut);
+      document.removeEventListener('cut', onCopyCut);
+      document.removeEventListener('selectstart', onSelectStart);
+    };
+  }, [phase, handleViolation]);
 
   
   useEffect(() => {
@@ -584,6 +655,7 @@ export default function ExamRunner({
       setRemaining(left);
       setIndex(0);
       setQuestions(ordered);
+      setActiveExam(exam.id);
       setPhase('running');
     } catch (err) {
       setError(friendlyExamError(err));

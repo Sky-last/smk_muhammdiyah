@@ -315,8 +315,9 @@ set search_path = public
 as $$
 declare
   v_exam uuid;
+  v_student uuid;
 begin
-  select a.exam_id into v_exam
+  select a.exam_id, a.student_id into v_exam, v_student
   from public.attempts a
   where a.id = p_attempt_id;
 
@@ -336,6 +337,10 @@ begin
 
   -- answers ikut terhapus karena FK on delete cascade
   delete from public.attempts where id = p_attempt_id;
+
+  -- Setelah reset, siswa wajib memasukkan kode lagi bila ujian butuh kode.
+  delete from public.exam_unlocks
+  where exam_id = v_exam and student_id = v_student;
 
   return true;
 end;

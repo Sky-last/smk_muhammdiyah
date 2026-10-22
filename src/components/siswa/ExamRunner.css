@@ -1379,3 +1379,10 @@ html.dark .exr-session-note.is-override {
   color: #fdba74;
 }
 
+
+/* Konten ujian tidak bisa diseleksi/disalin; blokir copy & klik kanan
+   ditangani listener di ExamRunner.jsx. */
+.exr-root {
+  user-select: none;
+  -webkit-user-select: none;
+}
