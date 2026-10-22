@@ -46,7 +46,6 @@ export const profil = {
     contact: [
       { label: 'Telepon', value: '(061) 8229601' },
       { label: 'Email', value: 'smkmd08medan@gmail.com' },
-      { label: 'Website', value: 'smkmuhammadiyah08.sch.id' },
     ],
   },
 }
