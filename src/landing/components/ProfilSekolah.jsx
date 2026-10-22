@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { Globe, Mail, MapPin, MousePointer2, Phone } from 'lucide-react'
+import { AtSign, BadgeCheck, BookOpen, Clock, ExternalLink, GraduationCap, Hash, IdCard, Mail, MapPin, MousePointer2, Phone, ShieldCheck } from 'lucide-react'
 import { Tabs } from '@/components/ui/tabs'
 import { useTabActive } from '@/components/ui/tab-active'
 import { profil } from '@/data/profil'
@@ -89,10 +89,17 @@ function PrincipalCard({ data }) {
   )
 }
 
+const statIcons = {
+  NPSN: Hash,
+  NSS: BadgeCheck,
+  Akreditasi: ShieldCheck,
+  Kurikulum: BookOpen,
+}
+
 const contactIcons = {
   Telepon: Phone,
   Email: Mail,
-  Website: Globe,
+  Instagram: AtSign,
 }
 
 function SejarahPanel({ data }) {
@@ -175,34 +182,108 @@ function KepalaSekolahPanel({ data }) {
 function IdentitasPanel({ data }) {
   return (
     <article className="profil-panel profil-id">
-      <h3 className="profil-h3">{data.title}</h3>
-      <div className="profil-id__layout">
-        <dl className="profil-id__grid">
-          {data.detail.map((row) => (
-            <div key={row.label} className="profil-id__item">
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))}
-        </dl>
+      <header className="profil-id__head">
+        <span className="profil-id__logo">
+          <img src={data.logo} alt="" width={44} height={44} loading="lazy" />
+        </span>
+        <div className="profil-id__intro">
+          <span className="profil-id__eyebrow">
+            <IdCard aria-hidden="true" />
+            {data.title}
+          </span>
+          <h3 className="profil-id__name">{data.name}</h3>
+          {data.tagline ? (
+            <p className="profil-id__tagline">{data.tagline}</p>
+          ) : null}
+        </div>
+        {data.badge ? (
+          <span className="profil-id__badge">
+            <GraduationCap aria-hidden="true" />
+            {data.badge}
+          </span>
+        ) : null}
+      </header>
 
-        <div className="profil-id__side">
-          <p className="profil-id__address">
+      <div className="profil-id__body">
+        <ul className="profil-id__stats">
+          {data.stats.map((row) => {
+            const Icon = statIcons[row.label] || Hash
+            return (
+              <li key={row.label} className="profil-id__stat">
+                <span className="profil-id__stat-icon">
+                  <Icon aria-hidden="true" />
+                </span>
+                <span className="profil-id__stat-text">
+                  <span className="profil-id__stat-label">{row.label}</span>
+                  <span className="profil-id__stat-value">{row.value}</span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+
+        <div className="profil-id__panel">
+          <span className="profil-id__panel-title">
             <MapPin aria-hidden="true" />
+            Kontak &amp; Lokasi
+          </span>
+
+          <p className="profil-id__address">
             <span>{data.address}</span>
+            {data.mapsUrl ? (
+              <a
+                className="profil-id__map"
+                href={data.mapsUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Buka peta
+                <ExternalLink aria-hidden="true" />
+              </a>
+            ) : null}
           </p>
+
           <ul className="profil-id__contact">
-            {data.contact.map((row) => {
-              const Icon = contactIcons[row.label]
+            {data.contacts.map((row) => {
+              const Icon = contactIcons[row.label] || AtSign
+              const body = (
+                <>
+                  <span className="profil-id__contact-icon">
+                    <Icon aria-hidden="true" />
+                  </span>
+                  <span className="profil-id__contact-label">
+                    {row.label}
+                  </span>
+                  <span className="profil-id__value">{row.value}</span>
+                </>
+              )
+
               return (
                 <li key={row.label}>
-                  {Icon ? <Icon aria-hidden="true" /> : null}
-                  <span>{row.label}</span>
-                  <span className="profil-id__value">{row.value}</span>
+                  {row.href ? (
+                    <a
+                      className="profil-id__contact-link"
+                      href={row.href}
+                      {...(row.external
+                        ? { target: '_blank', rel: 'noreferrer' }
+                        : {})}
+                    >
+                      {body}
+                    </a>
+                  ) : (
+                    <span className="profil-id__contact-link">{body}</span>
+                  )}
                 </li>
               )
             })}
           </ul>
+
+          {data.hours ? (
+            <p className="profil-id__hours">
+              <Clock aria-hidden="true" />
+              <span>{data.hours}</span>
+            </p>
+          ) : null}
         </div>
       </div>
     </article>
@@ -270,29 +351,45 @@ export function ProfilSekolah() {
     cardBack: profileExtras?.kartuBelakang || CARD_BELAKANG,
   }
 
+  const instagramHandle = String(schoolInfo?.instagram || '')
+    .replace(/^@/, '')
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, '')
+    .replace(/\/+$/, '')
+
   const identitas = {
-    ...profil.identitas,
-    detail: profil.identitas.detail.map((row) => {
-      if (row.label === 'Nama Sekolah' && schoolInfo?.name) return { ...row, value: schoolInfo.name }
-      if (row.label === 'NPSN' && schoolInfo?.npsn) return { ...row, value: schoolInfo.npsn }
-      if (row.label === 'NSS' && schoolInfo?.nss) return { ...row, value: schoolInfo.nss }
-      if (row.label === 'Akreditasi' && schoolInfo?.accreditation) {
-        return { ...row, value: schoolInfo.accreditation }
-      }
-      if (row.label === 'Kurikulum' && schoolInfo?.curriculum) {
-        return { ...row, value: schoolInfo.curriculum }
-      }
-      return row
-    }),
+    title: profil.identitas.title,
+    logo: brandLogo,
+    name: schoolInfo?.name || profil.identitas.detail[0].value,
+    tagline: brandTagline,
+    badge: schoolInfo?.predicate || '',
     address: schoolInfo?.address || profil.identitas.address,
-    contact: profil.identitas.contact.map((row) => {
-      if (row.label === 'Telepon' && schoolInfo?.phone) return { ...row, value: schoolInfo.phone }
-      if (row.label === 'Email' && schoolInfo?.email) return { ...row, value: schoolInfo.email }
-      if (row.label === 'Website' && schoolInfo?.website) {
-        return { ...row, value: schoolInfo.website }
-      }
-      return row
-    }),
+    mapsUrl: schoolInfo?.mapsUrl || '',
+    hours: schoolInfo?.operatingHours || '',
+    // Website tidak lagi ditampilkan; kartu memakai kanal resmi yang dikelola CMS.
+    stats: [
+      { label: 'NPSN', value: schoolInfo?.npsn || '10210871' },
+      { label: 'NSS', value: schoolInfo?.nss || profil.identitas.detail[1].value },
+      { label: 'Akreditasi', value: schoolInfo?.accreditation || profil.identitas.detail[2].value },
+      { label: 'Kurikulum', value: schoolInfo?.curriculum || profil.identitas.detail[3].value },
+    ],
+    contacts: [
+      schoolInfo?.phone && {
+        label: 'Telepon',
+        value: schoolInfo.phone,
+        href: `tel:${String(schoolInfo.phone).replace(/[^\d+]/g, '')}`,
+      },
+      schoolInfo?.email && {
+        label: 'Email',
+        value: schoolInfo.email,
+        href: `mailto:${schoolInfo.email}`,
+      },
+      instagramHandle && {
+        label: 'Instagram',
+        value: `@${instagramHandle}`,
+        href: `https://instagram.com/${instagramHandle}`,
+        external: true,
+      },
+    ].filter(Boolean),
   }
 
   const reveal = (delay = 0) =>

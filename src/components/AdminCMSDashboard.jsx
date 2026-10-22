@@ -204,6 +204,7 @@ const CREATE_DEFAULTS = {
   major: {
     kode: '', nama: '', tagline: '', deskripsi: '',
     biaya_pendaftaran: 825000, spp_bulanan: 275000, is_active: true,
+    image_url: '',
   },
   eskul: {
     nama: '', kategori: 'Olahraga & Seni', jadwal: '', pembina: '',
@@ -230,7 +231,7 @@ const CREATE_MODAL_META = {
     Icon: Trophy,
   },
   facility: {
-    title: 'Tambah Fasilitas Kampus',
+    title: 'Tambah Fasilitas Sekolah',
     subtitle: 'Daftarkan sarana atau ruang baru beserta spesifikasi singkatnya.',
     Icon: Building2,
   },
@@ -241,7 +242,7 @@ const CREATE_MODAL_META = {
   },
 };
 
-const CREATE_PHOTO_BUCKET = { eskul: 'eskul', facility: 'fasilitas', galeri: 'galeri' };
+const CREATE_PHOTO_BUCKET = { major: 'jurusan', eskul: 'eskul', facility: 'fasilitas', galeri: 'galeri' };
 
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const {
@@ -466,7 +467,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       iconColor: '#10b981',
       glowColor: '16, 185, 129',
       label: 'Sarpras',
-      title: 'Fasilitas Kampus',
+      title: 'Fasilitas Sekolah',
       value: editFacilities.length,
       note: 'Sarana & Prasarana',
       description: 'Laboratorium, bengkel praktek, dan sarana ibadah',
@@ -767,7 +768,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const handleSaveFacilities = async () => {
     try {
       await updateFacilities(editFacilities);
-      showNotification('Data Fasilitas Kampus berhasil disimpan!');
+      showNotification('Data Fasilitas Sekolah berhasil disimpan!');
     } catch (err) {
       alert('Gagal menyimpan fasilitas: ' + err.message);
     }
@@ -839,6 +840,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
           deskripsi: text(form.deskripsi),
           biaya_pendaftaran: Number(form.biaya_pendaftaran) || 0,
           spp_bulanan: Number(form.spp_bulanan) || 0,
+          foto_url: form.image_url || '',
           is_active: form.is_active !== false,
         });
         setSelectedMajorIndex(editMajors.length);
@@ -916,17 +918,37 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  const handleFacilityPhoto = async (id, e) => {
+  const handleFacilityPhoto = async (targetIndex, e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setUploading(`facility:${id}`);
+    const fac = editFacilities[targetIndex];
+    const uploadKey = `facility:${fac?.id || targetIndex}`;
+    setUploading(uploadKey);
     try {
       const url = await uploadImage('fasilitas', file);
-      setEditFacilities((prev) => prev.map((x) => (x.id === id ? { ...x, image: url } : x)));
-      showNotification('Foto fasilitas diunggah. Tekan Simpan Perubahan untuk menerapkan.');
+      setEditFacilities((prev) =>
+        prev.map((x, i) => (i === targetIndex || (fac?.id && x.id === fac.id) ? { ...x, image: url } : x))
+      );
+      showNotification('Foto fasilitas berhasil diunggah. Tekan Simpan Perubahan untuk menerapkan.');
     } catch (err) {
       alert('Gagal mengunggah foto fasilitas: ' + err.message);
+    } finally {
+      setUploading('');
+    }
+  };
+
+  const handleMajorPhoto = async (idx, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(`major:${idx}`);
+    try {
+      const url = await uploadImage('jurusan', file);
+      setEditMajors((prev) => prev.map((m, i) => (i === idx ? { ...m, photo: url } : m)));
+      showNotification('Foto jurusan terunggah. Tekan Simpan Perubahan untuk menerapkan.');
+    } catch (err) {
+      alert('Gagal mengunggah foto jurusan: ' + err.message);
     } finally {
       setUploading('');
     }
@@ -1048,13 +1070,13 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     const target = editFacilities[idx];
     if (!target) return;
     if (editFacilities.length <= 1) {
-      showNotification('Minimal harus ada 1 data fasilitas kampus.');
+      showNotification('Minimal harus ada 1 data fasilitas sekolah.');
       return;
     }
     setConfirmState({
       open: true,
       tone: 'danger',
-      title: 'Hapus Fasilitas Kampus?',
+      title: 'Hapus Fasilitas Sekolah?',
       message: `Hapus data fasilitas "${target?.title || target?.badge || 'ini'}"?`,
       confirmText: 'Hapus Fasilitas',
       cancelText: 'Batal',
@@ -1344,7 +1366,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   <div className="panel-title-strip">
                     <div>
                       <h3>Ringkasan & Status Sistem</h3>
-                      <p>Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas kampus, pendaftaran PPDB, dan status ujian.</p>
+                      <p>Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas sekolah, pendaftaran PPDB, dan status ujian.</p>
                     </div>
                     <div className="header-action-btns">
                       <button onClick={exportContentJson} className="btn btn-primary btn-save">
@@ -1365,7 +1387,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         Assalamu'alaikum, <span className="text-orange">Administrator</span>
                       </h1>
                       <p className="siswa-hero-desc">
-                        Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas kampus,
+                        Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas sekolah,
                         pendaftaran PPDB, dan status ujian dalam satu sistem kontrol terpadu.
                       </p>
                     </div>
@@ -1814,7 +1836,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           <span>Kontak Resmi, Lokasi & Operasional</span>
                         </div>
                         <div className="cms-sub-card-desc">
-                          Kanal komunikasi calon pendaftar, alamat fisik kampus, dan jadwal pelayanan tata usaha.
+                          Kanal komunikasi calon pendaftar, alamat fisik sekolah, dan jadwal pelayanan tata usaha.
                         </div>
                       </div>
 
@@ -1870,16 +1892,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         </div>
 
                         <div className="form-group">
-                          <label>Website Resmi</label>
-                          <input 
-                            type="text" 
-                            value={editSchool.website || ''} 
-                            onChange={(e) => setEditSchool({ ...editSchool, website: e.target.value })}
-                            placeholder="Contoh: smkmuhammadiyah08.sch.id"
-                          />
-                        </div>
-
-                        <div className="form-group">
                           <label>Instagram</label>
                           <input 
                             type="text" 
@@ -1910,7 +1922,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         </div>
 
                         <div className="form-group full-width">
-                          <label>Jam Pelayanan & Operasional Kampus</label>
+                          <label>Jam Pelayanan & Operasional Sekolah</label>
                           <input 
                             type="text" 
                             value={editSchool.operatingHours || ''} 
@@ -1920,7 +1932,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         </div>
 
                         <div className="form-group full-width">
-                          <label>Alamat Lengkap Kampus</label>
+                          <label>Alamat Lengkap Sekolah</label>
                           <textarea 
                             rows="2"
                             value={editSchool.address || ''} 
@@ -2521,6 +2533,56 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           </select>
                         </div>
 
+                        <div className="form-group full-width">
+                          <label><Camera size={14} /> Foto Program Keahlian</label>
+                          <div className="cms-photo-field">
+                            <div className="cms-photo-preview">
+                              {editMajors[selectedMajorIndex].photo ? (
+                                <img
+                                  src={editMajors[selectedMajorIndex].photo}
+                                  alt={editMajors[selectedMajorIndex].name || 'Pratinjau jurusan'}
+                                />
+                              ) : editMajors[selectedMajorIndex].facilityImage ? (
+                                <img
+                                  src={editMajors[selectedMajorIndex].facilityImage}
+                                  alt="Ilustrasi bawaan jurusan"
+                                />
+                              ) : (
+                                <span className="cms-photo-empty"><Camera size={22} /> Belum ada foto</span>
+                              )}
+                            </div>
+                            <div className="cms-photo-actions">
+                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading === `major:${selectedMajorIndex}` ? 'is-disabled' : ''}`}>
+                                {uploading === `major:${selectedMajorIndex}`
+                                  ? <Loader2 size={14} className="cms-spin" />
+                                  : <Upload size={14} />}
+                                <span>{editMajors[selectedMajorIndex].photo ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="cms-file-input"
+                                  disabled={uploading === `major:${selectedMajorIndex}`}
+                                  onChange={(e) => handleMajorPhoto(selectedMajorIndex, e)}
+                                />
+                              </label>
+                              {editMajors[selectedMajorIndex].photo && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => updateMajorField('photo', '')}
+                                >
+                                  <Trash2 size={14} />
+                                  <span>Hapus Foto</span>
+                                </button>
+                              )}
+                              <span className="cms-photo-hint">
+                                JPG/PNG/WEBP, maks. 5 MB. Foto disimpan di folder <code>public/uploads/jurusan</code>.
+                                {!editMajors[selectedMajorIndex].photo && ' Saat ini kartu memakai ilustrasi bawaan jurusan.'}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
                         <div className="form-group">
                           <label>Biaya SPP Bulanan (Rp)</label>
                           <input 
@@ -3015,12 +3077,12 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {/* FASILITAS KAMPUS TAB */}
+              {/* FASILITAS SEKOLAH TAB */}
               {activeTab === 'facilities' && (
                 <div className="cms-panel animate-fade-in">
                   <div className="panel-title-strip">
                     <div>
-                      <h3>Kelola Fasilitas Kampus & Laboratorium</h3>
+                      <h3>Kelola Fasilitas Sekolah & Laboratorium</h3>
                       <p>Perbarui inventaris ruang belajar, bengkel kerja kejuruan, masjid, laboratorium, dan sarana penunjang.</p>
                     </div>
                     <div className="header-action-btns">
@@ -3111,8 +3173,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               )}
                             </div>
                             <div className="cms-photo-actions">
-                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading === `facility:${editFacilities[selectedFacIndex].id}` ? 'is-disabled' : ''}`}>
-                                {uploading === `facility:${editFacilities[selectedFacIndex].id}`
+                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading.startsWith('facility:') ? 'is-disabled' : ''}`}>
+                                {uploading.startsWith('facility:')
                                   ? <Loader2 size={14} className="cms-spin" />
                                   : <Upload size={14} />}
                                 <span>{editFacilities[selectedFacIndex].image ? 'Ganti Foto' : 'Unggah Foto'}</span>
@@ -3120,8 +3182,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                                   type="file"
                                   accept="image/*"
                                   className="cms-file-input"
-                                  disabled={uploading === `facility:${editFacilities[selectedFacIndex].id}`}
-                                  onChange={(e) => handleFacilityPhoto(editFacilities[selectedFacIndex].id, e)}
+                                  disabled={uploading.startsWith('facility:')}
+                                  onChange={(e) => handleFacilityPhoto(selectedFacIndex, e)}
                                 />
                               </label>
                               {editFacilities[selectedFacIndex].image && (
@@ -3154,9 +3216,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                             }}
                           >
                             <option value="lab">Laboratorium & Bengkel Vokasi</option>
-                            <option value="campus">Gedung Kampus & Ruang Kelas</option>
+                            <option value="campus">Gedung Sekolah & Ruang Kelas</option>
                             <option value="sports">Sarana Olahraga & Ekstrakurikuler</option>
-                            <option value="worship">Masjid Kampus & Pembinaan Karakter</option>
+                            <option value="worship">Masjid Sekolah & Pembinaan Karakter</option>
                           </select>
                         </div>
 
@@ -3814,6 +3876,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <span>Tampilkan di website (beranda, modal PPDB, navbar, footer)</span>
                     </label>
                   </div>
+                  {createPhotoField('Foto Program Keahlian')}
                 </>
               )}
 
@@ -3908,9 +3971,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       onChange={(e) => setCreateField('kategori', e.target.value)}
                     >
                       <option value="lab">Laboratorium & Bengkel Vokasi</option>
-                      <option value="campus">Gedung Kampus & Ruang Kelas</option>
+                      <option value="campus">Gedung Sekolah & Ruang Kelas</option>
                       <option value="sports">Sarana Olahraga & Ekstrakurikuler</option>
-                      <option value="worship">Masjid Kampus & Pembinaan Karakter</option>
+                      <option value="worship">Masjid Sekolah & Pembinaan Karakter</option>
                     </select>
                   </div>
                   <div className="form-group full-width">

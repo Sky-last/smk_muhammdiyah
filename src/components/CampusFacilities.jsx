@@ -74,13 +74,13 @@ export default function CampusFacilities() {
     },
     {
       id: 'f5',
-      title: 'Masjid Kampus & Pusat Pembinaan Karakter Islami',
+      title: 'Masjid Sekolah & Pusat Pembinaan Karakter Islami',
       category: 'worship',
       image: ASSETS.facilities.mesjid,
       specs: 'Masjid Nyaman Berkarpet, Tempat Wudhu Bersih, Sound System Adzan, Ruang Kajian',
       description: 'Pusat ibadah sholat berjamaah harian, kajian Al-Islam, dan pembinaan karakter religius Kemuhammadiyahan bagi seluruh warga sekolah.',
       tags: ['Sholat Berjamaah', 'Kajian Islami', 'Kemuhammadiyahan'],
-      badge: 'Masjid Kampus'
+      badge: 'Masjid Sekolah'
     },
     {
       id: 'f6',
@@ -104,7 +104,7 @@ export default function CampusFacilities() {
     },
     {
       id: 'f8',
-      title: 'Foto Kampus & Lingkungan Sekolah',
+      title: 'Foto Lingkungan & Sarana Sekolah',
       category: 'campus',
       image: ASSETS.facilities.fotoSekolah,
       specs: 'Lingkungan Asri, Taman Sekolah, Area Parkir, Kantin Bersih',

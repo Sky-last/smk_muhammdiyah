@@ -46,7 +46,9 @@ function mapMajorToProgram(m, whatsapp) {
     icon: iconFor(m, code),
     accent: m.color || '#38BDF8',
     image: m.facilityImage || m.image,
-    imageInvert: invertByCode[code] || false,
+    // Ilustrasi bawaan AKL/TBSM diinversi agar kontras di kartu gelap;
+    // foto hasil unggahan admin tidak boleh ikut dibalik warnanya.
+    imageInvert: !m.photo && (invertByCode[code] || false),
     href: waLink(whatsapp, m.name),
   }
 }

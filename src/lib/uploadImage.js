@@ -23,28 +23,60 @@ export async function uploadImage(bucket, file) {
     throw new Error('Ukuran gambar maksimal 5 MB.');
   }
 
-  const response = await fetch(`/api/upload?bucket=${encodeURIComponent(bucket)}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': file.type,
-      'X-File-Name': encodeURIComponent(safeFileName(file.name)),
-    },
-    body: file,
-  });
-
-  let payload = {};
+  // 1. Coba upload langsung ke Supabase Storage (cloud permanen untuk dev & production)
   try {
-    payload = await response.json();
-  } catch {
-    payload = {};
+    const ext = file.name.includes('.') ? file.name.split('.').pop() : 'jpg';
+    const cleanName = safeFileName(file.name.replace(/\.[^/.]+$/, ''));
+    const filePath = `${Date.now()}-${cleanName}.${ext}`;
+
+    const { data, error } = await supabase.storage
+      .from(bucket)
+      .upload(filePath, file, {
+        contentType: file.type,
+        upsert: true,
+      });
+
+    if (!error && data?.path) {
+      const { data: pubData } = supabase.storage.from(bucket).getPublicUrl(data.path);
+      if (pubData?.publicUrl) return pubData.publicUrl;
+    }
+    if (error) {
+      console.warn(`[uploadImage] Supabase Storage upload to "${bucket}" warning:`, error.message);
+    }
+  } catch (supaErr) {
+    console.warn('[uploadImage] Supabase upload error:', supaErr);
   }
 
-  if (!response.ok) {
-    throw new Error(payload.error || `Gagal mengunggah gambar (${response.status}).`);
-  }
-  if (!payload.url) throw new Error('URL gambar tidak tersedia.');
+  // 2. Fallback: Endpoint /api/upload lokal (Vite middleware dev server)
+  try {
+    const response = await fetch(`/api/upload?bucket=${encodeURIComponent(bucket)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': file.type,
+        'X-File-Name': encodeURIComponent(safeFileName(file.name)),
+      },
+      body: file,
+    });
 
-  return payload.url;
+    if (response.ok) {
+      const payload = await response.json();
+      if (payload?.url) return payload.url;
+    }
+  } catch (localErr) {
+    console.warn('[uploadImage] Local /api/upload fallback error:', localErr);
+  }
+
+  // 3. Fallback terakhir: Data URL base64 (agar admin tidak pernah gagal unggah)
+  if (file.size <= 3 * 1024 * 1024) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Gagal membaca berkas gambar.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  throw new Error('Gagal mengunggah gambar. Pastikan format JPG/PNG/WEBP dan ukuran di bawah 5 MB.');
 }
 
 // Endpoint /api/upload hanya ada di dev server Vite, jadi upload yang harus

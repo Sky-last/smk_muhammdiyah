@@ -35,6 +35,9 @@ const mapMajor = (m) => ({
   sppFormatted: rupiah(m.spp_bulanan) + ' / bulan',
   image: majorImages[m.kode] || ASSETS.facilities.gedungUtama,
   facilityImage: m.foto_url || majorImages[m.kode] || ASSETS.facilities.gedungUtama,
+  // Foto hasil unggahan CMS saja (tanpa fallback) supaya editor tahu
+  // apakah admin sudah punya foto sendiri atau masih memakai ilustrasi bawaan.
+  photo: m.foto_url || '',
   description: m.deskripsi,
   curriculum: m.kurikulum || [],
   facilities: m.fasilitas || [],
@@ -70,11 +73,24 @@ const mapEskul = (e) => ({
   maxMembers: e.max_anggota,
 });
 
+const fallbackFacilityImage = (f) => {
+  const badge = String(f.badge || f.judul || '').toLowerCase();
+  const kat = String(f.kategori || '').toLowerCase();
+  if (badge.includes('dkv') || kat === 'lab') return ASSETS.facilities.labDkv;
+  if (badge.includes('ibadah') || badge.includes('masjid') || kat === 'worship') return ASSETS.facilities.mesjid;
+  if (badge.includes('olahraga') || badge.includes('basket') || kat === 'sports') return ASSETS.facilities.lapBasket;
+  if (badge.includes('kelas')) return ASSETS.facilities.gedungKelas;
+  if (badge.includes('diskusi') || badge.includes('kolaborasi') || badge.includes('praktik')) return ASSETS.facilities.belajar;
+  if (badge.includes('aula') || badge.includes('mpls')) return ASSETS.facilities.mpls;
+  if (badge.includes('lingkungan') || badge.includes('eco')) return ASSETS.facilities.fotoSekolah;
+  return ASSETS.facilities.gedungUtama;
+};
+
 const mapFacility = (f) => ({
   id: f.id,
   title: f.judul,
   category: f.kategori,
-  image: f.image_url,
+  image: f.image_url || fallbackFacilityImage(f),
   specs: f.specs,
   description: f.deskripsi,
   tags: f.tags || [],
@@ -541,6 +557,7 @@ export function ContentProvider({ children }) {
         warna_soft: m.colorSoft,
         ikon: m.icon,
         is_active: m.isActive !== false,
+        foto_url: typeof m.photo === 'string' ? m.photo : undefined,
       }).eq(useDbId ? 'id' : 'kode', matchValue);
       if (error) throw error;
     }
@@ -560,6 +577,7 @@ export function ContentProvider({ children }) {
         warna: data.warna || '#0284C7',
         warna_soft: data.warna_soft || '#E0F2FE',
         ikon: data.ikon || 'Network',
+        foto_url: data.foto_url || '',
         is_active: data.is_active === true,
       })
       .select()
@@ -677,17 +695,34 @@ export function ContentProvider({ children }) {
 
   const updateFacilities = async (list) => {
     for (const f of list) {
-      if (!isDbId(f.id)) continue;
-      const { error } = await supabase.from('facilities').update({
-        judul: f.title,
-        kategori: f.category,
-        image_url: f.image || null,
-        specs: f.specs,
-        deskripsi: f.description,
-        tags: f.tags,
-        badge: f.badge,
-      }).eq('id', f.id);
-      if (error) throw error;
+      if (isDbId(f.id)) {
+        const { error } = await supabase.from('facilities').update({
+          judul: f.title,
+          kategori: f.category,
+          image_url: f.image || null,
+          specs: f.specs,
+          deskripsi: f.description,
+          tags: f.tags,
+          badge: f.badge,
+        }).eq('id', f.id);
+        if (error) throw error;
+      } else {
+        const tags = (Array.isArray(f.tags) && f.tags.length > 0)
+          ? f.tags
+          : String(f.specs || '').split(',').map((s) => s.trim()).filter(Boolean);
+        const { error } = await supabase.from('facilities').insert({
+          judul: f.title || 'Fasilitas Baru',
+          kategori: f.category || 'campus',
+          image_url: f.image || null,
+          specs: f.specs || '',
+          deskripsi: f.description || '',
+          tags,
+          badge: f.badge || 'Fasilitas Baru',
+          sort_order: 99,
+          is_active: true,
+        });
+        if (error) console.warn('[updateFacilities] Insert fallback item error:', error);
+      }
     }
     await fetchAll();
   };

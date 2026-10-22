@@ -63,7 +63,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
       num: '05',
       icon: Leaf,
       title: 'Eco & Green School yang Asri',
-      desc: 'Mewujudkan lingkungan kampus vokasi yang hijau, nyaman, ramah anak, dan kondusif untuk eksplorasi kreativitas.',
+      desc: 'Mewujudkan lingkungan sekolah vokasi yang hijau, nyaman, ramah anak, dan kondusif untuk eksplorasi kreativitas.',
       color: 'green'
     }
   ];
@@ -85,7 +85,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
     { label: 'Status Sekolah', val: schoolInfo.predicate || 'SMK Pusat Keunggulan (SMK PK)', highlight: true },
     { label: 'Kurikulum Operasional', val: 'Kurikulum Merdeka Terintegrasi DUDI' },
     { label: 'Kepemilikan Gedung', val: 'Milik Sendiri (Gedung Permanen 3 Lantai)' },
-    { label: 'Alamat Kampus', val: schoolInfo.address || 'Jl. Abdul Hakim No. 2, Tj. Sari, Medan Selayang' },
+    { label: 'Alamat Sekolah', val: schoolInfo.address || 'Jl. Abdul Hakim No. 2, Tj. Sari, Medan Selayang' },
     { label: 'Kota / Provinsi', val: 'Kota Medan, Sumatera Utara - 20132' }
   ];
 
@@ -363,7 +363,7 @@ export default function SchoolProfile({ onOpenPpdb }) {
                     className="campus-preview-img"
                   />
                   <div className="campus-img-caption">
-                    <strong>Kampus Vokasi Terpadu</strong>
+                    <strong>Sekolah Vokasi Unggulan</strong>
                     <span>Jl. Abdul Hakim No. 2, Tanjung Sari - Medan Selayang</span>
                   </div>
                 </div>
