@@ -1390,7 +1390,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                     })}
                   </div>
 
-                  {/* ROW 3 — identitas + status penyimpanan */}
+                  {/* ROW 3 — Identitas Sekolah & Pesan Masuk Terbaru berdampingan */}
                   <div className="cms-overview-grid mt-4">
                     <div className="cms-info-card">
                       <div className="card-header-with-badge">
@@ -1406,10 +1406,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         <div className="cms-info-row"><span>Email</span><strong>{editSchool.email || '-'}</strong></div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* ROW 4 — pesan terbaru */}
-                  <div className="cms-overview-grid mt-4">
                     <div className="cms-info-card">
                       <div className="card-header-with-badge">
                         <h4>Pesan Masuk Terbaru</h4>
@@ -1431,19 +1428,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                           ))}
                         </ul>
                       )}
-                    </div>
-                  </div>
-
-                  {/* ROW 5 — ringkasan modul */}
-                  <div className="cms-overview-grid-3 mt-4">
-                    <div className="cms-summary-card">
-                      <div className="cms-summary-head"><Layers size={18} /> Ringkasan Konten</div>
-                      <div className="cms-summary-rows">
-                        <div className="cms-summary-row"><span>Program Keahlian</span><strong>{editMajors.length}</strong></div>
-                        <div className="cms-summary-row"><span>Guru & Staf</span><strong>{teachers.length}</strong></div>
-                        <div className="cms-summary-row"><span>Ekstrakurikuler</span><strong>{editEskul.length}</strong></div>
-                        <div className="cms-summary-row"><span>Fasilitas</span><strong>{editFacilities.length}</strong></div>
-                      </div>
                     </div>
                   </div>
 
