@@ -33,10 +33,8 @@ const mapMajor = (m) => ({
   monthlySpp: m.spp_bulanan,
   registrationFormatted: rupiah(m.biaya_pendaftaran),
   sppFormatted: rupiah(m.spp_bulanan) + ' / bulan',
-  image: majorImages[m.kode] || ASSETS.facilities.gedungUtama,
+  image: m.foto_url || majorImages[m.kode] || ASSETS.facilities.gedungUtama,
   facilityImage: m.foto_url || majorImages[m.kode] || ASSETS.facilities.gedungUtama,
-  // Foto hasil unggahan CMS saja (tanpa fallback) supaya editor tahu
-  // apakah admin sudah punya foto sendiri atau masih memakai ilustrasi bawaan.
   photo: m.foto_url || '',
   description: m.deskripsi,
   curriculum: m.kurikulum || [],
@@ -557,7 +555,7 @@ export function ContentProvider({ children }) {
         warna_soft: m.colorSoft,
         ikon: m.icon,
         is_active: m.isActive !== false,
-        foto_url: typeof m.photo === 'string' ? m.photo : undefined,
+        foto_url: typeof m.photo === 'string' ? (m.photo || null) : (typeof m.image === 'string' && m.image ? m.image : null),
       }).eq(useDbId ? 'id' : 'kode', matchValue);
       if (error) throw error;
     }
@@ -577,7 +575,7 @@ export function ContentProvider({ children }) {
         warna: data.warna || '#0284C7',
         warna_soft: data.warna_soft || '#E0F2FE',
         ikon: data.ikon || 'Network',
-        foto_url: data.foto_url || '',
+        foto_url: data.foto_url || data.image_url || '',
         is_active: data.is_active === true,
       })
       .select()
@@ -623,21 +621,36 @@ export function ContentProvider({ children }) {
 
   const updateEskul = async (list) => {
     for (const e of list) {
-      if (!isDbId(e.id)) continue;
-      const { error } = await supabase.from('eskul').update({
-        nama: e.name,
-        kategori: e.category,
-        image_url: e.image || null,
-        warna: e.color,
-        warna_soft: e.colorSoft,
-        deskripsi: e.description,
-        jadwal: e.schedule,
-        pembina: e.coach,
-        prestasi: e.achievements,
-        jumlah_anggota: e.members,
-        max_anggota: e.maxMembers,
-      }).eq('id', e.id);
-      if (error) throw error;
+      if (isDbId(e.id)) {
+        const { error } = await supabase.from('eskul').update({
+          nama: e.name,
+          kategori: e.category,
+          image_url: e.image || null,
+          warna: e.color || '#e55a00',
+          warna_soft: e.colorSoft || '#fff7ed',
+          deskripsi: e.description,
+          jadwal: e.schedule,
+          pembina: e.coach,
+          prestasi: e.achievements,
+          jumlah_anggota: e.members,
+          max_anggota: e.maxMembers,
+        }).eq('id', e.id);
+        if (error) throw error;
+      } else {
+        const { error } = await supabase.from('eskul').insert({
+          nama: e.name || 'Eskul Baru',
+          kategori: e.category || 'Olahraga & Seni',
+          image_url: e.image || null,
+          warna: e.color || '#e55a00',
+          warna_soft: e.colorSoft || '#fff7ed',
+          deskripsi: e.description || '',
+          jadwal: e.schedule || '',
+          pembina: e.coach || '',
+          prestasi: e.achievements || '',
+          is_active: true,
+        });
+        if (error) throw error;
+      }
     }
     await fetchAll();
   };

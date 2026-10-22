@@ -902,15 +902,19 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     }
   };
 
-  const handleEskulPhoto = async (id, e) => {
+  const handleEskulPhoto = async (targetIndex, e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    setUploading(`eskul:${id}`);
+    const eskulItem = editEskul[targetIndex];
+    const uploadKey = `eskul:${eskulItem?.id || targetIndex}`;
+    setUploading(uploadKey);
     try {
       const url = await uploadImage('eskul', file);
-      setEditEskul((prev) => prev.map((x) => (x.id === id ? { ...x, image: url } : x)));
-      showNotification('Foto eskul diunggah. Tekan Simpan Perubahan untuk menerapkan.');
+      setEditEskul((prev) =>
+        prev.map((x, i) => (i === targetIndex || (eskulItem?.id && x.id === eskulItem.id) ? { ...x, image: url } : x))
+      );
+      showNotification('Foto eskul berhasil diunggah. Tekan Simpan Perubahan untuk menerapkan.');
     } catch (err) {
       alert('Gagal mengunggah foto eskul: ' + err.message);
     } finally {
@@ -945,8 +949,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     setUploading(`major:${idx}`);
     try {
       const url = await uploadImage('jurusan', file);
-      setEditMajors((prev) => prev.map((m, i) => (i === idx ? { ...m, photo: url } : m)));
-      showNotification('Foto jurusan terunggah. Tekan Simpan Perubahan untuk menerapkan.');
+      setEditMajors((prev) =>
+        prev.map((m, i) => (i === idx ? { ...m, photo: url, image: url, facilityImage: url } : m))
+      );
+      showNotification('Foto jurusan berhasil diunggah. Tekan Simpan Perubahan untuk menerapkan.');
     } catch (err) {
       alert('Gagal mengunggah foto jurusan: ' + err.message);
     } finally {
@@ -2552,24 +2558,30 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               )}
                             </div>
                             <div className="cms-photo-actions">
-                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading === `major:${selectedMajorIndex}` ? 'is-disabled' : ''}`}>
-                                {uploading === `major:${selectedMajorIndex}`
+                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading.startsWith('major:') ? 'is-disabled' : ''}`}>
+                                {uploading.startsWith('major:')
                                   ? <Loader2 size={14} className="cms-spin" />
                                   : <Upload size={14} />}
-                                <span>{editMajors[selectedMajorIndex].photo ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                                <span>{editMajors[selectedMajorIndex]?.photo ? 'Ganti Foto' : 'Unggah Foto'}</span>
                                 <input
                                   type="file"
                                   accept="image/*"
                                   className="cms-file-input"
-                                  disabled={uploading === `major:${selectedMajorIndex}`}
+                                  disabled={uploading.startsWith('major:')}
                                   onChange={(e) => handleMajorPhoto(selectedMajorIndex, e)}
                                 />
                               </label>
-                              {editMajors[selectedMajorIndex].photo && (
+                              {editMajors[selectedMajorIndex]?.photo && (
                                 <button
                                   type="button"
                                   className="btn btn-outline btn-sm"
-                                  onClick={() => updateMajorField('photo', '')}
+                                  onClick={() => {
+                                    setEditMajors((prev) =>
+                                      prev.map((m, i) =>
+                                        i === selectedMajorIndex ? { ...m, photo: '', image: '', facilityImage: '' } : m
+                                      )
+                                    );
+                                  }}
                                 >
                                   <Trash2 size={14} />
                                   <span>Hapus Foto</span>
@@ -2957,27 +2969,27 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               )}
                             </div>
                             <div className="cms-photo-actions">
-                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading === `eskul:${editEskul[selectedEskulIndex].id}` ? 'is-disabled' : ''}`}>
-                                {uploading === `eskul:${editEskul[selectedEskulIndex].id}`
+                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading.startsWith('eskul:') ? 'is-disabled' : ''}`}>
+                                {uploading.startsWith('eskul:')
                                   ? <Loader2 size={14} className="cms-spin" />
                                   : <Upload size={14} />}
-                                <span>{editEskul[selectedEskulIndex].image ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                                <span>{editEskul[selectedEskulIndex]?.image ? 'Ganti Foto' : 'Unggah Foto'}</span>
                                 <input
                                   type="file"
                                   accept="image/*"
                                   className="cms-file-input"
-                                  disabled={uploading === `eskul:${editEskul[selectedEskulIndex].id}`}
-                                  onChange={(e) => handleEskulPhoto(editEskul[selectedEskulIndex].id, e)}
+                                  disabled={uploading.startsWith('eskul:')}
+                                  onChange={(e) => handleEskulPhoto(selectedEskulIndex, e)}
                                 />
                               </label>
-                              {editEskul[selectedEskulIndex].image && (
+                              {editEskul[selectedEskulIndex]?.image && (
                                 <button
                                   type="button"
                                   className="btn btn-outline btn-sm"
                                   onClick={() => {
-                                    const updated = [...editEskul];
-                                    updated[selectedEskulIndex].image = '';
-                                    setEditEskul(updated);
+                                    setEditEskul((prev) =>
+                                      prev.map((x, i) => (i === selectedEskulIndex ? { ...x, image: '' } : x))
+                                    );
                                   }}
                                 >
                                   <Trash2 size={14} />

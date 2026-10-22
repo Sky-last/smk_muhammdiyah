@@ -14,6 +14,15 @@ const STORAGE_EXT = {
   'image/gif': '.gif',
 };
 
+const BUCKET_MAPPING = {
+  jurusan: { target: 'branding', folder: 'jurusan' },
+  major: { target: 'branding', folder: 'jurusan' },
+  majors: { target: 'branding', folder: 'jurusan' },
+  hero: { target: 'branding', folder: 'hero' },
+  profil: { target: 'branding', folder: 'profile' },
+  profile: { target: 'branding', folder: 'profile' },
+};
+
 export async function uploadImage(bucket, file) {
   if (!file) throw new Error('Tidak ada berkas yang dipilih.');
   if (!String(file.type || '').startsWith('image/')) {
@@ -27,21 +36,24 @@ export async function uploadImage(bucket, file) {
   try {
     const ext = file.name.includes('.') ? file.name.split('.').pop() : 'jpg';
     const cleanName = safeFileName(file.name.replace(/\.[^/.]+$/, ''));
-    const filePath = `${Date.now()}-${cleanName}.${ext}`;
+    const mapped = BUCKET_MAPPING[bucket];
+    const targetBucket = mapped ? mapped.target : bucket;
+    const folderPrefix = mapped?.folder ? `${mapped.folder}/` : '';
+    const filePath = `${folderPrefix}${Date.now()}-${cleanName}.${ext}`;
 
     const { data, error } = await supabase.storage
-      .from(bucket)
+      .from(targetBucket)
       .upload(filePath, file, {
         contentType: file.type,
         upsert: true,
       });
 
     if (!error && data?.path) {
-      const { data: pubData } = supabase.storage.from(bucket).getPublicUrl(data.path);
+      const { data: pubData } = supabase.storage.from(targetBucket).getPublicUrl(data.path);
       if (pubData?.publicUrl) return pubData.publicUrl;
     }
     if (error) {
-      console.warn(`[uploadImage] Supabase Storage upload to "${bucket}" warning:`, error.message);
+      console.warn(`[uploadImage] Supabase Storage upload to "${targetBucket}" (${filePath}) warning:`, error.message);
     }
   } catch (supaErr) {
     console.warn('[uploadImage] Supabase upload error:', supaErr);
@@ -67,7 +79,7 @@ export async function uploadImage(bucket, file) {
   }
 
   // 3. Fallback terakhir: Data URL base64 (agar admin tidak pernah gagal unggah)
-  if (file.size <= 3 * 1024 * 1024) {
+  if (file.size <= MAX_SIZE) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
