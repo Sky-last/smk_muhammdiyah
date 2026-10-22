@@ -221,6 +221,50 @@
 }
 
 
+/* ─── Task Item & Widget Responsive (Dashboard Overview & Task List) ────── */
+.dash-task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ps-card-bg, #f8fafc);
+  border: 1px solid var(--ps-border, #e2e8f0);
+  transition: all 0.2s ease;
+}
+
+.dash-task-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.dash-task-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.dash-task-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  color: var(--ps-strong, #0f172a);
+}
+
+.dash-task-btn {
+  width: auto;
+  flex-shrink: 0;
+  padding: 6px 14px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
 @media (max-width: 640px) {
   .siswa-day-grid { grid-template-columns: 1fr; }
   .siswa-section-head { flex-wrap: wrap; }
@@ -246,4 +290,87 @@
 
   /* Chevron dekoratif disembunyikan saat baris widget bertumpuk */
   .dash-widget-box .siswa-day-item > svg { display: none; }
+
+  /* Widget Tugas Perlu Dikerjakan Responsive */
+  .dashboard-shell .dash-widget-box {
+    padding: 14px 12px;
+    gap: 12px;
+  }
+
+  .dashboard-shell .dash-widget-head {
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dashboard-shell .dash-widget-title {
+    font-size: 0.84rem;
+    gap: 6px;
+  }
+
+  .dashboard-shell .dash-widget-cta {
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+
+  /* Card baris tugas & button responsive di mobile */
+  .dash-task-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .dash-task-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.35;
+  }
+
+  .dash-task-btn {
+    width: 100% !important;
+    justify-content: center;
+    padding: 9px 14px !important;
+    font-size: 0.8125rem !important;
+    min-height: 38px;
+  }
+
+  /* Bagian foot kartu tugas (Tugas Saya & Ujian) di mobile */
+  .guru-item-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .guru-item-foot .guru-primary-btn {
+    width: 100% !important;
+    justify-content: center;
+    padding: 9px 14px !important;
+    min-height: 38px;
+  }
+
+  .guru-item-foot .siswa-task-foot-meta {
+    font-size: 0.7rem;
+  }
+
+  .guru-item-foot .siswa-task-score {
+    text-align: center;
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .dashboard-shell .dash-widget-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .dashboard-shell .dash-widget-cta {
+    align-self: flex-start;
+  }
 }

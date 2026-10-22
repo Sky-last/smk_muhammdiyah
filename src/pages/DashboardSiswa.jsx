@@ -1041,8 +1041,11 @@ export default function DashboardSiswa() {
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                       {pendingAssignments.slice(0, 3).map(({ assignment: a, subject }) => (
-                        <div key={a.id} className="task-row-card dash-task-item">
-                          <div className="dash-task-info">
+                        <div
+                          key={a.id}
+                          className="task-row-card dash-task-item"
+                        >
+                          <div className="dash-task-content">
                             <div className="dash-task-meta">
                               <span className="task-subject-tag">{subject?.nama || 'Tugas'}</span>
                               <span className="dash-task-deadline">&bull; Batas: {formatTanggalPendek(a.deadline)}</span>
@@ -1053,13 +1056,13 @@ export default function DashboardSiswa() {
                           </div>
                           <button
                             type="button"
-                            className="guru-primary-btn dash-task-cta"
+                            className="guru-primary-btn dash-task-btn"
                             onClick={() => {
                               setSubError('');
                               setSubmitTarget({ assignment: a, subjectName: subject?.nama });
                             }}
                           >
-                            <Paperclip size={12} /> Kumpulkan
+                            <Paperclip size={13} /> Kumpulkan
                           </button>
                         </div>
                       ))}

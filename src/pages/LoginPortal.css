@@ -254,21 +254,25 @@
 
 /* ─── Shell (container utama) ──────────────────────────────────────── */
 .login-shell {
-  /* Ukuran beruang proporsional & lebih besar, pas di atas kartu form */
-  --mascot-w: clamp(260px, 34vh, 300px);
+  /* Ukuran beruang proporsional & pas di atas kartu form */
+  --mascot-w: clamp(280px, 36vh, 320px);
   --mascot-h: calc(var(--mascot-w) * 0.75);
+  /* Ruang kosong artboard di atas kepala beruang, dipotong supaya shell tidak memanjang */
+  --mascot-crop: calc(var(--mascot-w) * 0.10);
+  /* 0px agar beruang dan kartu form nempel persis tanpa menimpa (bukan nimpah) */
+  --mascot-gap: 0px;
 
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(260px, 310px);
+  grid-template-columns: minmax(0, 1.25fr) minmax(270px, 318px);
   align-items: stretch;
-  column-gap: clamp(24px, 4vw, 52px);
+  column-gap: clamp(24px, 4vw, 48px);
   row-gap: 20px;
   width: 100%;
   max-width: 900px;
   margin-block: auto;
-  padding: clamp(22px, 3.8vh, 36px) clamp(22px, 3.2vw, 40px);
+  padding: clamp(22px, 3.4vh, 32px) clamp(22px, 3.2vw, 40px);
   border: 1px solid var(--shell-border);
   border-radius: 26px;
   background: var(--shell-bg);
@@ -303,8 +307,9 @@
 .login-brand-panel {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   height: 100%;
+  margin-bottom: 0;
   padding-top: 0;
   animation: panel-slide-in 0.8s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -312,15 +317,14 @@
 .login-brand {
   display: flex;
   align-items: center;
-  gap: 15px;
-  margin-top: -18px;
+  gap: 14px;
 }
 
 .login-logo {
-  width: 54px;
-  height: 54px;
+  width: 52px;
+  height: 52px;
   padding: 3px;
-  border-radius: 15px;
+  border-radius: 14px;
   background: #ffffff;
   object-fit: contain;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.15);
@@ -340,14 +344,14 @@
 }
 
 .login-brand-name {
-  font-size: 1.38rem;
+  font-size: 1.3rem;
   font-weight: 800;
-  letter-spacing: 0.015em;
+  letter-spacing: 0.012em;
   color: var(--text);
 }
 
 .login-brand-school {
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   font-weight: 500;
   color: var(--muted);
 }
@@ -356,15 +360,18 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  /* Merapatkan hero + chip jadi satu grup, sisanya dibagi rata atas/bawah */
+  margin-top: auto;
+  margin-bottom: clamp(20px, 3.2vh, 30px);
 }
 
 .login-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.82rem;
+  gap: 7px;
+  font-size: 0.76rem;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -373,10 +380,10 @@
 
 .login-hero-title {
   margin: 0;
-  font-size: clamp(2.15rem, 3.2vw, 2.75rem);
-  font-weight: 900;
-  line-height: 1.16;
-  letter-spacing: -0.025em;
+  font-size: clamp(1.95rem, 2.9vw, 2.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text);
   text-wrap: balance;
 }
@@ -403,43 +410,50 @@
 }
 
 .login-hero-desc {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   max-width: 44ch;
-  font-size: 1.02rem;
-  line-height: 1.62;
+  font-size: 0.95rem;
+  line-height: 1.6;
   color: var(--muted);
   text-wrap: pretty;
 }
 
-/* Chip fitur: lebar natural, tinggi seragam, turun baris bila sempit */
+/* Chip fitur: 3 kolom sama lebar, satu grup dengan teks sambutan */
 .login-features {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+  width: 100%;
+  margin-bottom: auto;
 }
 
 .login-feature {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 42px;
-  padding: 9px 14px;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 10px;
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   background: var(--glass-bg);
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
+  line-height: 1.25;
+  white-space: normal;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
 }
 
+.login-feature span {
+  min-width: 0;
+}
+
 .login-feature svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
   color: var(--accent);
 }
@@ -452,6 +466,13 @@
   }
 }
 
+/* Penyeimbang kolom kiri & kanan di desktop */
+@media (min-width: 961px) {
+  .login-brand-panel {
+    padding-top: clamp(14px, 3vh, 28px);
+  }
+}
+
 /* ─── Panel kanan (maskot + form) ──────────────────────────────────── */
 .login-form-panel {
   position: relative;
@@ -460,9 +481,9 @@
   align-items: center;
   justify-content: flex-end;
   width: 100%;
-  max-width: 310px;
+  max-width: 318px;
   margin-inline: auto;
-  margin-bottom: 32px;
+  margin-bottom: 0;
   padding: 0;
   animation: form-panel-in 0.8s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -474,24 +495,26 @@
   left: auto !important;
   transform: none !important;
   width: var(--mascot-w) !important;
-  aspect-ratio: 4 / 3 !important;
-  height: auto !important;
+  height: calc(var(--mascot-h) - var(--mascot-crop)) !important;
+  aspect-ratio: auto !important;
   overflow: visible !important;
-  margin: 0 auto -4px !important;
+  /* Negatif supaya beruang nempel langsung ke kartu form */
+  margin: 0 auto var(--mascot-gap) !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   pointer-events: none;
   flex-shrink: 0;
+  z-index: 2;
 }
 
 .teddy-stage .teddy-canvas {
   position: relative !important;
-  top: auto !important;
+  top: calc(var(--mascot-crop) * -1) !important;
   bottom: auto !important;
   left: auto !important;
   transform: none !important;
   width: 100% !important;
-  height: 100% !important;
+  height: var(--mascot-h) !important;
   display: block;
 }
 
@@ -499,11 +522,13 @@
   position: relative;
   z-index: 3;
   width: 100%;
-  padding: 16px 18px 14px;
+  padding: 28px 22px 18px;
   overflow: hidden;
   border: 1px solid var(--form-border);
-  border-radius: 18px;
-  background: var(--form-bg);
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 46%),
+    var(--form-bg);
   -webkit-backdrop-filter: blur(32px) saturate(200%);
   backdrop-filter: blur(32px) saturate(200%);
   box-shadow: var(--form-shadow);
@@ -541,40 +566,43 @@
 .login-form-header {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-bottom: 10px;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--form-hairline);
 }
 
 .login-form-title {
   margin: 0;
-  font-size: 1.28rem;
+  font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: -0.015em;
   color: var(--text);
 }
 
 .login-form-subtitle {
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   font-weight: 500;
+  line-height: 1.5;
   color: var(--muted);
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .login-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .login-label {
-  font-size: 0.74rem;
-  font-weight: 650;
-  letter-spacing: 0.01em;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: var(--label);
 }
 
@@ -586,9 +614,9 @@
 
 .login-input-icon {
   position: absolute;
-  left: 11px;
-  width: 13px;
-  height: 13px;
+  left: 14px;
+  width: 16px;
+  height: 16px;
   color: var(--muted);
   pointer-events: none;
   transition: color 0.2s ease;
@@ -600,14 +628,14 @@
 
 .login-input {
   width: 100%;
-  height: 38px;
-  padding: 0 34px 0 30px;
+  height: 44px;
+  padding: 0 42px 0 40px;
   border: 1px solid var(--input-border);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--input-bg);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 500;
   outline: none;
   transition: border-color 0.22s ease, background 0.22s ease, box-shadow 0.22s ease;
@@ -634,7 +662,7 @@
 
 .login-field-check {
   position: absolute;
-  right: 12px;
+  right: 14px;
   color: #10b981;
   pointer-events: none;
   animation: check-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -651,12 +679,12 @@
 
 .login-pw-toggle {
   position: absolute;
-  right: 6px;
+  right: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: none;
   border-radius: 9px;
@@ -721,20 +749,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  min-height: 38px;
-  margin-top: 2px;
-  padding: 8px 14px;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 9px 16px;
   overflow: hidden;
   border: none;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--cta-from, #e85d04) 0%, var(--cta-to, #ff8c2a) 100%);
   color: #ffffff;
   font-family: inherit;
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
   box-shadow:
@@ -801,27 +829,31 @@
 /* ─── Laptop dengan tinggi layar terbatas ──────────────────────────── */
 @media (min-width: 961px) and (max-height: 720px) {
   .login-shell { padding-block: 20px; }
-  .login-form-glass { padding: 16px 20px 14px; }
-  .login-form-header { margin-bottom: 10px; }
+  .login-form-glass { padding: 16px 18px 14px; }
+  .login-form-header { margin-bottom: 10px; padding-bottom: 10px; }
   .login-form { gap: 10px; }
-  .login-field { gap: 4px; }
-  .login-input { height: 40px; }
+  .login-field { gap: 5px; }
+  .login-input { height: 42px; }
   .login-submit { min-height: 42px; }
-  .login-hero-desc { font-size: 0.86rem; line-height: 1.5; }
+  .login-hero-title { font-size: 1.8rem; }
+  .login-hero-desc { font-size: 0.9rem; line-height: 1.5; }
 }
 
 /* ─── Tablet & HP (satu kolom) ─────────────────────────────────────── */
 @media (max-width: 960px) {
   .login-page {
     align-items: flex-start;
-    padding-top: max(72px, calc(env(safe-area-inset-top) + 64px));
+    padding-top: max(56px, calc(env(safe-area-inset-top) + 48px));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
 
   .login-shell {
-    --mascot-w: clamp(150px, 38vw, 210px);
+    --mascot-w: clamp(230px, 45vw, 280px);
+    --mascot-crop: calc(var(--mascot-w) * 0.10);
+    --mascot-gap: 0px;
     grid-template-columns: minmax(0, 1fr);
-    max-width: 480px;
-    row-gap: 20px;
+    max-width: 420px;
+    row-gap: 16px;
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -835,70 +867,117 @@
 
   .login-brand-panel {
     align-items: center;
-    gap: 16px;
+    gap: 12px;
+    margin-bottom: 0;
     padding-top: 0;
     text-align: center;
     animation: none;
   }
 
-  .login-brand {
-    margin-top: 0;
-  }
-
-  .login-hero { align-items: center; }
+  .login-hero { align-items: center; margin-top: 0; margin-bottom: 0; }
   .login-eyebrow { justify-content: center; }
-  .login-hero-desc { max-width: 48ch; text-align: center; }
-  .login-features { justify-content: center; }
+  .login-hero-title { font-size: clamp(1.5rem, 5vw, 2rem); }
+  .login-hero-desc { max-width: 48ch; text-align: center; font-size: 0.88rem; }
+  .login-features { margin-bottom: 0; }
 
   .login-form-panel {
     max-width: none;
+    margin-bottom: 0;
     animation: none;
+  }
+
+  .login-form-glass {
+    padding: 22px 20px 18px;
+    border-radius: 20px;
   }
 }
 
 /* ─── HP ───────────────────────────────────────────────────────────── */
 @media (max-width: 520px) {
-  .login-page { padding-inline: 14px; padding-bottom: 28px; }
+  .login-page {
+    padding-inline: 14px;
+    padding-top: max(32px, calc(env(safe-area-inset-top) + 24px));
+    padding-bottom: 24px;
+  }
 
   .login-shell {
-    --mascot-w: clamp(130px, 40vw, 160px);
-    row-gap: 14px;
+    /* Ukuran beruang besar & proporsional seperti referensi Flutter/Rive */
+    --mascot-w: clamp(220px, 66vw, 260px);
+    --mascot-crop: calc(var(--mascot-w) * 0.08);
+    --mascot-gap: 0px;
+    row-gap: 12px;
+    max-width: 100%;
   }
 
   /* Sembunyikan elemen sekunder supaya tombol Masuk tidak jauh di bawah */
   .login-hero-desc,
   .login-features { display: none; }
 
-  .login-brand-panel { gap: 12px; }
-  .login-brand-name { font-size: 1.12rem; }
-  .login-hero-title { font-size: 1.7rem; }
+  .login-brand-panel { gap: 8px; }
+  .login-brand-name { font-size: 1.1rem; }
+  .login-brand-school { font-size: 0.8rem; }
+  .login-hero-title { font-size: 1.4rem; }
+  .login-eyebrow { font-size: 0.7rem; }
 
-  .login-form-glass {
-    padding: 22px 18px 20px;
-    border-radius: 22px;
+  .login-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
   }
 
-  .login-form-title { font-size: 1.5rem; }
+  .login-form-glass {
+    padding: 20px 16px 18px;
+    border-radius: 18px;
+  }
+
+  .login-form-header {
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+  }
+
+  .login-form-title { font-size: 1.2rem; }
+  .login-form-subtitle { font-size: 0.82rem; }
+
+  .login-form { gap: 10px; }
+  .login-field { gap: 5px; }
+  .login-label { font-size: 0.76rem; }
 
   /* 16px mencegah auto-zoom di iOS Safari */
   .login-input {
-    height: 48px;
+    height: 46px;
     font-size: 16px;
+    border-radius: 11px;
   }
 
-  .login-pw-toggle { width: 40px; height: 40px; }
+  .login-pw-toggle { width: 38px; height: 38px; }
 
   .login-submit {
-    min-height: 48px;
-    font-size: 0.92rem;
+    min-height: 46px;
+    font-size: 0.88rem;
+    margin-top: 2px;
   }
 }
 
+/* ─── HP sangat kecil ──────────────────────────────────────────────── */
 @media (max-width: 360px) {
-  .login-page { padding-inline: 12px; }
-  .login-form-glass { padding: 20px 14px 18px; }
-  .login-hero-title { font-size: 1.5rem; }
-  .login-brand-school { font-size: 0.8rem; }
+  .login-page { padding-inline: 10px; }
+
+  .login-shell {
+    --mascot-w: clamp(190px, 62vw, 220px);
+    --mascot-crop: calc(var(--mascot-w) * 0.08);
+    --mascot-gap: 0px;
+    row-gap: 8px;
+  }
+
+  .login-brand-panel { gap: 6px; }
+  .login-brand-name { font-size: 1rem; }
+  .login-hero-title { font-size: 1.25rem; }
+  .login-eyebrow { font-size: 0.66rem; }
+
+  .login-form-glass { padding: 18px 12px 16px; }
+  .login-form-title { font-size: 1.1rem; }
+  .login-input { height: 44px; }
+  .login-submit { min-height: 44px; }
 }
 
 /* ─── HP landscape (tinggi sangat pendek) ──────────────────────────── */
@@ -914,9 +993,10 @@
   .login-brand-panel { align-items: flex-start; text-align: left; }
   .login-hero { align-items: flex-start; }
   .login-eyebrow { justify-content: flex-start; }
-  .login-form-panel { max-width: 340px; }
+  .login-form-panel { max-width: 318px; }
   .teddy-stage { display: none !important; }
   .login-form-glass { padding: 16px 18px 14px; }
+  .login-form-header { margin-bottom: 10px; padding-bottom: 10px; }
   .login-form { gap: 10px; }
   .login-input { height: 42px; }
 }

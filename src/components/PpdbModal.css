@@ -1,5 +1,5 @@
-/* =================================================== */
-/* PPDB PRA-PENDAFTARAN — GLASS EDITION                */
+﻿/* =================================================== */
+/* PPDB PRA-PENDAFTARAN ΓÇö GLASS EDITION                */
 /* Diselaraskan dengan kartu Program Keahlian          */
 /* =================================================== */
 
@@ -64,6 +64,12 @@
   scrollbar-width: thin;
   font-family: 'Plus Jakarta Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
   color: var(--ppdb-ink);
+  animation: ppdb-modal-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ppdb-modal-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .dark .ppdb-pra-modal-dialog {
@@ -188,7 +194,7 @@
   align-items: stretch;
 }
 
-/* Single Card — glass, selaras .program-card */
+/* Single Card ΓÇö glass, selaras .program-card */
 .ppdb-pra-card {
   position: relative;
   display: flex;
@@ -240,6 +246,7 @@
   opacity: 1;
 }
 
+
 /* Popular Card Highlights */
 .ppdb-pra-card.popular-card {
   border-color: color-mix(in srgb, var(--card-theme) 50%, transparent);
@@ -277,8 +284,8 @@
 }
 
 .card-icon-bubble {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   border-radius: 14px;
   display: flex;
   align-items: center;
@@ -325,12 +332,12 @@
   align-items: center;
 }
 
-/* Modern Pricing Box — glass chip */
+/* Modern Pricing Box ΓÇö glass chip */
 .ppdb-pra-pricing-box {
   background: var(--ppdb-chip-bg);
   border: 1px solid var(--ppdb-chip-border);
   border-radius: 14px;
-  padding: 12px 14px;
+  padding: 13px 15px;
   margin-bottom: 18px;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -451,8 +458,8 @@
   color: #ffffff;
   font-size: 0.84rem;
   font-weight: 700;
-  padding: 11px 16px;
-  border-radius: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -464,6 +471,24 @@
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   border: none;
   cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Shine sweep on button */
+.ppdb-pra-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,0.2), transparent);
+  transition: left 0.4s ease;
+}
+
+.ppdb-pra-btn:hover::before {
+  left: 120%;
 }
 
 .ppdb-pra-btn:hover {
@@ -519,24 +544,24 @@
 /* Responsive Queries                                  */
 /* =================================================== */
 
-@media (max-width: 1120px) {
+@media (max-width: 1100px) {
   .ppdb-pra-cards-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
+    gap: 18px;
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .ppdb-pra-modal-dialog {
-    padding: 32px 16px 28px;
-    border-radius: 20px;
+    padding: 32px 20px 28px;
+    border-radius: 24px;
     width: 96%;
     -webkit-backdrop-filter: blur(18px) saturate(130%);
     backdrop-filter: blur(18px) saturate(130%);
   }
 
   .ppdb-pra-main-title {
-    font-size: 1.55rem;
+    font-size: 1.65rem;
   }
 
   .ppdb-pra-header-block {
@@ -550,12 +575,24 @@
   }
 
   .ppdb-pra-sub-title {
-    font-size: 0.825rem;
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .ppdb-pra-modal-dialog {
+    padding: 28px 14px 24px;
+    border-radius: 20px;
+    width: 97%;
+  }
+
+  .ppdb-pra-main-title {
+    font-size: 1.5rem;
   }
 
   .ppdb-pra-cards-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 14px;
   }
 
   .ppdb-pra-card-title {
@@ -563,7 +600,7 @@
   }
 
   .footer-support-item {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     padding: 8px 12px;
     text-align: center;
     flex-direction: column;

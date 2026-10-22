@@ -711,7 +711,7 @@ html.dark .ps-theme-toggle svg { color: #facc15; }
   padding: 12px 14px;
 }
 
-.dashboard-shell .dash-task-info {
+.dashboard-shell .dash-task-content {
   flex: 1;
   min-width: 0;
 }
@@ -746,7 +746,7 @@ html.dark .ps-theme-toggle svg { color: #facc15; }
   white-space: nowrap;
 }
 
-.dashboard-shell .dash-task-cta {
+.dashboard-shell .dash-task-btn {
   flex: 0 0 auto;
   width: auto;
   padding: 6px 12px;
@@ -799,10 +799,6 @@ html.dark .ps-theme-toggle svg { color: #facc15; }
     -webkit-line-clamp: 2;
     line-clamp: 2;
     white-space: normal;
-  }
-
-  .dashboard-shell .dash-task-cta {
-    align-self: flex-end;
   }
 
   /* Jadwal hari ini: jam & nama mapel boleh turun baris */
