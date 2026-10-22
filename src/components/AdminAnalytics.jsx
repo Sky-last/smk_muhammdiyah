@@ -5,7 +5,7 @@ import {
 } from 'recharts';
 import {
   Activity, Eye, Users, LogIn, BookOpen, GraduationCap, Trophy,
-  Building2, Camera, UserPlus, MessageSquare, UserCog, ShieldCheck,
+  Building2, Camera, MessageSquare, UserCog, ShieldCheck,
   Copy, Check, RefreshCw, Database,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -103,7 +103,7 @@ const shortDay = (key) => {
 
 export default function AdminAnalytics({ embedded = false }) {
   const {
-    majors, teachers, eskul, facilities, galeri, ppdbSubmissions, contactMessages,
+    majors, teachers, eskul, facilities, galeri, contactMessages,
   } = useContent();
   const [days, setDays] = useState(30);
   const [visits, setVisits] = useState([]);
@@ -198,11 +198,6 @@ export default function AdminAnalytics({ embedded = false }) {
     }
     return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 8);
   }, [logins]);
-
-  const uniqueVisitors = useMemo(
-    () => new Set(visits.map((v) => v.session_id).filter(Boolean)).size,
-    [visits],
-  );
 
   const summaryItems = [
     { label: 'Program Keahlian', value: majors.length, icon: BookOpen, color: 'bg-blue' },
@@ -384,7 +379,8 @@ export default function AdminAnalytics({ embedded = false }) {
             </div>
           </div>
         </>
-      </>
+      )}
+    </>
   );
 
   if (embedded) return inner;
