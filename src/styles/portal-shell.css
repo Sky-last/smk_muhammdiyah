@@ -2649,17 +2649,27 @@ html.dark .dashboard-shell .siswa-detail-sub {
 
 
 /* ---------- Rekap Nilai CBT per Kelas (guru) ---------- */
-html.dark .ecr-card {
-  background: #0f172a !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  box-shadow: none !important;
+html.dark .ecr-card,
+html.dark .dashboard-shell .ecr-card {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border-color: var(--ps-border) !important;
+  color: var(--ps-soft) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: blur(20px) !important;
+}
+html.dark .ecr-card:hover,
+html.dark .dashboard-shell .ecr-card:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
 }
 html.dark .ecr-head-icon {
   background: rgba(234, 88, 12, 0.14) !important;
   border-color: rgba(234, 88, 12, 0.35) !important;
   color: #fb923c !important;
 }
-html.dark .ecr-head-title h3 { color: #f8fafc !important; }
+html.dark .ecr-head-title h3,
+html.dark .ecr-head-title strong { color: #f8fafc !important; }
 html.dark .ecr-head-title p { color: #94a3b8 !important; }
 html.dark .ecr-btn {
   background: rgba(255, 255, 255, 0.05) !important;

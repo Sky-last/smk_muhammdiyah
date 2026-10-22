@@ -404,13 +404,13 @@ export default function ExamClassRecap({
   const adaData = barisTampil.length > 0;
 
   return (
-    <section className="ecr-card">
-      <header className="ecr-head">
+    <section className="ecr-card guru-item-card">
+      <header className="ecr-head guru-item-head">
         <div className="ecr-head-title">
-          <span className="ecr-head-icon"><BarChart3 size={18} /></span>
-          <div>
-            <h3>Rekap Nilai CBT per Kelas</h3>
-            <p>
+          <span className="ecr-head-icon guru-item-icon"><BarChart3 size={18} /></span>
+          <div className="guru-item-heading">
+            <strong>Rekap Nilai CBT per Kelas</strong>
+            <p className="guru-item-sub">
               Pilih kelas yang Anda ampu, lalu lihat nilai setiap siswa pada ujian
               mapel yang Anda ajarkan di kelas tersebut.
             </p>

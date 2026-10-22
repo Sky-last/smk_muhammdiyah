@@ -77,7 +77,6 @@ const CMS_TABS = [
   { key: 'eskul', label: 'Eskul', icon: Trophy },
   { key: 'facilities', label: 'Fasilitas', icon: Building2 },
   { key: 'galeri', label: 'Galeri', icon: Camera },
-  { key: 'ppdb', label: 'PPDB', icon: UserPlus },
   { key: 'messages', label: 'Pesan', icon: Mail },
   { key: 'presensi', label: 'Presensi', icon: CalendarCheck },
   { key: 'ujian', label: 'Ujian', icon: ShieldCheck },
