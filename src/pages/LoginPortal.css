@@ -255,7 +255,7 @@
 /* ─── Shell (container utama) ──────────────────────────────────────── */
 .login-shell {
   /* Ukuran beruang proporsional & pas di atas kartu form */
-  --mascot-w: clamp(260px, 34vh, 300px);
+  --mascot-w: clamp(300px, 40vh, 340px);
   --mascot-h: calc(var(--mascot-w) * 0.75);
   /* Ruang kosong artboard di atas kepala beruang, dipotong supaya shell tidak memanjang */
   --mascot-crop: calc(var(--mascot-w) * 0.12);
@@ -263,7 +263,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(280px, 340px);
+  grid-template-columns: minmax(0, 1.25fr) minmax(270px, 318px);
   align-items: stretch;
   column-gap: clamp(24px, 4vw, 48px);
   row-gap: 20px;
@@ -305,7 +305,7 @@
 .login-brand-panel {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   height: 100%;
   margin-bottom: 0;
   padding-top: 0;
@@ -358,6 +358,9 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  /* Merapatkan hero + chip jadi satu grup, sisanya dibagi rata atas/bawah */
+  margin-top: auto;
+  margin-bottom: clamp(20px, 3.2vh, 30px);
 }
 
 .login-eyebrow {
@@ -413,12 +416,13 @@
   text-wrap: pretty;
 }
 
-/* Chip fitur: 3 kolom sama lebar, sejajar dengan kartu form */
+/* Chip fitur: 3 kolom sama lebar, satu grup dengan teks sambutan */
 .login-features {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
+  margin-bottom: auto;
 }
 
 .login-feature {
@@ -475,7 +479,7 @@
   align-items: center;
   justify-content: flex-end;
   width: 100%;
-  max-width: 340px;
+  max-width: 318px;
   margin-inline: auto;
   margin-bottom: 0;
   padding: 0;
@@ -514,10 +518,10 @@
   position: relative;
   z-index: 3;
   width: 100%;
-  padding: 24px 26px 22px;
+  padding: 20px 22px 18px;
   overflow: hidden;
   border: 1px solid var(--form-border);
-  border-radius: 22px;
+  border-radius: 20px;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 46%),
     var(--form-bg);
@@ -559,14 +563,14 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-bottom: 18px;
-  padding-bottom: 16px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--form-hairline);
 }
 
 .login-form-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 800;
   letter-spacing: -0.015em;
   color: var(--text);
@@ -582,7 +586,7 @@
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .login-field {
@@ -620,8 +624,8 @@
 
 .login-input {
   width: 100%;
-  height: 46px;
-  padding: 0 44px 0 42px;
+  height: 44px;
+  padding: 0 42px 0 40px;
   border: 1px solid var(--input-border);
   border-radius: 12px;
   background: var(--input-bg);
@@ -743,9 +747,9 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 46px;
+  min-height: 44px;
   margin-top: 4px;
-  padding: 10px 16px;
+  padding: 9px 16px;
   overflow: hidden;
   border: none;
   border-radius: 999px;
@@ -821,12 +825,12 @@
 /* ─── Laptop dengan tinggi layar terbatas ──────────────────────────── */
 @media (min-width: 961px) and (max-height: 720px) {
   .login-shell { padding-block: 20px; }
-  .login-form-glass { padding: 18px 20px 16px; }
-  .login-form-header { margin-bottom: 12px; padding-bottom: 12px; }
-  .login-form { gap: 11px; }
+  .login-form-glass { padding: 16px 18px 14px; }
+  .login-form-header { margin-bottom: 10px; padding-bottom: 10px; }
+  .login-form { gap: 10px; }
   .login-field { gap: 5px; }
-  .login-input { height: 44px; }
-  .login-submit { min-height: 44px; }
+  .login-input { height: 42px; }
+  .login-submit { min-height: 42px; }
   .login-hero-title { font-size: 1.8rem; }
   .login-hero-desc { font-size: 0.9rem; line-height: 1.5; }
 }
@@ -863,9 +867,10 @@
     animation: none;
   }
 
-  .login-hero { align-items: center; }
+  .login-hero { align-items: center; margin-top: 0; margin-bottom: 0; }
   .login-eyebrow { justify-content: center; }
   .login-hero-desc { max-width: 48ch; text-align: center; }
+  .login-features { margin-bottom: 0; }
 
   .login-form-panel {
     max-width: none;
@@ -930,7 +935,7 @@
   .login-brand-panel { align-items: flex-start; text-align: left; }
   .login-hero { align-items: flex-start; }
   .login-eyebrow { justify-content: flex-start; }
-  .login-form-panel { max-width: 340px; }
+  .login-form-panel { max-width: 318px; }
   .teddy-stage { display: none !important; }
   .login-form-glass { padding: 16px 18px 14px; }
   .login-form-header { margin-bottom: 10px; padding-bottom: 10px; }
