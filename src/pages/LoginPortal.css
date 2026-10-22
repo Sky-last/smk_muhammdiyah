@@ -260,7 +260,7 @@
   /* Ruang kosong artboard di atas kepala beruang, dipotong supaya shell tidak memanjang */
   --mascot-crop: calc(var(--mascot-w) * 0.18);
   /* Negatif supaya dasar beruang menempel (overlap) ke tepi atas kartu form */
-  --mascot-gap: -18px;
+  --mascot-gap: 0px;
 
   position: relative;
   z-index: 1;
