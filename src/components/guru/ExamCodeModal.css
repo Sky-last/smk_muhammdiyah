@@ -170,10 +170,10 @@
   align-items: flex-start;
   gap: 8px;
   padding: 11px 13px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid rgba(232, 112, 42, 0.3);
   border-radius: 11px;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: rgba(232, 112, 42, 0.1);
+  color: #c2410c;
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.6;
@@ -205,9 +205,9 @@ html.dark .ecm-alert {
   color: #fca5a5;
 }
 html.dark .ecm-note {
-  background: rgba(59, 130, 246, 0.14);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #93c5fd;
+  background: rgba(251, 146, 60, 0.14);
+  border-color: rgba(251, 146, 60, 0.4);
+  color: #fdba74;
 }
 
 html.dark .ecm-code {

@@ -3,9 +3,12 @@
 .gm-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 2000;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(3px);
+  /* Di atas .admin-cms-overlay (9999) karena modal kini di-portal ke <body>;
+     tetap di bawah GlassConfirmModal (10001) agar dialog konfirmasi menimpa modal. */
+  z-index: 10000;
+  /* Netral gelap (bukan navy) supaya selubung modal tidak bernuansa biru di dark mode */
+  background: rgba(6, 8, 12, 0.62);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;

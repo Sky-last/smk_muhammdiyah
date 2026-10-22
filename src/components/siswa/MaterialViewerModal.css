@@ -194,7 +194,7 @@ html.dark .mvm-meta-item {
 }
 
 html.dark .mvm-badge.is-video { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
-html.dark .mvm-badge.is-link { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+html.dark .mvm-badge.is-link { background: rgba(251, 146, 60, 0.16); color: #fdba74; }
 html.dark .mvm-badge.is-file { background: rgba(251, 146, 60, 0.16); color: #fdba74; }
 
 html.dark .mvm-fallback {

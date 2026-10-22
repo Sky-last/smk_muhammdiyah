@@ -786,7 +786,7 @@ export default function DashboardSiswa() {
             <div className="siswa-brand-meta">
               <img src={ASSETS.logos.official} alt="Logo SMK Mapan" className="siswa-logo-img" />
               <div>
-                <span className="siswa-system-name">LMS MAPAN 4.0</span>
+                <span className="siswa-system-name">LMS MAPAN</span>
                 <span className="siswa-school-name">{SCHOOL_INFO.shortName || 'SMK Muhammadiyah 8 Medan'}</span>
               </div>
             </div>
@@ -1041,24 +1041,19 @@ export default function DashboardSiswa() {
                   ) : (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                       {pendingAssignments.slice(0, 3).map(({ assignment: a, subject }) => (
-                        <div
-                          key={a.id}
-                          className="task-row-card"
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 14px' }}
-                        >
-                          <div style={{ minWidth: 0, flex: 1 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                        <div key={a.id} className="task-row-card dash-task-item">
+                          <div className="dash-task-info">
+                            <div className="dash-task-meta">
                               <span className="task-subject-tag">{subject?.nama || 'Tugas'}</span>
-                              <span style={{ fontSize: '0.6875rem', color: 'var(--ps-faint)' }}>&bull; Batas: {formatTanggalPendek(a.deadline)}</span>
+                              <span className="dash-task-deadline">&bull; Batas: {formatTanggalPendek(a.deadline)}</span>
                             </div>
-                            <strong className="task-title-text" style={{ fontSize: '0.85rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0 }}>
+                            <strong className="task-title-text dash-task-title">
                               {a.judul}
                             </strong>
                           </div>
                           <button
                             type="button"
-                            className="guru-primary-btn"
-                            style={{ padding: '6px 12px', fontSize: '0.72rem', flexShrink: 0 }}
+                            className="guru-primary-btn dash-task-cta"
                             onClick={() => {
                               setSubError('');
                               setSubmitTarget({ assignment: a, subjectName: subject?.nama });
