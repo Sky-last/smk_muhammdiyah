@@ -26,7 +26,7 @@ const icons = {
 
 const CATEGORY_LOOK = {
   lab: { icon: 'monitor', accent: '#38bdf8', label: 'Ruang Praktik' },
-  campus: { icon: 'building', accent: '#a78bfa', label: 'Area Kampus' },
+  campus: { icon: 'building', accent: '#a78bfa', label: 'Gedung Sekolah' },
   sports: { icon: 'trophy', accent: '#fb923c', label: 'Olahraga' },
   worship: { icon: 'landmark', accent: '#34d399', label: 'Ibadah' },
 }

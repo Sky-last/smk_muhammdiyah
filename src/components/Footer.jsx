@@ -119,7 +119,7 @@ export default function Footer() {
               </li>
               <li>
                 <a href="#kontak" className="footer-link">
-                  <span>Lokasi Kampus & Peta Rute</span>
+                  <span>Lokasi Sekolah & Peta Rute</span>
                 </a>
               </li>
             </ul>

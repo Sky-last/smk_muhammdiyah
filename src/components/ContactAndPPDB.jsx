@@ -59,9 +59,9 @@ export default function ContactAndPPDB() {
           {/* Left: Contact Info & Campus Location Map Card */}
           <div className="contact-info-col">
             <div className="info-card">
-              <h3 className="info-title">Sekretariat Kampus & Hotline</h3>
+              <h3 className="info-title">Sekretariat Sekolah & Hotline</h3>
               <p className="info-desc">
-                Kunjungi kampus kami pada hari dan jam kerja, atau hubungi pusat layanan terpadu:
+                Kunjungi sekolah kami pada hari dan jam kerja, atau hubungi pusat layanan terpadu:
               </p>
 
               <div className="info-items-list">
@@ -70,7 +70,7 @@ export default function ContactAndPPDB() {
                     <MapPin size={20} />
                   </div>
                   <div className="info-text-box">
-                    <span className="info-lbl">Alamat Resmi Kampus:</span>
+                    <span className="info-lbl">Alamat Resmi Sekolah:</span>
                     <p className="info-val">{SCHOOL_INFO.address}</p>
                   </div>
                 </div>
