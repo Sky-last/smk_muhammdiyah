@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
-import { getExamSession, formatExamSession } from '../lib/examSession';
+import { getExamSession, formatExamSession, consumeReloadResume } from '../lib/examSession';
 import { SCHOOL_INFO } from '../data/schoolData';
 import { ASSETS } from '../data/assets';
 import SubmissionModal from '../components/siswa/SubmissionModal';
@@ -241,6 +241,15 @@ export default function DashboardSiswa() {
       });
     }
     setQuestionCounts(counts);
+
+    // Setelah refresh di tengah ujian, ujian yang masih berjalan dibuka kembali
+    // (modal "Lanjutkan Ujian"), bukan ditinggal di dashboard.
+    const resumeExamId = consumeReloadResume();
+    if (resumeExamId) {
+      const target = examRows.find((x) => x.id === resumeExamId);
+      const berjalan = attemptRows.some((a) => a.exam_id === resumeExamId && a.status === 'berjalan');
+      if (target && berjalan) setExamTarget({ ...target, jumlah_soal: counts[target.id] || 0 });
+    }
 
     setDataLoading(false);
   }, [user]);

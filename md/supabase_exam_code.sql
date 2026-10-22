@@ -136,6 +136,9 @@ begin
         is_active = true,
         created_at = now();
 
+  -- Kode baru membatalkan unlock lama: semua siswa wajib input kode terbaru.
+  delete from public.exam_unlocks where exam_id = p_exam_id;
+
   update public.exams set butuh_kode = true where id = p_exam_id;
 
   return v_code;
@@ -230,4 +233,4 @@ select 'fungsi verify_exam_code',
 -- Setelah menjalankan file ini:
 --   1. Guru: dashboard → tab Ujian → tombol "Kode Akses" → Buat Kode Baru
 --   2. Siswa: kartu ujian menampilkan "Masukkan Kode" → isi 6 karakter
---   3. Kode bisa diganti kapan saja; siswa yang sudah membuka tetap bisa masuk.
+--   3. Generate kode baru mencabut unlock lama: siswa wajib input kode terbaru.

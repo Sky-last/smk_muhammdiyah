@@ -163,3 +163,37 @@ export function joinExamSchedule(tanggal, jam) {
   if (!tanggal || !jam) return null;
   return fromDatetimeLocal(`${tanggal}T${String(jam).slice(0, 5)}`);
 }
+
+
+// Penanda reload: membedakan "siswa refresh halaman" dari "siswa kabur dari
+// ujian", supaya refresh tidak dihitung sebagai pelanggaran.
+const RELOAD_FLAG = 'smk_cbt_reload_pending';
+const ACTIVE_EXAM_KEY = 'smk_cbt_active_exam';
+
+export const markReloadPending = () => {
+  try { sessionStorage.setItem(RELOAD_FLAG, '1'); } catch { /* ignore */ }
+};
+
+export const isReloadPending = () => {
+  try { return sessionStorage.getItem(RELOAD_FLAG) === '1'; } catch { return false; }
+};
+
+export const setActiveExam = (examId) => {
+  try { sessionStorage.setItem(ACTIVE_EXAM_KEY, examId); } catch { /* ignore */ }
+};
+
+export const clearActiveExam = () => {
+  try { sessionStorage.removeItem(ACTIVE_EXAM_KEY); } catch { /* ignore */ }
+};
+
+/** Ambil ID ujian yang perlu dibuka ulang setelah refresh. Hanya sekali pakai. */
+export function consumeReloadResume() {
+  try {
+    if (!isReloadPending()) return '';
+    sessionStorage.removeItem(RELOAD_FLAG);
+    const isReload = performance.getEntriesByType('navigation')[0]?.type === 'reload';
+    return isReload ? (sessionStorage.getItem(ACTIVE_EXAM_KEY) || '') : '';
+  } catch {
+    return '';
+  }
+}
