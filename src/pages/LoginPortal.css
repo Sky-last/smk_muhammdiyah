@@ -259,6 +259,8 @@
   --mascot-h: calc(var(--mascot-w) * 0.75);
   /* Ruang kosong artboard di atas kepala beruang, dipotong supaya shell tidak memanjang */
   --mascot-crop: calc(var(--mascot-w) * 0.12);
+  /* Jarak dasar beruang ke tepi atas kartu form */
+  --mascot-gap: 10px;
 
   position: relative;
   z-index: 1;
@@ -496,7 +498,8 @@
   height: calc(var(--mascot-h) - var(--mascot-crop)) !important;
   aspect-ratio: auto !important;
   overflow: visible !important;
-  margin: 0 auto -4px !important;
+  /* Dasar maskot tidak boleh tertutup kartu form */
+  margin: 0 auto var(--mascot-gap) !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   pointer-events: none;
