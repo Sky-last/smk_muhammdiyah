@@ -360,6 +360,47 @@ html.dark .adm-att-table td.is-alpa { color: #f87171; }
   color: var(--text-faint);
 }
 
+.adm-att-table-header-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--text-faint);
+  padding: 0 4px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.adm-att-table-header-info strong {
+  color: var(--text-strong);
+  font-weight: 700;
+}
+
+.adm-att-row-num {
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.adm-att-pagination {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--card-border);
+}
+
+.cms-pagination-dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  color: var(--text-faint);
+  font-weight: 700;
+  font-size: 0.85rem;
+  user-select: none;
+}
+
 @media (max-width: 1100px) {
   .adm-att-stats { grid-template-columns: repeat(3, 1fr); }
   .adm-att-stat.is-main { grid-column: span 3; }

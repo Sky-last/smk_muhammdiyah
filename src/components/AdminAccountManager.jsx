@@ -2,14 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ShieldCheck, UserPlus, Trash2, KeyRound, RefreshCw, AlertCircle, X, Search,
+  ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import Pagination from './ui/Pagination';
 import { TableSkeleton } from './ui/Skeleton';
 import './AdminPeopleManager.css';
 
 const ROLES = ['admin', 'guru', 'siswa'];
-const PAGE_SIZE = 10;
 
 const emptyForm = { nama: '', email: '', role: 'guru', password: '' };
 
@@ -25,6 +24,7 @@ export default function AdminAccountManager({ onNotify }) {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
   const [form, setForm] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
@@ -49,9 +49,22 @@ export default function AdminAccountManager({ onNotify }) {
     });
   }, [rows, search, roleFilter]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
-  const pagedRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pagedRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const getPageNumbers = () => {
+    if (pageCount <= 7) {
+      return Array.from({ length: pageCount }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, '...', pageCount];
+    }
+    if (currentPage >= pageCount - 3) {
+      return [1, '...', pageCount - 4, pageCount - 3, pageCount - 2, pageCount - 1, pageCount];
+    }
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', pageCount];
+  };
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -184,6 +197,18 @@ export default function AdminAccountManager({ onNotify }) {
             <option key={role} value={role}>{role}</option>
           ))}
         </select>
+        <select
+          className="apm-select"
+          style={{ maxWidth: 130 }}
+          value={pageSize}
+          onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+          title="Tampilkan per halaman"
+        >
+          <option value={5}>5 / hal</option>
+          <option value={10}>10 / hal</option>
+          <option value={20}>20 / hal</option>
+          <option value={50}>50 / hal</option>
+        </select>
         <span className="apm-muted">{filtered.length} dari {rows.length} akun</span>
       </div>
 
@@ -193,10 +218,20 @@ export default function AdminAccountManager({ onNotify }) {
         </div>
       ) : (
         <>
-      <div className="cms-table-wrapper mt-4">
+      <div className="adm-att-table-header-info mt-3" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', color: 'var(--text-faint)', padding: '0 4px', flexWrap: 'wrap', gap: 8 }}>
+        <span>
+          Menampilkan <strong>{filtered.length ? (currentPage - 1) * pageSize + 1 : 0}</strong> - <strong>{Math.min(currentPage * pageSize, filtered.length)}</strong> dari <strong>{filtered.length}</strong> akun
+        </span>
+        {pageCount > 1 && (
+          <span>Halaman <strong>{currentPage}</strong> dari <strong>{pageCount}</strong></span>
+        )}
+      </div>
+
+      <div className="cms-table-wrapper mt-3">
         <table className="cms-data-table">
           <thead>
             <tr>
+              <th style={{ width: 48, textAlign: 'center' }}>No</th>
               <th>Email</th>
               <th>Nama</th>
               <th>Role</th>
@@ -206,10 +241,13 @@ export default function AdminAccountManager({ onNotify }) {
           </thead>
           <tbody>
             {filtered.length === 0 ? (
-              <tr><td colSpan="5" className="text-center py-4">Tidak ada akun yang cocok.</td></tr>
+              <tr><td colSpan="6" className="text-center py-4">Tidak ada akun yang cocok.</td></tr>
             ) : (
-              pagedRows.map((r) => (
+              pagedRows.map((r, idx) => (
                 <tr key={r.user_id}>
+                  <td style={{ textAlign: 'center', color: 'var(--text-faint)', fontWeight: 700, fontSize: '0.8rem' }}>
+                    {(currentPage - 1) * pageSize + idx + 1}
+                  </td>
                   <td><strong>{r.email}</strong></td>
                   <td>{r.nama}</td>
                   <td>
@@ -259,14 +297,51 @@ export default function AdminAccountManager({ onNotify }) {
         </table>
       </div>
 
-      <Pagination
-        page={currentPage}
-        pageCount={pageCount}
-        onChange={setPage}
-        total={filtered.length}
-        pageSize={PAGE_SIZE}
-        label="akun"
-      />
+      {pageCount > 1 && (
+        <div className="cms-pagination-bar mt-4">
+          <button
+            type="button"
+            className="cms-pagination-btn"
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={currentPage <= 1}
+            aria-label="Halaman Sebelumnya"
+          >
+            <ChevronLeft size={16} />
+            <span>Sebelumnya</span>
+          </button>
+
+          <div className="cms-pagination-pills">
+            {getPageNumbers().map((p, idx) =>
+              p === '...' ? (
+                <span key={`dots-${idx}`} className="cms-pagination-dots" style={{ padding: '0 6px', color: 'var(--text-faint)', userSelect: 'none' }}>
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={p}
+                  type="button"
+                  className={`cms-page-pill ${p === currentPage ? 'active' : ''}`}
+                  onClick={() => setPage(p)}
+                  aria-current={p === currentPage ? 'page' : undefined}
+                >
+                  {p}
+                </button>
+              )
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="cms-pagination-btn"
+            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+            disabled={currentPage >= pageCount}
+            aria-label="Halaman Selanjutnya"
+          >
+            <span>Selanjutnya</span>
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      )}
         </>
       )}
 

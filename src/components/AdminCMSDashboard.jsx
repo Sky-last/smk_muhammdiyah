@@ -6,7 +6,6 @@ import {
   Save, 
   Download, 
   Upload, 
-  RotateCcw, 
   CheckCircle2, 
   Building2, 
   GraduationCap, 
@@ -39,6 +38,7 @@ import {
   School
 } from 'lucide-react';
 import { useContent } from '../context/ContentContext';
+import { supabase } from '../lib/supabase';
 import { uploadImage } from '../lib/uploadImage';
 import AdminExamSettings from './AdminExamSettings';
 import AdminAttendance from './AdminAttendance';
@@ -62,30 +62,45 @@ import GlassConfirmModal from './ui/GlassConfirmModal';
 import AppModal from './ui/AppModal';
 import MobileBottomNav from './MobileBottomNav';
 
-// Daftar tab untuk tab-bar pill di mobile (meniru bottom-nav referensi).
-const CMS_TABS = [
-  { key: 'overview', label: 'Ringkasan', icon: Layers },
-  { key: 'statistik', label: 'Statistik', icon: BarChart3 },
-  { key: 'hero', label: 'Hero', icon: Sparkles },
-  { key: 'school', label: 'Profil', icon: Building2 },
-  { key: 'tampilan', label: 'Tampilan', icon: LayoutGrid },
-  { key: 'copy', label: 'Teks Section', icon: Edit3 },
-  { key: 'majors', label: 'Jurusan', icon: GraduationCap },
-  { key: 'teachers', label: 'Guru', icon: Users },
-  { key: 'mapel', label: 'Mapel', icon: BookOpen },
-  { key: 'jadwal', label: 'Jadwal', icon: CalendarDays },
-  { key: 'eskul', label: 'Eskul', icon: Trophy },
-  { key: 'facilities', label: 'Fasilitas', icon: Building2 },
-  { key: 'galeri', label: 'Galeri', icon: Camera },
-  { key: 'messages', label: 'Pesan', icon: Mail },
-  { key: 'presensi', label: 'Presensi', icon: CalendarCheck },
-  { key: 'ujian', label: 'Ujian', icon: ShieldCheck },
-  { key: 'hosting-guide', label: 'Hosting', icon: HelpCircle },
-  { key: 'data-guru', label: 'Data Guru', icon: Users },
-  { key: 'data-siswa', label: 'Data Siswa', icon: GraduationCap },
-  { key: 'data-kelas', label: 'Kelas', icon: School },
-  { key: 'akun', label: 'Kelola Akun', icon: KeyRound },
+// Klasifikasi menu sidebar berdasarkan fungsi tanpa label teks
+const CMS_TAB_GROUPS = [
+  // 1. Dashboard / Monitoring
+  [
+    { key: 'overview', label: 'Ringkasan', icon: Layers },
+  ],
+  // 2. Konten Website / Publikasi
+  [
+    { key: 'school', label: 'Profil', icon: Building2 },
+    { key: 'hero', label: 'Hero', icon: Sparkles },
+    { key: 'tampilan', label: 'Tampilan', icon: LayoutGrid },
+    { key: 'copy', label: 'Teks Section', icon: Edit3 },
+    { key: 'majors', label: 'Jurusan', icon: GraduationCap },
+    { key: 'facilities', label: 'Fasilitas', icon: Building2 },
+    { key: 'eskul', label: 'Eskul', icon: Trophy },
+    { key: 'teachers', label: 'Guru', icon: Users },
+    { key: 'galeri', label: 'Galeri', icon: Camera },
+  ],
+  // 3. Data Master Sekolah
+  [
+    { key: 'data-siswa', label: 'Data Siswa', icon: GraduationCap },
+    { key: 'data-guru', label: 'Data Guru', icon: Users },
+    { key: 'data-kelas', label: 'Kelas', icon: School },
+  ],
+  // 4. Akademik & CBT
+  [
+    { key: 'jadwal', label: 'Jadwal', icon: CalendarDays },
+    { key: 'mapel', label: 'Mapel', icon: BookOpen },
+    { key: 'presensi', label: 'Presensi', icon: CalendarCheck },
+    { key: 'ujian', label: 'Ujian', icon: ShieldCheck },
+  ],
+  // 5. Komunikasi & Pengaturan
+  [
+    { key: 'messages', label: 'Pesan', icon: Mail },
+    { key: 'akun', label: 'Kelola Akun', icon: KeyRound },
+  ],
 ];
+
+const CMS_TABS = CMS_TAB_GROUPS.flat();
 
 // Bagian beranda yang judul & paragraf pembukanya bisa diubah.
 const COPY_SECTIONS = [
@@ -278,8 +293,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
     refresh,
     deletePpdbSubmission,
     updatePpdbStatus,
-    deleteContactMessage,
-    resetToDefaults
+    deleteContactMessage
   } = useContent();
   const { theme, setTheme } = useTheme();
   const isHeaderHidden = useHeaderScroll();
@@ -305,6 +319,15 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
   const [ppdbPage, setPpdbPage] = useState(1);
   const [msgSearch, setMsgSearch] = useState('');
   const [msgPage, setMsgPage] = useState(1);
+
+  // Jumlah siswa aktif untuk overview
+  const [studentCount, setStudentCount] = useState(0);
+  useEffect(() => {
+    supabase
+      .from('students')
+      .select('id', { count: 'exact', head: true })
+      .then(({ count }) => { if (count !== null) setStudentCount(count); });
+  }, []);
 
   useEffect(() => {
     const el = sidebarRef.current;
@@ -446,17 +469,17 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       onClick: () => setActiveTab('teachers')
     },
     {
-      id: 'ppdb',
-      icon: UserPlus,
+      id: 'siswa-aktif',
+      icon: Users,
       iconColor: '#f97316',
       glowColor: '249, 115, 22',
-      label: 'Penerimaan',
-      title: 'Pendaftar PPDB',
-      value: ppdbSubmissions.length,
-      note: 'Calon Siswa Baru',
-      badge: ppdbSubmissions.length > 0 ? `${ppdbSubmissions.length} Berkas` : undefined,
-      description: 'Verifikasi berkas dan seleksi masuk siswa baru',
-      onClick: () => setActiveTab('ppdb')
+      label: 'Siswa Aktif',
+      title: 'Total Siswa Aktif',
+      value: studentCount,
+      note: 'Terdaftar di Sekolah',
+      badge: studentCount > 0 ? `${studentCount} Siswa` : undefined,
+      description: 'Data siswa yang aktif terdaftar di sekolah',
+      onClick: () => setActiveTab('data-siswa')
     },
     {
       id: 'facilities',
@@ -470,7 +493,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       description: 'Laboratorium, bengkel praktek, dan sarana ibadah',
       onClick: () => setActiveTab('facilities')
     }
-  ], [editMajors.length, teachers.length, ppdbSubmissions.length, editFacilities.length]);
+  ], [editMajors.length, teachers.length, studentCount, editFacilities.length]);
 
   if (!isOpen) return null;
 
@@ -1255,29 +1278,35 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
             {/* SIDEBAR CMS */}
             <aside className="cms-sidebar ps-sidebar" ref={sidebarRef}>
               <nav className="cms-nav-list">
-                {CMS_TABS.map((t) => {
-                  const Icon = t.icon;
-                  let badgeCount = null;
-                  if (t.key === 'teachers') badgeCount = teachers.length;
-                  if (t.key === 'eskul') badgeCount = editEskul.length;
-                  if (t.key === 'facilities') badgeCount = editFacilities.length;
-                  if (t.key === 'ppdb' && ppdbSubmissions.length > 0) badgeCount = ppdbSubmissions.length;
-                  if (t.key === 'messages' && contactMessages.length > 0) badgeCount = contactMessages.length;
+                {CMS_TAB_GROUPS.map((group, groupIdx) => (
+                  <React.Fragment key={groupIdx}>
+                    {groupIdx > 0 && <div className="cms-nav-divider" aria-hidden="true" />}
+                    <div className="cms-nav-group">
+                      {group.map((t) => {
+                        const Icon = t.icon;
+                        let badgeCount = null;
+                        if (t.key === 'teachers') badgeCount = teachers.length;
+                        if (t.key === 'eskul') badgeCount = editEskul.length;
+                        if (t.key === 'facilities') badgeCount = editFacilities.length;
+                        if (t.key === 'messages' && contactMessages.length > 0) badgeCount = contactMessages.length;
 
-                  return (
-                    <button
-                      key={t.key}
-                      className={`cms-nav-item ${activeTab === t.key ? 'active' : ''}`}
-                      onClick={() => setActiveTab(t.key)}
-                    >
-                      <Icon size={21} />
-                      <span>{t.label} {badgeCount !== null ? `(${badgeCount})` : ''}</span>
-                      {badgeCount !== null && (t.key === 'ppdb' || t.key === 'messages') && (
-                        <span className="cms-count-badge">{badgeCount}</span>
-                      )}
-                    </button>
-                  );
-                })}
+                        return (
+                          <button
+                            key={t.key}
+                            className={`cms-nav-item ${activeTab === t.key ? 'active' : ''}`}
+                            onClick={() => setActiveTab(t.key)}
+                          >
+                            <Icon size={21} />
+                            <span>{t.label} {badgeCount !== null ? `(${badgeCount})` : ''}</span>
+                            {badgeCount !== null && t.key === 'messages' && (
+                              <span className="cms-count-badge">{badgeCount}</span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </React.Fragment>
+                ))}
               </nav>
               {sidebarMore.visible && (
                 <button
@@ -1291,33 +1320,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   <span>{sidebarMore.count > 0 ? `${sidebarMore.count} menu lagi` : 'Menu lainnya'}</span>
                 </button>
               )}
-              {/* Sidebar Footer */}
-              <div className="cms-sidebar-footer ps-sidebar-footer">
-                <button 
-                  onClick={() => {
-                    setConfirmState({
-                      open: true,
-                      tone: 'danger',
-                      title: 'Reset ke Pengaturan Awal?',
-                      message: 'PERHATIAN: Seluruh perubahan data profil, guru, eskul, dan fasilitas akan dikembalikan ke data default bawaan kode.',
-                      extraDetails: 'Tindakan ini tidak dapat dibatalkan. Halaman akan dimuat ulang setelah reset berhasil.',
-                      confirmText: 'Reset Data Default',
-                      cancelText: 'Batal',
-                      loading: false,
-                      onConfirm: () => {
-                        setConfirmState((prev) => ({ ...prev, loading: true }));
-                        resetToDefaults();
-                        window.location.reload();
-                      },
-                    });
-                  }}
-                  className="btn-reset-factory"
-                  title="Kembalikan semua teks dan foto ke kondisi asli"
-                >
-                  <RotateCcw size={19} />
-                  <span>Reset Data Default</span>
-                </button>
-              </div>
             </aside>
 
             {/* Area Konten Utama */}
@@ -1330,8 +1332,8 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   {/* Title Strip standar persis semua menu lain */}
                   <div className="panel-title-strip">
                     <div>
-                      <h3>Ringkasan & Status Sistem</h3>
-                      <p>Pantau seluruh data sekolah, direktori guru, jurusan, fasilitas sekolah, pendaftaran PPDB, dan status ujian.</p>
+                      <h3>Ringkasan &amp; Statistik</h3>
+                      <p>Pantau seluruh data sekolah, akun terdaftar, trafik pengunjung, serta aktivitas sistem dalam satu tampilan.</p>
                     </div>
                   </div>
                   
@@ -1407,47 +1409,10 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         <div className="cms-info-row"><span>Email</span><strong>{editSchool.email || '-'}</strong></div>
                       </div>
                     </div>
-
-                    <div className="cms-info-card">
-                      <div className="card-header-with-badge">
-                        <h4>Status Penyimpanan & Cloud Sync</h4>
-                        <span className="badge-live-storage"><CheckCircle2 size={13} /> Aktif</span>
-                      </div>
-                      <p className="mt-2 text-muted">
-                        Semua pembaruan tersimpan langsung di browser (localStorage). Saat website di-hosting di
-                        <strong> Vercel, Netlify, cPanel, atau GitHub Pages</strong>, admin dapat mengubah informasi kapan saja secara instan.
-                      </p>
-                      <div className="quick-backup-strip mt-3">
-                        <button onClick={() => setActiveTab('hosting-guide')} className="btn btn-outline"><HelpCircle size={16} /><span>Panduan Hosting</span></button>
-                      </div>
-                    </div>
                   </div>
 
-                  {/* ROW 4 — PPDB terbaru + pesan terbaru */}
+                  {/* ROW 4 — pesan terbaru */}
                   <div className="cms-overview-grid mt-4">
-                    <div className="cms-info-card">
-                      <div className="card-header-with-badge">
-                        <h4>Pendaftar PPDB Terbaru</h4>
-                        <button className="btn btn-outline btn-sm" onClick={() => setActiveTab('ppdb')}><ExternalLink size={14} /><span>Lihat Semua</span></button>
-                      </div>
-                      {ppdbSubmissions.length === 0 ? (
-                        <div className="cms-empty-mini">Belum ada pendaftar.</div>
-                      ) : (
-                        <ul className="cms-mini-list">
-                          {ppdbSubmissions.slice(-5).reverse().map((s) => (
-                            <li key={s.id} className="cms-mini-item">
-                              <div className="cms-mini-avatar"><UserPlus size={16} /></div>
-                              <div className="cms-mini-body">
-                                <strong>{s.fullName}</strong>
-                                <span>{s.majorName || s.major || '-'} &bull; {s.schoolOrigin || '-'}</span>
-                              </div>
-                              <span className="cms-mini-tag">{s.status || 'Baru'}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-
                     <div className="cms-info-card">
                       <div className="card-header-with-badge">
                         <h4>Pesan Masuk Terbaru</h4>
@@ -1483,28 +1448,9 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         <div className="cms-summary-row"><span>Fasilitas</span><strong>{editFacilities.length}</strong></div>
                       </div>
                     </div>
-                    <div className="cms-summary-card">
-                      <div className="cms-summary-head"><UserPlus size={18} /> Aktivitas PPDB</div>
-                      <div className="cms-summary-rows">
-                        <div className="cms-summary-row"><span>Total Pendaftar</span><strong>{ppdbSubmissions.length}</strong></div>
-                        <div className="cms-summary-row"><span>Pesan Masuk</span><strong>{contactMessages.length}</strong></div>
-                        <div className="cms-summary-row"><span>Sumber Data</span><strong>Live</strong></div>
-                      </div>
-                    </div>
-                    <div className="cms-summary-card">
-                      <div className="cms-summary-head"><ShieldCheck size={18} /> Sistem</div>
-                      <div className="cms-summary-rows">
-                        <div className="cms-summary-row"><span>Penyimpanan</span><strong>Browser</strong></div>
-                        <div className="cms-summary-row"><span>Sync Cloud</span><strong>Siap</strong></div>
-                        <div className="cms-summary-row"><span>Status</span><strong className="is-ok">Aktif</strong></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
 
-              {activeTab === 'statistik' && (
-                <AdminAnalytics />
+                  <AdminAnalytics embedded />
+                </div>
               )}
 
               {activeTab === 'hero' && (
@@ -3657,47 +3603,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                 </div>
               )}
 
-              {activeTab === 'hosting-guide' && (
-                <div className="cms-panel animate-fade-in">
-                  <div className="panel-title-strip">
-                    <div>
-                      <h3>Panduan Hosting & Backup Data (No-Code Guide)</h3>
-                      <p>Cara kerja sistem konten saat website sudah di-hosting di internet.</p>
-                    </div>
-                  </div>
-
-                  <div className="guide-content-cards mt-4">
-                    <div className="guide-card">
-                      <div className="guide-icon bg-blue"><ShieldCheck size={24} /></div>
-                      <h4>1. Bagaimana Konten Tersimpan Setelah Di-hosting?</h4>
-                      <p>
-                        Setiap kali admin mengubah teks, biaya SPP, nama guru, atau visi misi melalui dashboard ini 
-                        dan menekan tombol <strong>"Simpan Perubahan"</strong>, data langsung tersimpan secara aman di 
-                        penyimpanan peramban (localStorage). Website langsung menampilkan konten baru seketika 
-                        tanpa perlu menyentuh atau mendeploy ulang kodingan.
-                      </p>
-                    </div>
-
-                    <div className="guide-card">
-                      <div className="guide-icon bg-green"><Download size={24} /></div>
-                      <h4>2. Cara Memindahkan Konten ke Perangkat / Komputer Lain</h4>
-                      <p>
-                        Gunakan tombol <strong>"Backup JSON"</strong> di kanan atas untuk mengunduh satu file cadangan 
-                        lengkap (misal: <code>konten-sekolah.json</code>). Di komputer lain atau perangkat baru, cukup tekan 
-                        <strong>"Restore JSON"</strong> dan pilih file tersebut. Seluruh konten langsung sinkron dalam 1 detik!
-                      </p>
-                    </div>
-
-                    <div className="guide-card">
-                      <div className="guide-icon bg-orange"><RotateCcw size={24} /></div>
-                      <h4>3. Selalu Aman: Tombol Reset ke Bawaan</h4>
-                      <p>
-                        Jika admin melakukan kesalahan pengetikan atau ingin mengembalikan seluruh informasi ke data 
-                        asli bawaan sekolah, cukup klik <strong>"Reset Data Default"</strong> di sidebar kiri bawah.
-                      </p>
-                    </div>
-                  </div>
-                </div>
               )}
 
             </main>

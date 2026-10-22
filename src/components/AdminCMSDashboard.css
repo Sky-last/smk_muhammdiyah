@@ -56,15 +56,17 @@ html.dark .admin-cms-overlay {
   --ps-card-bg: rgba(255, 255, 255, 0.04);
   --ps-card-soft: rgba(255, 255, 255, 0.028);
   --ps-border: rgba(255, 255, 255, 0.12);
-  --ps-header-bg: rgba(255, 255, 255, 0.045);
-  --ps-glass-blur: blur(14px) saturate(140%);
-  --ps-header-blur: blur(14px) saturate(140%);
+  --ps-header-bg: rgba(255, 255, 255, 0.07);
+  --ps-glass-blur: blur(28px) saturate(180%);
+  --ps-header-blur: blur(28px) saturate(180%);
   --card-bg: rgba(255, 255, 255, 0.04);
   --card-bg-soft: rgba(255, 255, 255, 0.028);
   --glass-card-bg: rgba(255, 255, 255, 0.04);
-  --glass-card-blur: blur(14px) saturate(140%);
-  --header-bg: rgba(255, 255, 255, 0.045);
-  --header-blur: blur(14px) saturate(140%);
+  --glass-card-blur: blur(28px) saturate(180%);
+  --header-bg: rgba(255, 255, 255, 0.07);
+  --header-blur: blur(28px) saturate(180%);
+  --header-border: rgba(255, 255, 255, 0.12);
+  --header-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 /* Overlay / wrapper */
@@ -242,6 +244,15 @@ html.dark .cms-fullpage-modal .admin-cms-header::after {
   background: rgba(255, 255, 255, 0.08);
 }
 
+/* Navbar Admin Dark Mode — efek blur & glass sama persis dengan Dashboard Guru */
+html.dark .admin-cms-header {
+  background: var(--ps-header-bg, rgba(255, 255, 255, 0.07)) !important;
+  -webkit-backdrop-filter: var(--ps-header-blur, blur(28px) saturate(180%)) !important;
+  backdrop-filter: var(--ps-header-blur, blur(28px) saturate(180%)) !important;
+  border-color: var(--ps-header-border, rgba(255, 255, 255, 0.12)) !important;
+  box-shadow: var(--ps-header-shadow, 0 8px 32px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1)) !important;
+}
+
 /* Auto-hide saat scroll ke bawah */
 .dashboard-shell.ps-header-hidden .admin-cms-header {
   transform: translateY(-115%);
@@ -386,10 +397,24 @@ html.dark .cms-theme-toggle svg { color: #facc15; }
 .cms-nav-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   padding: 0;
   margin: 0;
   flex: 1;
+}
+
+.cms-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cms-nav-divider {
+  height: 1px;
+  background: var(--card-border);
+  margin: 8px 10px;
+  opacity: 0.6;
+  flex-shrink: 0;
 }
 
 .cms-nav-item {

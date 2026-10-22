@@ -1,3 +1,14 @@
+.analytics-embedded-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 24px;
+  border-top: 1px solid var(--border, #e2e8f0);
+  margin-top: 8px;
+}
+
 .analytics-range {
   display: flex;
   gap: 6px;

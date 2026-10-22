@@ -101,7 +101,7 @@ const shortDay = (key) => {
   return `${d}/${m}`;
 };
 
-export default function AdminAnalytics() {
+export default function AdminAnalytics({ embedded = false }) {
   const {
     majors, teachers, eskul, facilities, galeri, ppdbSubmissions, contactMessages,
   } = useContent();
@@ -210,20 +210,16 @@ export default function AdminAnalytics() {
     { label: 'Ekstrakurikuler', value: eskul.length, icon: Trophy, color: 'bg-purple' },
     { label: 'Fasilitas', value: facilities.length, icon: Building2, color: 'bg-orange' },
     { label: 'Foto Galeri', value: galeri.length, icon: Camera, color: 'bg-blue' },
-    { label: 'Pendaftar PPDB', value: ppdbSubmissions.length, icon: UserPlus, color: 'bg-green' },
     { label: 'Pesan Masuk', value: contactMessages.length, icon: MessageSquare, color: 'bg-purple' },
     { label: 'Akun Guru', value: accounts ? accounts.guru : '—', icon: UserCog, color: 'bg-orange' },
     { label: 'Akun Siswa', value: accounts ? accounts.siswa : '—', icon: Users, color: 'bg-blue' },
     { label: 'Akun Admin', value: accounts ? accounts.admin : '—', icon: ShieldCheck, color: 'bg-green' },
   ];
 
-  return (
-    <div className="cms-panel animate-fade-in">
-      <div className="panel-title-strip">
-        <div>
-          <h3>Statistik &amp; Ringkasan Data</h3>
-          <p>Pantau data sekolah, akun terdaftar, trafik pengunjung, serta frekuensi guru &amp; siswa masuk ke website.</p>
-        </div>
+  const inner = (
+    <>
+      <div className="analytics-embedded-header mt-4">
+        <h4 className="analytics-section-title" style={{ margin: 0 }}>Statistik &amp; Aktivitas</h4>
         {!setupNeeded && (
           <div className="analytics-range">
             {[7, 30, 90].map((d) => (
@@ -309,13 +305,7 @@ export default function AdminAnalytics() {
                 <span className="stat-name">Total Page Views</span>
               </div>
             </div>
-            <div className="cms-stat-box">
-              <div className="stat-icon-wrap bg-green"><Users size={22} /></div>
-              <div className="stat-data">
-                <span className="stat-number">{uniqueVisitors.toLocaleString('id-ID')}</span>
-                <span className="stat-name">Pengunjung Unik</span>
-              </div>
-            </div>
+
             <div className="cms-stat-box">
               <div className="stat-icon-wrap bg-purple"><LogIn size={22} /></div>
               <div className="stat-data">
@@ -394,7 +384,13 @@ export default function AdminAnalytics() {
             </div>
           </div>
         </>
-      )}
+      </>
+  );
+
+  if (embedded) return inner;
+  return (
+    <div className="cms-panel animate-fade-in">
+      {inner}
     </div>
   );
 }

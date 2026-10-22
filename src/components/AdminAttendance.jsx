@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Users, AlertTriangle, Search,
-  CheckCircle2, Download,
+  CheckCircle2, Download, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { ListSkeleton } from './ui/Skeleton';
@@ -23,6 +23,8 @@ const awalBulan = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
 };
 
+const ITEMS_PER_PAGE = 10;
+
 export default function AdminAttendance() {
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
@@ -33,6 +35,7 @@ export default function AdminAttendance() {
   const [dari, setDari] = useState(awalBulan);
   const [sampai, setSampai] = useState(() => toDateKey(new Date()));
   const [cari, setCari] = useState('');
+  const [page, setPage] = useState(1);
 
   const loadData = useCallback(async () => {
     try {
@@ -129,13 +132,34 @@ export default function AdminAttendance() {
     URL.revokeObjectURL(url);
   };
 
+  const totalPages = Math.max(1, Math.ceil(rekap.length / ITEMS_PER_PAGE));
+  const currentPage = Math.min(Math.max(1, page), totalPages);
+
+  const pagedRekap = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return rekap.slice(start, start + ITEMS_PER_PAGE);
+  }, [rekap, currentPage]);
+
+  const getPageNumbers = () => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (currentPage <= 4) {
+      return [1, 2, 3, 4, 5, '...', totalPages];
+    }
+    if (currentPage >= totalPages - 3) {
+      return [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+  };
+
   return (
     <div className="adm-att">
       
       <div className="adm-att-toolbar">
         <div className="adm-att-field">
           <label htmlFor="adm-kelas">Kelas</label>
-          <select id="adm-kelas" value={kelas} onChange={(e) => setKelas(e.target.value)}>
+          <select id="adm-kelas" value={kelas} onChange={(e) => { setKelas(e.target.value); setPage(1); }}>
             <option value="semua">Semua kelas</option>
             {classes.map((c) => (
               <option key={c.id} value={c.id}>{c.nama}</option>
@@ -144,11 +168,11 @@ export default function AdminAttendance() {
         </div>
         <div className="adm-att-field">
           <label htmlFor="adm-dari">Dari</label>
-          <input id="adm-dari" type="date" value={dari} onChange={(e) => setDari(e.target.value)} />
+          <input id="adm-dari" type="date" value={dari} onChange={(e) => { setDari(e.target.value); setPage(1); }} />
         </div>
         <div className="adm-att-field">
           <label htmlFor="adm-sampai">Sampai</label>
-          <input id="adm-sampai" type="date" value={sampai} onChange={(e) => setSampai(e.target.value)} />
+          <input id="adm-sampai" type="date" value={sampai} onChange={(e) => { setSampai(e.target.value); setPage(1); }} />
         </div>
         <div className="adm-att-field is-search">
           <label htmlFor="adm-cari">Cari siswa</label>
@@ -159,7 +183,7 @@ export default function AdminAttendance() {
               type="text"
               placeholder="Nama atau NISN..."
               value={cari}
-              onChange={(e) => setCari(e.target.value)}
+              onChange={(e) => { setCari(e.target.value); setPage(1); }}
             />
           </div>
         </div>
@@ -199,44 +223,105 @@ export default function AdminAttendance() {
           <span>Belum ada catatan kehadiran pada rentang tanggal ini.</span>
         </div>
       ) : (
-        <div className="adm-att-table-wrap">
-          <table className="adm-att-table">
-            <thead>
-              <tr>
-                <th>Siswa</th>
-                <th>Kelas</th>
-                {STATUS.map((st) => <th key={st.key} className="is-num">{st.short}</th>)}
-                <th className="is-num">Total</th>
-                <th>Kehadiran</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rekap.map((r) => (
-                <tr key={r.id}>
-                  <td>
-                    <div className="adm-att-who">
-                      <strong>{r.nama}</strong>
-                      <span>{r.nisn || '-'}</span>
-                    </div>
-                  </td>
-                  <td className="adm-att-kelas">{r.kelas_nama}</td>
-                  {STATUS.map((st) => (
-                    <td key={st.key} className={`is-num is-${st.key}`}>
-                      {r[st.key] || '·'}
-                    </td>
-                  ))}
-                  <td className="is-num">{r.total || '·'}</td>
-                  <td>
-                    <div className="adm-att-bar">
-                      <span style={{ width: `${r.persen}%` }} />
-                    </div>
-                    <span className="adm-att-pct">{r.persen}%</span>
-                  </td>
+        <>
+          <div className="adm-att-table-header-info">
+            <span>
+              Menampilkan <strong>{rekap.length ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0}</strong> - <strong>{Math.min(currentPage * ITEMS_PER_PAGE, rekap.length)}</strong> dari <strong>{rekap.length}</strong> siswa
+            </span>
+            {totalPages > 1 && (
+              <span>Halaman <strong>{currentPage}</strong> dari <strong>{totalPages}</strong></span>
+            )}
+          </div>
+
+          <div className="adm-att-table-wrap">
+            <table className="adm-att-table">
+              <thead>
+                <tr>
+                  <th style={{ width: '48px', textAlign: 'center' }}>No</th>
+                  <th>Siswa</th>
+                  <th>Kelas</th>
+                  {STATUS.map((st) => <th key={st.key} className="is-num">{st.short}</th>)}
+                  <th className="is-num">Total</th>
+                  <th>Kehadiran</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {pagedRekap.map((r, idx) => (
+                  <tr key={r.id}>
+                    <td className="adm-att-row-num">
+                      {(currentPage - 1) * ITEMS_PER_PAGE + idx + 1}
+                    </td>
+                    <td>
+                      <div className="adm-att-who">
+                        <strong>{r.nama}</strong>
+                        <span>{r.nisn || '-'}</span>
+                      </div>
+                    </td>
+                    <td className="adm-att-kelas">{r.kelas_nama}</td>
+                    {STATUS.map((st) => (
+                      <td key={st.key} className={`is-num is-${st.key}`}>
+                        {r[st.key] || '·'}
+                      </td>
+                    ))}
+                    <td className="is-num">{r.total || '·'}</td>
+                    <td>
+                      <div className="adm-att-bar">
+                        <span style={{ width: `${r.persen}%` }} />
+                      </div>
+                      <span className="adm-att-pct">{r.persen}%</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="cms-pagination-bar adm-att-pagination">
+              <button
+                type="button"
+                className="cms-pagination-btn"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                aria-label="Halaman Sebelumnya"
+              >
+                <ChevronLeft size={16} />
+                <span>Sebelumnya</span>
+              </button>
+
+              <div className="cms-pagination-pills">
+                {getPageNumbers().map((p, idx) =>
+                  p === '...' ? (
+                    <span key={`dots-${idx}`} className="cms-pagination-dots">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`cms-page-pill ${p === currentPage ? 'active' : ''}`}
+                      onClick={() => setPage(p)}
+                      aria-current={p === currentPage ? 'page' : undefined}
+                    >
+                      {p}
+                    </button>
+                  )
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="cms-pagination-btn"
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                aria-label="Halaman Selanjutnya"
+              >
+                <span>Selanjutnya</span>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       <p className="adm-att-foot">
