@@ -204,6 +204,7 @@ const CREATE_DEFAULTS = {
   major: {
     kode: '', nama: '', tagline: '', deskripsi: '',
     biaya_pendaftaran: 825000, spp_bulanan: 275000, is_active: true,
+    image_url: '',
   },
   eskul: {
     nama: '', kategori: 'Olahraga & Seni', jadwal: '', pembina: '',
@@ -241,7 +242,7 @@ const CREATE_MODAL_META = {
   },
 };
 
-const CREATE_PHOTO_BUCKET = { eskul: 'eskul', facility: 'fasilitas', galeri: 'galeri' };
+const CREATE_PHOTO_BUCKET = { major: 'jurusan', eskul: 'eskul', facility: 'fasilitas', galeri: 'galeri' };
 
 export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false, onLogout }) {
   const {
@@ -839,6 +840,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
           deskripsi: text(form.deskripsi),
           biaya_pendaftaran: Number(form.biaya_pendaftaran) || 0,
           spp_bulanan: Number(form.spp_bulanan) || 0,
+          foto_url: form.image_url || '',
           is_active: form.is_active !== false,
         });
         setSelectedMajorIndex(editMajors.length);
@@ -931,6 +933,22 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
       showNotification('Foto fasilitas berhasil diunggah. Tekan Simpan Perubahan untuk menerapkan.');
     } catch (err) {
       alert('Gagal mengunggah foto fasilitas: ' + err.message);
+    } finally {
+      setUploading('');
+    }
+  };
+
+  const handleMajorPhoto = async (idx, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(`major:${idx}`);
+    try {
+      const url = await uploadImage('jurusan', file);
+      setEditMajors((prev) => prev.map((m, i) => (i === idx ? { ...m, photo: url } : m)));
+      showNotification('Foto jurusan terunggah. Tekan Simpan Perubahan untuk menerapkan.');
+    } catch (err) {
+      alert('Gagal mengunggah foto jurusan: ' + err.message);
     } finally {
       setUploading('');
     }
@@ -1874,16 +1892,6 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                         </div>
 
                         <div className="form-group">
-                          <label>Website Resmi</label>
-                          <input 
-                            type="text" 
-                            value={editSchool.website || ''} 
-                            onChange={(e) => setEditSchool({ ...editSchool, website: e.target.value })}
-                            placeholder="Contoh: smkmuhammadiyah08.sch.id"
-                          />
-                        </div>
-
-                        <div className="form-group">
                           <label>Instagram</label>
                           <input 
                             type="text" 
@@ -2523,6 +2531,56 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                               <option key={name} value={name}>{name}</option>
                             ))}
                           </select>
+                        </div>
+
+                        <div className="form-group full-width">
+                          <label><Camera size={14} /> Foto Program Keahlian</label>
+                          <div className="cms-photo-field">
+                            <div className="cms-photo-preview">
+                              {editMajors[selectedMajorIndex].photo ? (
+                                <img
+                                  src={editMajors[selectedMajorIndex].photo}
+                                  alt={editMajors[selectedMajorIndex].name || 'Pratinjau jurusan'}
+                                />
+                              ) : editMajors[selectedMajorIndex].facilityImage ? (
+                                <img
+                                  src={editMajors[selectedMajorIndex].facilityImage}
+                                  alt="Ilustrasi bawaan jurusan"
+                                />
+                              ) : (
+                                <span className="cms-photo-empty"><Camera size={22} /> Belum ada foto</span>
+                              )}
+                            </div>
+                            <div className="cms-photo-actions">
+                              <label className={`btn btn-outline btn-sm cms-upload-btn ${uploading === `major:${selectedMajorIndex}` ? 'is-disabled' : ''}`}>
+                                {uploading === `major:${selectedMajorIndex}`
+                                  ? <Loader2 size={14} className="cms-spin" />
+                                  : <Upload size={14} />}
+                                <span>{editMajors[selectedMajorIndex].photo ? 'Ganti Foto' : 'Unggah Foto'}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="cms-file-input"
+                                  disabled={uploading === `major:${selectedMajorIndex}`}
+                                  onChange={(e) => handleMajorPhoto(selectedMajorIndex, e)}
+                                />
+                              </label>
+                              {editMajors[selectedMajorIndex].photo && (
+                                <button
+                                  type="button"
+                                  className="btn btn-outline btn-sm"
+                                  onClick={() => updateMajorField('photo', '')}
+                                >
+                                  <Trash2 size={14} />
+                                  <span>Hapus Foto</span>
+                                </button>
+                              )}
+                              <span className="cms-photo-hint">
+                                JPG/PNG/WEBP, maks. 5 MB. Foto disimpan di folder <code>public/uploads/jurusan</code>.
+                                {!editMajors[selectedMajorIndex].photo && ' Saat ini kartu memakai ilustrasi bawaan jurusan.'}
+                              </span>
+                            </div>
+                          </div>
                         </div>
 
                         <div className="form-group">
@@ -3818,6 +3876,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                       <span>Tampilkan di website (beranda, modal PPDB, navbar, footer)</span>
                     </label>
                   </div>
+                  {createPhotoField('Foto Program Keahlian')}
                 </>
               )}
 
