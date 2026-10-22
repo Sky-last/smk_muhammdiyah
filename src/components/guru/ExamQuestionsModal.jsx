@@ -4,7 +4,7 @@ import {
   Pencil, ImagePlus, FileSpreadsheet, FileText, Upload, Info,
 } from 'lucide-react';
 import GuruModal from './GuruModal';
-import { uploadImage } from '../../lib/uploadImage';
+import { uploadSupabaseImage } from '../../lib/uploadImage';
 import { TEMPLATE_CSV_NAME, TEMPLATE_XLSX_NAME } from '../../lib/questionTemplateData';
 import './ExamQuestionsModal.css';
 
@@ -134,7 +134,7 @@ export default function ExamQuestionsModal({
     if (imageFile) {
       setImageBusy(true);
       try {
-        gambarUrl = await uploadImage('soal', imageFile);
+        gambarUrl = await uploadSupabaseImage('soal', imageFile);
       } catch (err) {
         setImageBusy(false);
         const msg = String(err?.message || '');

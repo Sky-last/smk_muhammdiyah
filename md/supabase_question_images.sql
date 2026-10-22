@@ -41,8 +41,11 @@ create policy "guru kelola gambar soal"
 
 -- ---------- 4. View siswa: sertakan gambar ----------
 -- Siswa hanya butuh pertanyaan, opsi, gambar, bobot — bukan kunci jawaban.
-create or replace view public.questions_safe as
-  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.gambar_url, q.bobot, q.created_at
+-- DROP dulu untuk merapikan urutan kolom view lama; gambar_url sengaja
+-- ditambah di UJUNG agar CREATE OR REPLACE VIEW di file SQL lain tetap valid.
+drop view if exists public.questions_safe;
+create view public.questions_safe as
+  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at, q.gambar_url
   from public.questions q
   join public.exams e on e.id = q.exam_id
   where e.is_active = true
