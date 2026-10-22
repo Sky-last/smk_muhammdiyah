@@ -258,9 +258,9 @@
   --mascot-w: clamp(300px, 40vh, 340px);
   --mascot-h: calc(var(--mascot-w) * 0.75);
   /* Ruang kosong artboard di atas kepala beruang, dipotong supaya shell tidak memanjang */
-  --mascot-crop: calc(var(--mascot-w) * 0.12);
-  /* Jarak dasar beruang ke tepi atas kartu form */
-  --mascot-gap: 10px;
+  --mascot-crop: calc(var(--mascot-w) * 0.18);
+  /* Negatif supaya dasar beruang menempel (overlap) ke tepi atas kartu form */
+  --mascot-gap: -18px;
 
   position: relative;
   z-index: 1;
@@ -498,12 +498,13 @@
   height: calc(var(--mascot-h) - var(--mascot-crop)) !important;
   aspect-ratio: auto !important;
   overflow: visible !important;
-  /* Dasar maskot tidak boleh tertutup kartu form */
+  /* Negatif supaya beruang nempel langsung ke kartu form */
   margin: 0 auto var(--mascot-gap) !important;
   -webkit-mask-image: none !important;
   mask-image: none !important;
   pointer-events: none;
   flex-shrink: 0;
+  z-index: 4;
 }
 
 .teddy-stage .teddy-canvas {
@@ -521,7 +522,7 @@
   position: relative;
   z-index: 3;
   width: 100%;
-  padding: 20px 22px 18px;
+  padding: 28px 22px 18px;
   overflow: hidden;
   border: 1px solid var(--form-border);
   border-radius: 20px;
