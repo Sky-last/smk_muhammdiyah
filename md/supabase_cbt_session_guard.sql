@@ -127,7 +127,7 @@ grant execute on function public.exam_session_open(uuid) to authenticated;
 -- 4. VIEW SOAL: hanya terbuka saat sesi berlangsung
 -- ============================================================
 create or replace view public.questions_safe as
-  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at
+  select q.id, q.exam_id, q.tipe, q.pertanyaan, q.opsi, q.bobot, q.created_at, q.gambar_url
   from public.questions q
   join public.exams e on e.id = q.exam_id
   where e.is_active = true

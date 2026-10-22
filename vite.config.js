@@ -108,6 +108,13 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  build: {
+    // canvg adalah optional peer jspdf (dipakai hanya untuk gambar SVG di PDF);
+    // tanpa ini build produksi gagal resolve.
+    rolldownOptions: {
+      external: ['canvg'],
+    },
+  },
   optimizeDeps: {
     entries: ['src/main.jsx'],
   },
