@@ -411,3 +411,330 @@ html.dark .adm-att-table td.is-alpa { color: #f87171; }
   .adm-att-stats { grid-template-columns: repeat(2, 1fr); }
   .adm-att-stat.is-main { grid-column: span 2; }
 }
+
+/* =====================================================================
+   Ringkasan kartu kelas → klik untuk melihat rekap siswa per kelas
+   ===================================================================== */
+
+.adm-att-overview-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.adm-att-major-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-att-major-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.adm-att-major-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--card-border);
+}
+
+.adm-att-major-count {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--hover-bg);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-soft);
+}
+
+.adm-att-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.adm-att-class-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg-soft);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.adm-att-class-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(232, 112, 42, 0.5);
+  box-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.3);
+}
+
+.adm-att-class-card:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(232, 112, 42, 0.18);
+}
+
+.adm-att-class-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.adm-att-class-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: rgba(232, 112, 42, 0.12);
+  border: 1px solid rgba(232, 112, 42, 0.25);
+  color: #c2410c;
+}
+
+html.dark .adm-att-class-icon {
+  background: rgba(251, 146, 60, 0.16);
+  border-color: rgba(251, 146, 60, 0.32);
+  color: #fdba74;
+}
+
+.adm-att-class-card.is-unassigned .adm-att-class-icon {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #b45309;
+}
+
+html.dark .adm-att-class-card.is-unassigned .adm-att-class-icon {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fcd34d;
+}
+
+.adm-att-class-name {
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
+}
+
+.adm-att-class-card:hover .adm-att-class-name {
+  color: var(--accent);
+}
+
+.adm-att-class-chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--text-faint);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.adm-att-class-card:hover .adm-att-class-chevron {
+  transform: translateX(3px);
+  color: var(--accent);
+}
+
+.adm-att-class-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.adm-att-class-persen {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.adm-att-class-persen strong {
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text-strong);
+}
+
+.adm-att-class-persen small {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.adm-att-class-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--input-bg);
+  border: 1px solid var(--card-border);
+  overflow: hidden;
+}
+
+.adm-att-class-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981, #059669);
+  transition: width 0.3s ease;
+}
+
+.adm-att-class-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.adm-att-class-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--hover-bg);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-soft);
+}
+
+.adm-att-class-chip.is-persen {
+  border-color: rgba(16, 185, 129, 0.32);
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+
+html.dark .adm-att-class-chip.is-persen {
+  border-color: rgba(16, 185, 129, 0.36);
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+.adm-att-class-statusrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.adm-att-class-status {
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--hover-bg);
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--text-faint);
+}
+
+.adm-att-class-status.is-hadir { color: #16a34a; }
+html.dark .adm-att-class-status.is-hadir { color: #4ade80; }
+
+.adm-att-class-status.is-terlambat { color: #d97706; }
+html.dark .adm-att-class-status.is-terlambat { color: #fbbf24; }
+
+.adm-att-class-status.is-izin { color: #0284c7; }
+html.dark .adm-att-class-status.is-izin { color: #38bdf8; }
+
+.adm-att-class-status.is-sakit { color: #9333ea; }
+html.dark .adm-att-class-status.is-sakit { color: #c084fc; }
+
+.adm-att-class-status.is-alpa { color: #ef4444; }
+html.dark .adm-att-class-status.is-alpa { color: #f87171; }
+
+/* ---------- Kepala tampilan detail kelas ---------- */
+
+.adm-att-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg-soft);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.adm-att-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--hover-bg);
+  color: var(--text-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.adm-att-back:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.adm-att-detail-title {
+  min-width: 0;
+}
+
+.adm-att-detail-title h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.adm-att-detail-title p {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.adm-att-detail-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .adm-att-class-grid { grid-template-columns: 1fr; }
+  .adm-att-detail-stats { margin-left: 0; }
+}

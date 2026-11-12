@@ -2,13 +2,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   GraduationCap, UserPlus, Edit3, Trash2, KeyRound, RefreshCw, AlertCircle, X, UserCheck, Search,
+  School, Users, ArrowLeft, ChevronRight,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Pagination from './ui/Pagination';
-import { TableSkeleton } from './ui/Skeleton';
+import Skeleton, { TableSkeleton } from './ui/Skeleton';
 import './AdminPeopleManager.css';
 
 const PAGE_SIZE = 10;
+const ROMAN_TINGKAT = { 10: 'X', 11: 'XI', 12: 'XII' };
+const TANPA_KELAS = 'tanpa-kelas';
 
 const emptyForm = {
   nama: '',
@@ -20,6 +23,7 @@ const emptyForm = {
   password: '',
 };
 
+const tingkatLabel = (t) => ROMAN_TINGKAT[t] || (t ? String(t) : '-');
 
 export default function AdminSiswaManager({ onNotify }) {
   const [rows, setRows] = useState([]);
@@ -33,7 +37,7 @@ export default function AdminSiswaManager({ onNotify }) {
   const [resetTarget, setResetTarget] = useState(null);
   const [resetPw, setResetPw] = useState('');
   const [search, setSearch] = useState('');
-  const [classFilter, setClassFilter] = useState('');
+  const [selectedClassId, setSelectedClassId] = useState(null);
   const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
@@ -75,17 +79,81 @@ export default function AdminSiswaManager({ onNotify }) {
     return [...groups.entries()];
   }, [classes]);
 
+  const studentsByClass = useMemo(() => {
+    const map = new Map();
+    rows.forEach((s) => {
+      const key = s.class_id || TANPA_KELAS;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(s);
+    });
+    return map;
+  }, [rows]);
+
+  const countAccounts = (list) => list.filter((s) => s.profile_id && accByProfile[s.profile_id]).length;
+
+  const detailClass = selectedClassId === TANPA_KELAS
+    ? { id: TANPA_KELAS, nama: 'Tanpa Kelas', tingkat: null, tahun_ajaran: null, majors: null }
+    : classes.find((c) => c.id === selectedClassId) || null;
+
+  const openClass = (id) => {
+    setSelectedClassId(id);
+    setSearch('');
+    setPage(1);
+  };
+
+  const backToOverview = () => {
+    setSelectedClassId(null);
+    setSearch('');
+    setPage(1);
+  };
+
+  const openAddForm = () => {
+    setError('');
+    setModalError('');
+    setForm({
+      mode: 'add',
+      ...emptyForm,
+      class_id: detailClass && detailClass.id !== TANPA_KELAS ? detailClass.id : '',
+    });
+  };
+
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  /* ------------------------- Tampilan ringkasan kelas ------------------------- */
+
+  const filteredClassGroups = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return classGroups;
+    return classGroups
+      .map(([label, items]) => [
+        label,
+        items.filter((c) => [
+          c.nama, c.majors?.kode, c.majors?.nama, label,
+          tingkatLabel(c.tingkat), String(c.tingkat || ''), c.tahun_ajaran,
+        ].some((v) => (v || '').toLowerCase().includes(q))),
+      ])
+      .filter(([, items]) => items.length > 0);
+  }, [classGroups, search]);
+
+  const unassigned = studentsByClass.get(TANPA_KELAS) || [];
+  const showUnassignedCard = unassigned.length > 0
+    && (!search.trim() || 'tanpa kelas'.includes(search.trim().toLowerCase()));
+  const overviewMatchCount = filteredClassGroups.reduce((n, [, items]) => n + items.length, 0)
+    + (showUnassignedCard ? 1 : 0);
+
+  /* ------------------------- Tampilan siswa per kelas ------------------------- */
+
+  const detailRows = useMemo(
+    () => (selectedClassId ? studentsByClass.get(selectedClassId) || [] : []),
+    [studentsByClass, selectedClassId],
+  );
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rows.filter((s) => {
-      if (classFilter && s.class_id !== classFilter) return false;
-      if (!q) return true;
-      return [s.nama, s.nisn, s.nis, s.classes?.nama, s.no_hp]
-        .some((v) => (v || '').toLowerCase().includes(q));
-    });
-  }, [rows, search, classFilter]);
+    if (!q) return detailRows;
+    return detailRows.filter((s) => [s.nama, s.nisn, s.nis, s.no_hp]
+      .some((v) => (v || '').toLowerCase().includes(q)));
+  }, [detailRows, search]);
 
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -178,26 +246,57 @@ export default function AdminSiswaManager({ onNotify }) {
     }
   };
 
+  const renderClassCard = (c) => {
+    const list = studentsByClass.get(c.id) || [];
+    const accCount = countAccounts(list);
+    return (
+      <button
+        key={c.id}
+        type="button"
+        className="asm-class-card"
+        onClick={() => openClass(c.id)}
+        title={`Lihat siswa kelas ${c.nama}`}
+      >
+        <span className="asm-class-card-top">
+          <span className="asm-class-icon"><School size={18} /></span>
+          <span className="asm-class-name">{c.nama}</span>
+          <ChevronRight size={16} className="asm-class-chevron" />
+        </span>
+        <span className="asm-class-meta">
+          Tingkat {tingkatLabel(c.tingkat)}
+          {c.tahun_ajaran ? ` · TA ${c.tahun_ajaran}` : ''}
+        </span>
+        <span className="asm-class-stats">
+          <span className={`asm-stat ${list.length === 0 ? 'asm-stat-empty' : ''}`}>
+            <Users size={12} />
+            {list.length} siswa
+          </span>
+          <span className="asm-stat asm-stat-accounts">
+            <UserCheck size={12} />
+            {accCount} akun
+          </span>
+        </span>
+      </button>
+    );
+  };
+
   return (
     <div className="cms-panel animate-fade-in">
       <div className="panel-title-strip">
         <div>
           <h3>Data Siswa & Akun LMS</h3>
-          <p>Kelola data peserta didik sekaligus akun login LMS ({rows.length} data).</p>
+          <p>
+            {detailClass
+              ? `Siswa kelas ${detailClass.nama} (${detailRows.length} data) — kelola data sekaligus akun login LMS.`
+              : `Pilih kelas untuk melihat data siswanya (${rows.length} siswa · ${classes.length} kelas).`}
+          </p>
         </div>
         <div className="apm-toolbar">
           <button className="btn btn-outline" onClick={load} title="Muat ulang data">
             <RefreshCw size={15} />
             <span>Refresh</span>
           </button>
-          <button
-            className="btn btn-primary"
-            onClick={() => {
-              setError('');
-              setModalError('');
-              setForm({ mode: 'add', ...emptyForm });
-            }}
-          >
+          <button className="btn btn-primary" onClick={openAddForm}>
             <UserPlus size={16} />
             <span>Tambah Siswa</span>
           </button>
@@ -211,147 +310,238 @@ export default function AdminSiswaManager({ onNotify }) {
         </div>
       )}
 
-      {classes.length === 0 && !loading && (
+      {!detailClass && classes.length === 0 && !loading && (
         <div className="apm-hint" style={{ marginTop: 12 }}>
           Belum ada kelas di database. Tambahkan lewat menu <strong>Kelas</strong> di sidebar
           sebelum membagi siswa ke rombongan belajar.
         </div>
       )}
 
-      <div className="apm-toolbar mt-4">
-        <div className="apm-search-wrap">
-          <Search size={15} />
-          <input
-            className="apm-input"
-            placeholder="Cari nama / NISN / kelas / no. HP…"
-            value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            aria-label="Cari siswa"
-          />
-        </div>
-        <select
-          className="apm-select"
-          style={{ maxWidth: 260 }}
-          value={classFilter}
-          onChange={(e) => { setClassFilter(e.target.value); setPage(1); }}
-          title="Filter berdasarkan kelas"
-        >
-          <option value="">Semua kelas</option>
-          {classGroups.map(([majorLabel, items]) => (
-            <optgroup key={majorLabel} label={majorLabel}>
-              {items.map((c) => (
-                <option key={c.id} value={c.id}>{c.nama}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-        <span className="apm-muted">{filteredRows.length} dari {rows.length} siswa</span>
-      </div>
-
       {loading ? (
-        <div className="mt-4">
-          <TableSkeleton rows={7} template="80px 1.4fr 1fr 1.3fr 170px" withToolbar={false} />
-        </div>
+        detailClass ? (
+          <div className="mt-4">
+            <TableSkeleton rows={7} template="80px 1.4fr 1fr 1.3fr 170px" withToolbar={false} />
+          </div>
+        ) : (
+          <div className="asm-class-grid mt-4" aria-hidden="true">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} height={112} borderRadius={14} variant="glass" />
+            ))}
+          </div>
+        )
+      ) : detailClass ? (
+        <>
+          <div className="asm-detail-head">
+            <button type="button" className="asm-back-btn" onClick={backToOverview}>
+              <ArrowLeft size={14} />
+              <span>Semua Kelas</span>
+            </button>
+            <div className="asm-detail-title">
+              <h4>{detailClass.nama}</h4>
+              <p>
+                {detailClass.id === TANPA_KELAS
+                  ? 'Siswa yang belum ditempatkan ke kelas mana pun.'
+                  : [
+                    detailClass.majors ? `${detailClass.majors.kode || ''} ${detailClass.majors.nama || ''}`.trim() : 'Tanpa jurusan',
+                    `Tingkat ${tingkatLabel(detailClass.tingkat)}`,
+                    detailClass.tahun_ajaran ? `TA ${detailClass.tahun_ajaran}` : null,
+                  ].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <div className="asm-detail-stats">
+              <span className="asm-stat">
+                <Users size={12} />
+                {detailRows.length} siswa
+              </span>
+              <span className="asm-stat asm-stat-accounts">
+                <UserCheck size={12} />
+                {countAccounts(detailRows)} akun LMS
+              </span>
+            </div>
+          </div>
+
+          <div className="apm-toolbar mt-4">
+            <div className="apm-search-wrap">
+              <Search size={15} />
+              <input
+                className="apm-input"
+                placeholder="Cari nama / NISN / no. HP di kelas ini…"
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+                aria-label="Cari siswa di kelas ini"
+              />
+            </div>
+            <span className="apm-muted">{filteredRows.length} dari {detailRows.length} siswa</span>
+          </div>
+
+          <div className="cms-table-wrapper mt-4">
+            <table className="cms-data-table">
+              <thead>
+                <tr>
+                  <th>NISN</th>
+                  <th>Nama</th>
+                  <th>No. HP</th>
+                  <th>Akun LMS</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.length === 0 ? (
+                  <tr><td colSpan="5" className="text-center py-4">
+                    {search
+                      ? 'Tidak ada siswa yang cocok dengan pencarian.'
+                      : 'Belum ada siswa di kelas ini. Klik "Tambah Siswa" untuk menambahkan.'}
+                  </td></tr>
+                ) : (
+                  pagedRows.map((s) => {
+                    const acc = s.profile_id ? accByProfile[s.profile_id] : null;
+                    return (
+                      <tr key={s.id}>
+                        <td>{s.nisn || s.nis || '-'}</td>
+                        <td><strong>{s.nama}</strong></td>
+                        <td>{s.no_hp || '-'}</td>
+                        <td>
+                          {acc ? (
+                            <span className="apm-badge apm-badge-ok">
+                              <UserCheck size={12} />
+                              {acc.email}
+                            </span>
+                          ) : (
+                            <span className="apm-badge apm-badge-none">Belum punya akun</span>
+                          )}
+                        </td>
+                        <td>
+                          <div className="apm-row-actions">
+                            <button
+                              className="apm-btn-small"
+                              title="Edit data siswa"
+                              onClick={() => {
+                                setError('');
+                                setModalError('');
+                                setForm({
+                                  mode: 'edit',
+                                  id: s.id,
+                                  nama: s.nama || '',
+                                  nisn: s.nisn || s.nis || '',
+                                  class_id: s.class_id || '',
+                                  no_hp: s.no_hp || '',
+                                  alamat: s.alamat || '',
+                                });
+                              }}
+                            >
+                              <Edit3 size={13} />
+                              Edit
+                            </button>
+                            {acc && (
+                              <button
+                                className="apm-btn-small"
+                                title="Reset kata sandi akun"
+                                onClick={() => {
+                                  setError('');
+                                  setModalError('');
+                                  setResetPw('');
+                                  setResetTarget(acc);
+                                }}
+                              >
+                                <KeyRound size={13} />
+                                Reset Sandi
+                              </button>
+                            )}
+                            <button
+                              className="btn-icon-delete"
+                              title="Hapus siswa"
+                              onClick={() => handleDelete(s)}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <Pagination
+            page={currentPage}
+            pageCount={pageCount}
+            onChange={setPage}
+            total={filteredRows.length}
+            pageSize={PAGE_SIZE}
+            label="siswa"
+          />
+        </>
       ) : (
         <>
-      <div className="cms-table-wrapper mt-4">
-        <table className="cms-data-table">
-          <thead>
-            <tr>
-              <th>NISN</th>
-              <th>Nama</th>
-              <th>Kelas</th>
-              <th>No. HP</th>
-              <th>Akun LMS</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredRows.length === 0 ? (
-              <tr><td colSpan="6" className="text-center py-4">
-                {search || classFilter ? 'Tidak ada siswa yang cocok dengan filter.' : 'Belum ada data siswa.'}
-              </td></tr>
-            ) : (
-              pagedRows.map((s) => {
-                const acc = s.profile_id ? accByProfile[s.profile_id] : null;
-                return (
-                  <tr key={s.id}>
-                    <td>{s.nisn || s.nis || '-'}</td>
-                    <td><strong>{s.nama}</strong></td>
-                    <td>{s.classes?.nama || '-'}</td>
-                    <td>{s.no_hp || '-'}</td>
-                    <td>
-                      {acc ? (
-                        <span className="apm-badge apm-badge-ok">
-                          <UserCheck size={12} />
-                          {acc.email}
-                        </span>
-                      ) : (
-                        <span className="apm-badge apm-badge-none">Belum punya akun</span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="apm-row-actions">
-                        <button
-                          className="apm-btn-small"
-                          title="Edit data siswa"
-                          onClick={() => {
-                            setError('');
-                            setModalError('');
-                            setForm({
-                              mode: 'edit',
-                              id: s.id,
-                              nama: s.nama || '',
-                              nisn: s.nisn || s.nis || '',
-                              class_id: s.class_id || '',
-                              no_hp: s.no_hp || '',
-                              alamat: s.alamat || '',
-                            });
-                          }}
-                        >
-                          <Edit3 size={13} />
-                          Edit
-                        </button>
-                        {acc && (
-                          <button
-                            className="apm-btn-small"
-                            title="Reset kata sandi akun"
-                            onClick={() => {
-                              setError('');
-                              setModalError('');
-                              setResetPw('');
-                              setResetTarget(acc);
-                            }}
-                          >
-                            <KeyRound size={13} />
-                            Reset Sandi
-                          </button>
-                        )}
-                        <button
-                          className="btn-icon-delete"
-                          title="Hapus siswa"
-                          onClick={() => handleDelete(s)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+          <div className="apm-toolbar mt-4">
+            <div className="apm-search-wrap">
+              <Search size={15} />
+              <input
+                className="apm-input"
+                placeholder="Cari kelas / jurusan…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Cari kelas"
+              />
+            </div>
+            <span className="apm-muted">Klik kelas untuk melihat data siswanya</span>
+          </div>
 
-      <Pagination
-        page={currentPage}
-        pageCount={pageCount}
-        onChange={setPage}
-        total={filteredRows.length}
-        pageSize={PAGE_SIZE}
-        label="siswa"
-      />
+          {overviewMatchCount === 0 ? (
+            <div className="apm-hint" style={{ marginTop: 16 }}>
+              {search.trim()
+                ? 'Tidak ada kelas yang cocok dengan pencarian.'
+                : 'Belum ada data kelas untuk ditampilkan.'}
+            </div>
+          ) : (
+            filteredClassGroups.map(([majorLabel, items]) => (
+              <div key={majorLabel} className="asm-major-group">
+                <div className="asm-major-label">
+                  <span>{majorLabel}</span>
+                  <span className="asm-major-count">{items.length} kelas</span>
+                </div>
+                <div className="asm-class-grid">
+                  {items.map(renderClassCard)}
+                </div>
+              </div>
+            ))
+          )}
+
+          {showUnassignedCard && (
+            <div className="asm-major-group">
+              <div className="asm-major-label">
+                <span>Belum Ditempatkan</span>
+                <span className="asm-major-count">{unassigned.length} siswa</span>
+              </div>
+              <div className="asm-class-grid">
+                <button
+                  type="button"
+                  className="asm-class-card asm-class-card-unassigned"
+                  onClick={() => openClass(TANPA_KELAS)}
+                  title="Lihat siswa tanpa kelas"
+                >
+                  <span className="asm-class-card-top">
+                    <span className="asm-class-icon"><Users size={18} /></span>
+                    <span className="asm-class-name">Tanpa Kelas</span>
+                    <ChevronRight size={16} className="asm-class-chevron" />
+                  </span>
+                  <span className="asm-class-meta">Siswa yang belum punya rombongan belajar.</span>
+                  <span className="asm-class-stats">
+                    <span className="asm-stat asm-stat-empty">
+                      <Users size={12} />
+                      {unassigned.length} siswa
+                    </span>
+                    <span className="asm-stat asm-stat-accounts">
+                      <UserCheck size={12} />
+                      {countAccounts(unassigned)} akun
+                    </span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
         </>
       )}
 

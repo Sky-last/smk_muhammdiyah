@@ -1081,3 +1081,323 @@ html.dark .apm-acc-body {
   background: rgba(255, 255, 255, 0.03);
   border-top-color: rgba(255, 255, 255, 0.12);
 }
+
+/* =====================================================================
+   Data Siswa: ringkasan kartu kelas → klik untuk melihat siswa
+   Mengikuti glass token + mode gelap yang sama dengan panel lain.
+   ===================================================================== */
+
+.asm-major-group {
+  margin-top: 18px;
+}
+
+.asm-major-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.asm-major-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.3);
+}
+
+.asm-major-count {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: var(--radius-full, 999px);
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #475569;
+}
+
+.asm-class-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 12px;
+}
+
+.asm-class-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px 16px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.asm-class-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(232, 112, 42, 0.55);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.3);
+}
+
+.asm-class-card:focus-visible {
+  outline: none;
+  border-color: var(--ps-accent, #e8702a);
+  box-shadow: 0 0 0 3px rgba(232, 112, 42, 0.2);
+}
+
+.asm-class-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.asm-class-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: rgba(232, 112, 42, 0.12);
+  border: 1px solid rgba(232, 112, 42, 0.25);
+  color: #c2410c;
+}
+
+.asm-class-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+  transition: color 0.16s ease;
+}
+
+.asm-class-card:hover .asm-class-name {
+  color: #c2410c;
+}
+
+.asm-class-chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #94a3b8;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.asm-class-card:hover .asm-class-chevron {
+  transform: translateX(3px);
+  color: #c2410c;
+}
+
+.asm-class-meta {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.asm-class-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.asm-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-full, 999px);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #475569;
+}
+
+.asm-stat-accounts {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.28);
+  color: #047857;
+}
+
+.asm-stat-empty {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #b45309;
+}
+
+.asm-class-card-unassigned .asm-class-icon {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+  color: #b45309;
+}
+
+/* ---------- Kepala tampilan detail kelas ---------- */
+
+.asm-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+.asm-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: rgba(255, 255, 255, 0.7);
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.asm-back-btn:hover {
+  border-color: var(--ps-accent, #e8702a);
+  background: #ffffff;
+  color: #c2410c;
+}
+
+.asm-detail-title {
+  min-width: 0;
+}
+
+.asm-detail-title h4 {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.asm-detail-title p {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.asm-detail-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+/* ---------- Mode gelap ---------- */
+
+html.dark .asm-major-label { color: #94a3b8; }
+html.dark .asm-major-label::after { background: rgba(255, 255, 255, 0.12); }
+
+html.dark .asm-major-count {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
+
+html.dark .asm-class-card {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .asm-class-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(251, 146, 60, 0.5);
+  box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.6);
+}
+
+html.dark .asm-class-card:focus-visible {
+  border-color: #fb923c;
+  box-shadow: 0 0 0 3px rgba(251, 146, 60, 0.22);
+}
+
+html.dark .asm-class-icon {
+  background: rgba(251, 146, 60, 0.16);
+  border-color: rgba(251, 146, 60, 0.32);
+  color: #fdba74;
+}
+
+html.dark .asm-class-name { color: #f8fafc; }
+html.dark .asm-class-card:hover .asm-class-name { color: #fdba74; }
+html.dark .asm-class-chevron { color: #94a3b8; }
+html.dark .asm-class-card:hover .asm-class-chevron { color: #fdba74; }
+html.dark .asm-class-meta { color: #94a3b8; }
+
+html.dark .asm-stat {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #cbd5e1;
+}
+
+html.dark .asm-stat-accounts {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.32);
+  color: #6ee7b7;
+}
+
+html.dark .asm-stat-empty {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fcd34d;
+}
+
+html.dark .asm-class-card-unassigned .asm-class-icon {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fcd34d;
+}
+
+html.dark .asm-detail-head {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html.dark .asm-back-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+html.dark .asm-back-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(251, 146, 60, 0.5);
+  color: #fdba74;
+}
+
+html.dark .asm-detail-title h4 { color: #f8fafc; }
+html.dark .asm-detail-title p { color: #94a3b8; }
+
+@media (max-width: 640px) {
+  .asm-class-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .asm-detail-stats {
+    margin-left: 0;
+  }
+}

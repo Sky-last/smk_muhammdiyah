@@ -3566,7 +3566,7 @@ export default function AdminCMSDashboard({ isOpen, onClose, isFullPage = false,
                   <div className="panel-title-strip">
                     <div>
                       <h3>Rekap Presensi Siswa</h3>
-                      <p>Pantau kehadiran seluruh kelas pada rentang tanggal tertentu.</p>
+                      <p>Pilih kelas untuk melihat rekap kehadiran siswanya pada rentang tanggal tertentu.</p>
                     </div>
                   </div>
                   <AdminAttendance />

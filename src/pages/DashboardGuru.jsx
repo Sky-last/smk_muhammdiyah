@@ -6,7 +6,7 @@ import {
   Users, ClipboardList, Award, PlusCircle, Save, Clock,
   Search, Pencil, Trash2, Eye, EyeOff,
   ListChecks, ClipboardCheck, AlertTriangle, Inbox, Loader2, UserCheck, KeyRound,
-  CalendarClock, ShieldAlert, BarChart3,
+  CalendarClock, ShieldAlert, BarChart3, ArrowLeft, ChevronRight, School,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
@@ -38,6 +38,9 @@ import GlassConfirmModal from '../components/ui/GlassConfirmModal';
 import '../styles/portal-shell.css';
 
 const HARI_ORDER = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+
+const TINGKAT_LABEL = { 10: 'X', 11: 'XI', 12: 'XII' };
+const labelTingkat = (t) => TINGKAT_LABEL[t] || (t ? String(t) : '-');
 
 
 const PAGE_SIZE = 9;
@@ -181,6 +184,7 @@ export default function DashboardGuru() {
   const [fMateriMapel, setFMateriMapel] = useState('');
   const [qTugas, setQTugas] = useState('');
   const [fTugasStatus, setFTugasStatus] = useState('semua');
+  const [tugasClassId, setTugasClassId] = useState(null);
   const [qUjian, setQUjian] = useState('');
   const [qKelas, setQKelas] = useState('');
 
@@ -417,16 +421,60 @@ export default function DashboardGuru() {
     });
   }, [materials, qMateri, fMateriStatus, fMateriMapel]);
 
-  const filteredAssignments = useMemo(() => {
+  const tugasPerKelas = useMemo(() => {
+    const buckets = taughtClasses.map((c) => ({
+      id: c.id,
+      nama: c.nama,
+      tingkat: c.tingkat,
+      items: assignments.filter((a) => a.class_id === c.id),
+    }));
+    const tanpa = assignments.filter((a) => !a.class_id);
+    return { buckets, tanpa };
+  }, [taughtClasses, assignments]);
+
+  const tugasDetail = tugasClassId === 'tanpa-kelas'
+    ? { id: 'tanpa-kelas', nama: 'Tanpa Kelas', tingkat: null, items: tugasPerKelas.tanpa }
+    : tugasPerKelas.buckets.find((b) => b.id === tugasClassId) || null;
+
+  const waitingCountFor = (items) => {
+    const ids = new Set(items.map((a) => a.id));
+    return submissions.filter((s) => ids.has(s.assignment_id) && s.status === 'dikumpulkan').length;
+  };
+
+  const openTugasClass = (id) => {
+    setTugasClassId(id);
+    setQTugas('');
+    setPageTugas(1);
+  };
+
+  const backTugasOverview = () => {
+    setTugasClassId(null);
+    setQTugas('');
+    setPageTugas(1);
+  };
+
+  const filteredTugasClasses = useMemo(() => {
     const q = qTugas.trim().toLowerCase();
-    return assignments.filter((a) => {
+    if (!q) return tugasPerKelas.buckets;
+    return tugasPerKelas.buckets.filter((b) => String(b.nama || '').toLowerCase().includes(q));
+  }, [tugasPerKelas, qTugas]);
+
+  const showTugasTanpaCard = tugasPerKelas.tanpa.length > 0
+    && (!qTugas.trim() || 'tanpa kelas'.includes(qTugas.trim().toLowerCase()));
+
+  const filteredAssignments = useMemo(() => {
+    let base = assignments;
+    if (tugasClassId === 'tanpa-kelas') base = assignments.filter((a) => !a.class_id);
+    else if (tugasClassId) base = assignments.filter((a) => a.class_id === tugasClassId);
+    const q = qTugas.trim().toLowerCase();
+    return base.filter((a) => {
       if (q && !String(a.judul || '').toLowerCase().includes(q)) return false;
       if (fTugasStatus === 'publish' && !a.is_published) return false;
       if (fTugasStatus === 'draft' && a.is_published) return false;
       if (fTugasStatus === 'perlu' && !submissions.some((s) => s.assignment_id === a.id && s.status === 'dikumpulkan')) return false;
       return true;
     });
-  }, [assignments, qTugas, fTugasStatus, submissions]);
+  }, [assignments, tugasClassId, qTugas, fTugasStatus, submissions]);
 
   const filteredExams = useMemo(() => {
     const q = qUjian.trim().toLowerCase();
@@ -620,7 +668,10 @@ export default function DashboardGuru() {
       });
     } else {
       setEditingAssignment(null);
-      setAssignmentForm(emptyAssignment);
+      setAssignmentForm({
+        ...emptyAssignment,
+        class_id: tugasClassId && tugasClassId !== 'tanpa-kelas' ? tugasClassId : '',
+      });
     }
     setFormModal('tugas');
   };
@@ -1461,139 +1512,254 @@ export default function DashboardGuru() {
           
           {activeTab === 'tugas' && (
             <div className="siswa-tab-pane">
-              <div className="guru-toolbar">
-                <div className="guru-toolbar-left">
-                  <div className="guru-search">
-                    <Search size={15} />
-                    <input
-                      placeholder="Cari judul tugas..."
-                      value={qTugas}
-                      onChange={(e) => setQTugas(e.target.value)}
-                    />
+              {tugasDetail ? (
+                <>
+                  <div className="guru-detail-head">
+                    <button type="button" className="guru-back-btn" onClick={backTugasOverview}>
+                      <ArrowLeft size={15} />
+                      <span>Semua Kelas</span>
+                    </button>
+                    <div className="guru-detail-title">
+                      <strong>{tugasDetail.nama}</strong>
+                      <span>
+                        {tugasDetail.tingkat ? `Tingkat ${labelTingkat(tugasDetail.tingkat)}` : 'Tugas tanpa kelas'}
+                        {' '}&bull; {tugasDetail.items.length} tugas
+                      </span>
+                    </div>
+                    <div className="guru-detail-chips">
+                      {waitingCountFor(tugasDetail.items) > 0 ? (
+                        <span className="guru-detail-chip is-warn">{waitingCountFor(tugasDetail.items)} perlu dinilai</span>
+                      ) : (
+                        <span className="guru-detail-chip is-ok">Semua dinilai</span>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="guru-chips">
-                    {[
-                      { key: 'semua', label: 'Semua' },
-                      { key: 'perlu', label: `Perlu dinilai (${pendingGrading})` },
-                      { key: 'publish', label: 'Terpublikasi' },
-                      { key: 'draft', label: 'Draft' },
-                    ].map((c) => (
-                      <button
-                        key={c.key}
-                        type="button"
-                        className={`guru-chip-btn ${fTugasStatus === c.key ? 'is-active' : ''}`}
-                        onClick={() => setFTugasStatus(c.key)}
-                      >
-                        {c.label}
-                      </button>
-                    ))}
+                  <div className="guru-toolbar">
+                    <div className="guru-toolbar-left">
+                      <div className="guru-search">
+                        <Search size={15} />
+                        <input
+                          placeholder="Cari judul tugas..."
+                          value={qTugas}
+                          onChange={(e) => setQTugas(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="guru-chips">
+                        {[
+                          { key: 'semua', label: 'Semua' },
+                          { key: 'perlu', label: `Perlu dinilai (${waitingCountFor(tugasDetail.items)})` },
+                          { key: 'publish', label: 'Terpublikasi' },
+                          { key: 'draft', label: 'Draft' },
+                        ].map((c) => (
+                          <button
+                            key={c.key}
+                            type="button"
+                            className={`guru-chip-btn ${fTugasStatus === c.key ? 'is-active' : ''}`}
+                            onClick={() => setFTugasStatus(c.key)}
+                          >
+                            {c.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <span className="guru-count">{filteredAssignments.length} tugas</span>
+                    </div>
+
+                    <button type="button" className="guru-primary-btn" onClick={() => openAssignmentModal()}>
+                      <PlusCircle size={16} />
+                      <span>Buat Tugas</span>
+                    </button>
                   </div>
 
-                  <span className="guru-count">{filteredAssignments.length} tugas</span>
-                </div>
+                  {dataLoading ? (
+                    <p className="guru-empty"><Loader2 size={15} className="gm-spin" /> Memuat tugas...</p>
+                  ) : filteredAssignments.length === 0 ? (
+                    <div className="guru-empty-box">
+                      <Inbox size={26} />
+                      <strong>Belum ada tugas</strong>
+                      <span>
+                        {qTugas.trim() || fTugasStatus !== 'semua'
+                          ? 'Tidak ada tugas yang cocok dengan filter. Coba ubah kata kunci atau filter.'
+                          : 'Klik "Buat Tugas" untuk membuat tugas pertama.'}
+                      </span>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="guru-card-grid is-three">
+                        {tugasSlice.map((a) => {
+                          const subs = submissionsFor(a.id);
+                          const graded = subs.filter((s) => s.status === 'dinilai').length;
+                          const waiting = subs.filter((s) => s.status === 'dikumpulkan').length;
+                          const pct = subs.length ? Math.round((graded / subs.length) * 100) : 0;
 
-                <button type="button" className="guru-primary-btn" onClick={() => openAssignmentModal()}>
-                  <PlusCircle size={16} />
-                  <span>Buat Tugas</span>
-                </button>
-              </div>
+                          return (
+                            <article key={a.id} className="guru-task-card">
+                              <div className="guru-task-top">
+                                <span className="guru-item-icon"><ClipboardList size={17} /></span>
+                                <div className="guru-task-heading">
+                                  <strong>{a.judul}</strong>
+                                  <span>{a.subjects?.nama || 'Tanpa mapel'} &bull; {a.classes?.nama || '-'}</span>
+                                </div>
+                                <span className={`guru-status ${a.is_published ? 'is-live' : 'is-draft'}`}>
+                                  {a.is_published ? 'Publik' : 'Draft'}
+                                </span>
+                              </div>
 
-              {dataLoading ? (
-                <p className="guru-empty"><Loader2 size={15} className="gm-spin" /> Memuat tugas...</p>
-              ) : filteredAssignments.length === 0 ? (
-                <div className="guru-empty-box">
-                  <Inbox size={26} />
-                  <strong>Belum ada tugas</strong>
-                  <span>Klik "Buat Tugas" untuk membuat tugas pertama.</span>
-                </div>
+                              <div className="guru-item-tags">
+                                <span className="guru-tag is-soft">
+                                  <Clock size={11} /> {a.deadline ? formatTanggal(a.deadline) : 'Tanpa deadline'}
+                                </span>
+                              </div>
+
+                              {a.deskripsi && <p className="guru-item-desc">{a.deskripsi}</p>}
+
+                              <div className="guru-progress-row">
+                                <div className="guru-progress-meta">
+                                  <span><strong>{subs.length}</strong> kumpul</span>
+                                  <span className="is-ok">{graded} dinilai</span>
+                                  <span className={waiting ? 'is-warn' : ''}>{waiting} menunggu</span>
+                                </div>
+                                <div className="guru-progress-bar">
+                                  <span style={{ width: `${pct}%` }} />
+                                </div>
+                              </div>
+
+                              <div className="guru-task-foot">
+                                <button
+                                  type="button"
+                                  className="guru-primary-btn"
+                                  onClick={() => setSubsModal(a)}
+                                >
+                                  <ClipboardCheck size={14} />
+                                  {subs.length ? `Nilai (${subs.length})` : 'Belum ada jawaban'}
+                                </button>
+                                <div className="guru-item-actions">
+                                  <button
+                                    type="button"
+                                    className="guru-icon-btn"
+                                    title={a.is_published ? 'Jadikan draft' : 'Publikasikan'}
+                                    onClick={() => handleTogglePublishAssignment(a)}
+                                    disabled={busyAssignment === a.id}
+                                  >
+                                    {a.is_published ? <EyeOff size={14} /> : <Eye size={14} />}
+                                  </button>
+                                  <button type="button" className="guru-icon-btn" title="Edit tugas" onClick={() => openAssignmentModal(a)}>
+                                    <Pencil size={14} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="guru-icon-btn is-danger"
+                                    title="Hapus tugas"
+                                    onClick={() => handleDeleteAssignment(a)}
+                                    disabled={busyAssignment === a.id}
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+
+                      <Pagination
+                        page={tugasPageSafe}
+                        pageCount={tugasPageCount}
+                        onChange={setPageTugas}
+                        total={filteredAssignments.length}
+                        pageSize={PAGE_SIZE}
+                        label="tugas"
+                      />
+                    </>
+                  )}
+                </>
               ) : (
                 <>
-                  <div className="guru-card-grid is-three">
-                    {tugasSlice.map((a) => {
-                      const subs = submissionsFor(a.id);
-                      const graded = subs.filter((s) => s.status === 'dinilai').length;
-                      const waiting = subs.filter((s) => s.status === 'dikumpulkan').length;
-                      const pct = subs.length ? Math.round((graded / subs.length) * 100) : 0;
+                  <div className="guru-toolbar">
+                    <div className="guru-toolbar-left">
+                      <div className="guru-search">
+                        <Search size={15} />
+                        <input
+                          placeholder="Cari kelas..."
+                          value={qTugas}
+                          onChange={(e) => setQTugas(e.target.value)}
+                        />
+                      </div>
+                      <span className="guru-count">{filteredTugasClasses.length} kelas</span>
+                    </div>
 
-                      return (
-                        <article key={a.id} className="guru-task-card">
-                          <div className="guru-task-top">
-                            <span className="guru-item-icon"><ClipboardList size={17} /></span>
-                            <div className="guru-task-heading">
-                              <strong>{a.judul}</strong>
-                              <span>{a.subjects?.nama || 'Tanpa mapel'} &bull; {a.classes?.nama || '-'}</span>
-                            </div>
-                            <span className={`guru-status ${a.is_published ? 'is-live' : 'is-draft'}`}>
-                              {a.is_published ? 'Publik' : 'Draft'}
-                            </span>
-                          </div>
-
-                          <div className="guru-item-tags">
-                            <span className="guru-tag is-soft">
-                              <Clock size={11} /> {a.deadline ? formatTanggal(a.deadline) : 'Tanpa deadline'}
-                            </span>
-                          </div>
-
-                          {a.deskripsi && <p className="guru-item-desc">{a.deskripsi}</p>}
-
-                          <div className="guru-progress-row">
-                            <div className="guru-progress-meta">
-                              <span><strong>{subs.length}</strong> kumpul</span>
-                              <span className="is-ok">{graded} dinilai</span>
-                              <span className={waiting ? 'is-warn' : ''}>{waiting} menunggu</span>
-                            </div>
-                            <div className="guru-progress-bar">
-                              <span style={{ width: `${pct}%` }} />
-                            </div>
-                          </div>
-
-                          <div className="guru-task-foot">
-                            <button
-                              type="button"
-                              className="guru-primary-btn"
-                              onClick={() => setSubsModal(a)}
-                            >
-                              <ClipboardCheck size={14} />
-                              {subs.length ? `Nilai (${subs.length})` : 'Belum ada jawaban'}
-                            </button>
-                            <div className="guru-item-actions">
-                              <button
-                                type="button"
-                                className="guru-icon-btn"
-                                title={a.is_published ? 'Jadikan draft' : 'Publikasikan'}
-                                onClick={() => handleTogglePublishAssignment(a)}
-                                disabled={busyAssignment === a.id}
-                              >
-                                {a.is_published ? <EyeOff size={14} /> : <Eye size={14} />}
-                              </button>
-                              <button type="button" className="guru-icon-btn" title="Edit tugas" onClick={() => openAssignmentModal(a)}>
-                                <Pencil size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                className="guru-icon-btn is-danger"
-                                title="Hapus tugas"
-                                onClick={() => handleDeleteAssignment(a)}
-                                disabled={busyAssignment === a.id}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })}
+                    <button type="button" className="guru-primary-btn" onClick={() => openAssignmentModal()}>
+                      <PlusCircle size={16} />
+                      <span>Buat Tugas</span>
+                    </button>
                   </div>
 
-                  <Pagination
-                    page={tugasPageSafe}
-                    pageCount={tugasPageCount}
-                    onChange={setPageTugas}
-                    total={filteredAssignments.length}
-                    pageSize={PAGE_SIZE}
-                    label="tugas"
-                  />
+                  <p className="guru-drill-hint">Klik kelas untuk melihat tugas &amp; penilaiannya.</p>
+
+                  {dataLoading ? (
+                    <p className="guru-empty"><Loader2 size={15} className="gm-spin" /> Memuat tugas...</p>
+                  ) : tugasPerKelas.buckets.length === 0 && tugasPerKelas.tanpa.length === 0 ? (
+                    <div className="guru-empty-box">
+                      <Inbox size={26} />
+                      <strong>Belum ada tugas</strong>
+                      <span>Klik "Buat Tugas" untuk membuat tugas pertama.</span>
+                    </div>
+                  ) : filteredTugasClasses.length === 0 && !showTugasTanpaCard ? (
+                    <div className="guru-empty-box">
+                      <Search size={26} />
+                      <strong>Tidak ada kelas yang cocok</strong>
+                      <span>Coba kata kunci lain untuk mencari kelas.</span>
+                    </div>
+                  ) : (
+                    <div className="guru-drill-grid">
+                      {filteredTugasClasses.map((b) => {
+                        const waiting = waitingCountFor(b.items);
+                        const published = b.items.filter((a) => a.is_published).length;
+                        return (
+                          <button key={b.id} type="button" className="guru-drill-card" onClick={() => openTugasClass(b.id)}>
+                            <div className="guru-drill-top">
+                              <span className="guru-drill-icon"><School size={18} /></span>
+                              <div className="guru-drill-name">
+                                <strong>{b.nama}</strong>
+                                <span>Tingkat {labelTingkat(b.tingkat)}</span>
+                              </div>
+                              <ChevronRight size={17} className="guru-drill-chevron" />
+                            </div>
+                            <div className="guru-drill-chips">
+                              <span className="guru-drill-chip">{b.items.length} tugas</span>
+                              {waiting > 0 ? (
+                                <span className="guru-drill-chip is-warn">{waiting} perlu dinilai</span>
+                              ) : b.items.length > 0 ? (
+                                <span className="guru-drill-chip is-ok">Semua dinilai</span>
+                              ) : null}
+                              <span className="guru-drill-chip">{published} publik</span>
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                      {showTugasTanpaCard && (
+                        <button type="button" className="guru-drill-card" onClick={() => openTugasClass('tanpa-kelas')}>
+                          <div className="guru-drill-top">
+                            <span className="guru-drill-icon"><Inbox size={18} /></span>
+                            <div className="guru-drill-name">
+                              <strong>Tanpa Kelas</strong>
+                              <span>Tugas yang belum ditetapkan kelasnya</span>
+                            </div>
+                            <ChevronRight size={17} className="guru-drill-chevron" />
+                          </div>
+                          <div className="guru-drill-chips">
+                            <span className="guru-drill-chip">{tugasPerKelas.tanpa.length} tugas</span>
+                            {waitingCountFor(tugasPerKelas.tanpa) > 0 && (
+                              <span className="guru-drill-chip is-warn">{waitingCountFor(tugasPerKelas.tanpa)} perlu dinilai</span>
+                            )}
+                          </div>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>

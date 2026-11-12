@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   UserCheck, CalendarDays, Loader2, CheckCircle2, AlertTriangle,
-  Users, Save, CheckCheck,
+  Users, Save, CheckCheck, School, ChevronRight, ArrowLeft, Search,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import './PresensiGuru.css';
@@ -15,6 +15,8 @@ const STATUS = [
 ];
 
 const HARI = ['minggu', 'senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
+const TINGKAT_LABEL = { 10: 'X', 11: 'XI', 12: 'XII' };
+const labelTingkat = (t) => TINGKAT_LABEL[t] || (t ? String(t) : '-');
 
 const pad = (n) => String(n).padStart(2, '0');
 const toDateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -43,6 +45,8 @@ const friendlyError = (err) => {
 const EMPTY_EDITS = {};
 
 export default function PresensiGuru({ schedules = [], students = [], attendance = [], onChanged }) {
+  const [selectedClassId, setSelectedClassId] = useState(null);
+  const [qKelas, setQKelas] = useState('');
   const [scheduleId, setScheduleId] = useState('');
   const [tanggal, setTanggal] = useState(() => toDateKey(new Date()));
   const [draftState, setDraftState] = useState({ key: '', edits: EMPTY_EDITS });
@@ -50,12 +54,69 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
   const [error, setError] = useState('');
   const [flash, setFlash] = useState('');
 
-  const effectiveScheduleId = scheduleId || schedules[0]?.id || '';
+  const kelasCards = useMemo(() => {
+    const map = new Map();
+    schedules.forEach((s) => {
+      if (!s.class_id) return;
+      if (!map.has(s.class_id)) {
+        map.set(s.class_id, {
+          id: s.class_id,
+          nama: s.classes?.nama || 'Kelas',
+          tingkat: s.classes?.tingkat || null,
+          sessions: [],
+          subjects: new Map(),
+        });
+      }
+      const k = map.get(s.class_id);
+      k.sessions.push(s);
+      if (s.subject_id) k.subjects.set(s.subject_id, s.subjects?.nama || 'Mapel');
+    });
+    return [...map.values()];
+  }, [schedules]);
+
+  const detailKelas = kelasCards.find((k) => k.id === selectedClassId) || null;
+
+  const classSchedules = useMemo(
+    () => (selectedClassId ? schedules.filter((s) => s.class_id === selectedClassId) : []),
+    [schedules, selectedClassId],
+  );
+
+  const effectiveScheduleId = (scheduleId && classSchedules.some((s) => s.id === scheduleId))
+    ? scheduleId
+    : classSchedules[0]?.id || '';
 
   const schedule = useMemo(
     () => schedules.find((s) => s.id === effectiveScheduleId) || null,
     [schedules, effectiveScheduleId],
   );
+
+  const openClass = (id) => {
+    setSelectedClassId(id);
+    setScheduleId('');
+    setQKelas('');
+    setError('');
+    setFlash('');
+  };
+
+  const backToOverview = () => {
+    setSelectedClassId(null);
+    setError('');
+    setFlash('');
+  };
+
+  const filteredKelasCards = useMemo(() => {
+    const q = qKelas.trim().toLowerCase();
+    if (!q) return kelasCards;
+    return kelasCards.filter((k) => String(k.nama || '').toLowerCase().includes(q));
+  }, [kelasCards, qKelas]);
+
+  const siswaCount = (classId) => students.filter((s) => s.class_id === classId).length;
+
+  const presensiHariIni = (classId) => new Set(
+    attendance
+      .filter((a) => a.class_id === classId && a.tanggal === tanggal)
+      .map((a) => a.student_id),
+  ).size;
 
   const siswaKelas = useMemo(() => {
     if (!schedule) return [];
@@ -106,7 +167,7 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
     });
   }, [siswaKelas, tersimpan, draft]);
 
-  
+
   const rekap = useMemo(() => {
     if (!schedule) return [];
     const rows = new Map();
@@ -178,9 +239,107 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
 
   const bedaHari = schedule && schedule.hari && HARI[new Date(`${tanggal}T00:00:00`).getDay()] !== schedule.hari;
 
+  if (!detailKelas) {
+    return (
+      <div className="siswa-tab-pane pgr-root">
+        <div className="guru-toolbar">
+          <div className="guru-toolbar-left">
+            <div className="guru-search">
+              <Search size={15} />
+              <input
+                placeholder="Cari kelas..."
+                value={qKelas}
+                onChange={(e) => setQKelas(e.target.value)}
+              />
+            </div>
+            <span className="guru-count">{filteredKelasCards.length} kelas</span>
+          </div>
+        </div>
+
+        <p className="pgr-overview-hint">
+          <School size={13} />
+          Klik kelas untuk mengisi presensi siswa pada tanggal yang dipilih.
+        </p>
+
+        {kelasCards.length === 0 ? (
+          <div className="guru-empty-box">
+            <CalendarDays size={22} />
+            <strong>Belum ada jadwal mengajar</strong>
+            <span>Presensi akan tersedia setelah admin menambahkan jadwal Anda.</span>
+          </div>
+        ) : filteredKelasCards.length === 0 ? (
+          <div className="guru-empty-box">
+            <Search size={22} />
+            <strong>Tidak ada kelas yang cocok</strong>
+            <span>Coba kata kunci lain untuk pencarian kelas.</span>
+          </div>
+        ) : (
+          <div className="pgr-class-grid">
+            {filteredKelasCards.map((k) => {
+              const jumlahSiswa = siswaCount(k.id);
+              const sudah = presensiHariIni(k.id);
+              const lengkap = jumlahSiswa > 0 && sudah >= jumlahSiswa;
+              const subjectList = [...k.subjects.values()];
+              return (
+                <button
+                  key={k.id}
+                  type="button"
+                  className="pgr-class-card"
+                  onClick={() => openClass(k.id)}
+                  title={`Isi presensi kelas ${k.nama}`}
+                >
+                  <span className="pgr-class-top">
+                    <span className="pgr-class-icon"><School size={18} /></span>
+                    <span className="pgr-class-name">{k.nama}</span>
+                    <ChevronRight size={16} className="pgr-class-chevron" />
+                  </span>
+                  <span className="pgr-class-meta">
+                    Tingkat {labelTingkat(k.tingkat)} · {k.sessions.length} sesi mengajar
+                  </span>
+                  <span className="pgr-class-chips">
+                    <span className="pgr-class-chip"><Users size={12} />{jumlahSiswa} siswa</span>
+                    <span className={`pgr-class-chip ${lengkap ? 'is-ok' : 'is-warn'}`}>
+                      <UserCheck size={12} />
+                      {sudah}/{jumlahSiswa} presensi hari ini
+                    </span>
+                  </span>
+                  {subjectList.length > 0 && (
+                    <span className="pgr-class-subjects">
+                      {subjectList.slice(0, 3).join(' · ')}
+                      {subjectList.length > 3 ? ` +${subjectList.length - 3} mapel` : ''}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="siswa-tab-pane pgr-root">
-      
+      <div className="pgr-detail-head">
+        <button type="button" className="pgr-back" onClick={backToOverview}>
+          <ArrowLeft size={14} />
+          <span>Semua Kelas</span>
+        </button>
+        <div className="pgr-detail-title">
+          <h4>{detailKelas.nama}</h4>
+          <p>
+            Tingkat {labelTingkat(detailKelas.tingkat)} · {detailKelas.sessions.length} sesi mengajar
+            · {siswaCount(detailKelas.id)} siswa
+          </p>
+        </div>
+        <div className="pgr-detail-chips">
+          <span className={`pgr-class-chip ${presensiHariIni(detailKelas.id) >= siswaCount(detailKelas.id) && siswaCount(detailKelas.id) > 0 ? 'is-ok' : 'is-warn'}`}>
+            <UserCheck size={12} />
+            {presensiHariIni(detailKelas.id)}/{siswaCount(detailKelas.id)} presensi hari ini
+          </span>
+        </div>
+      </div>
+
       <div className="pgr-toolbar">
         <div className="pgr-field">
           <label htmlFor="pgr-jadwal">Jadwal</label>
@@ -194,10 +353,10 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
               setFlash('');
             }}
           >
-            {schedules.length === 0 && <option value="">Belum ada jadwal</option>}
-            {schedules.map((s) => (
+            {classSchedules.length === 0 && <option value="">Belum ada jadwal</option>}
+            {classSchedules.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.classes?.nama || 'Kelas'} • {s.subjects?.nama || 'Mapel'} • {s.hari} {String(s.jam_mulai).slice(0, 5)}
+                {s.subjects?.nama || 'Mapel'} • {s.hari} {String(s.jam_mulai).slice(0, 5)}–{String(s.jam_selesai).slice(0, 5)}
               </option>
             ))}
           </select>
@@ -247,7 +406,7 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
         </div>
       )}
 
-      
+
       <div className="pgr-summary">
         <div className="pgr-sum-item is-head">
           <span className="pgr-sum-label">{formatTanggal(tanggal)}</span>
@@ -265,7 +424,7 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
         </div>
       </div>
 
-      
+
       {!schedule ? (
         <div className="guru-empty-box">
           <CalendarDays size={22} />
@@ -309,7 +468,7 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
         </div>
       )}
 
-      
+
       {schedule && siswaKelas.length > 0 && (
         <div className="pgr-savebar">
           <span>
@@ -330,7 +489,7 @@ export default function PresensiGuru({ schedules = [], students = [], attendance
         </div>
       )}
 
-      
+
       {schedule && rekap.length > 0 && (
         <section className="pgr-rekap">
           <div className="pgr-rekap-head">

@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   BarChart3, Download, FileSpreadsheet, FileText, Loader2, Inbox,
   Users, Award, CheckCircle2, Clock, Search, RefreshCw, ShieldAlert,
-  TrendingUp, UserX,
+  TrendingUp, UserX, ArrowLeft, ChevronRight, School,
 } from 'lucide-react';
 import './ExamClassRecap.css';
 
@@ -71,17 +71,37 @@ export default function ExamClassRecap({
   const [mapel, setMapel] = useState('semua');
   const [kkm, setKkm] = useState(KKM_DEFAULT);
   const [q, setQ] = useState('');
+  const [qKelas, setQKelas] = useState('');
   const [urut, setUrut] = useState('nama');
   const [hanyaAdaNilai, setHanyaAdaNilai] = useState(false);
   const [busy, setBusy] = useState('');
 
-  /* ---------- kelas aktif: default kelas pertama yang diampu ---------- */
+  /* ---------- kelas aktif: kosong = overview kartu kelas ---------- */
   const kelasId = useMemo(() => {
     if (activeClassId && taughtClasses.some((c) => c.id === activeClassId)) return activeClassId;
-    return taughtClasses[0]?.id || '';
+    return '';
   }, [activeClassId, taughtClasses]);
 
   const kelasAktif = taughtClasses.find((c) => c.id === kelasId) || null;
+
+  const openClass = (id) => {
+    setActiveClassId(id);
+    setQ('');
+    setMapel('semua');
+    setUrut('nama');
+    setHanyaAdaNilai(false);
+  };
+
+  const backToOverview = () => {
+    setActiveClassId('');
+    setQKelas('');
+  };
+
+  const filteredClasses = useMemo(() => {
+    const key = qKelas.trim().toLowerCase();
+    if (!key) return taughtClasses;
+    return taughtClasses.filter((c) => String(c.nama || '').toLowerCase().includes(key));
+  }, [taughtClasses, qKelas]);
 
   /* ---------- mapel yang diajarkan per kelas ---------- */
   const mapelPerKelas = useMemo(() => {
@@ -411,28 +431,31 @@ export default function ExamClassRecap({
           <div className="guru-item-heading">
             <strong>Rekap Nilai CBT per Kelas</strong>
             <p className="guru-item-sub">
-              Pilih kelas yang Anda ampu, lalu lihat nilai setiap siswa pada ujian
-              mapel yang Anda ajarkan di kelas tersebut.
+              {kelasAktif
+                ? `Nilai setiap siswa kelas ${kelasAktif.nama} pada ujian mapel yang Anda ajarkan di kelas tersebut.`
+                : 'Pilih kelas untuk melihat rekap nilai siswa pada ujian mapel yang Anda ajarkan.'}
             </p>
           </div>
         </div>
 
-        <div className="ecr-actions">
-          <button type="button" className="ecr-btn is-csv" onClick={handleCsv}
-            disabled={!adaData || !!busy} title="Unduh CSV">
-            <Download size={14} /><span>CSV</span>
-          </button>
-          <button type="button" className="ecr-btn is-xlsx" onClick={handleExcel}
-            disabled={!adaData || !!busy} title="Unduh Excel (.xlsx)">
-            {busy === 'xlsx' ? <Loader2 size={14} className="ecr-spin" /> : <FileSpreadsheet size={14} />}
-            <span>Excel</span>
-          </button>
-          <button type="button" className="ecr-btn is-pdf" onClick={handlePdf}
-            disabled={!adaData || !!busy} title="Unduh PDF">
-            {busy === 'pdf' ? <Loader2 size={14} className="ecr-spin" /> : <FileText size={14} />}
-            <span>PDF</span>
-          </button>
-        </div>
+        {kelasAktif && (
+          <div className="ecr-actions">
+            <button type="button" className="ecr-btn is-csv" onClick={handleCsv}
+              disabled={!adaData || !!busy} title="Unduh CSV">
+              <Download size={14} /><span>CSV</span>
+            </button>
+            <button type="button" className="ecr-btn is-xlsx" onClick={handleExcel}
+              disabled={!adaData || !!busy} title="Unduh Excel (.xlsx)">
+              {busy === 'xlsx' ? <Loader2 size={14} className="ecr-spin" /> : <FileSpreadsheet size={14} />}
+              <span>Excel</span>
+            </button>
+            <button type="button" className="ecr-btn is-pdf" onClick={handlePdf}
+              disabled={!adaData || !!busy} title="Unduh PDF">
+              {busy === 'pdf' ? <Loader2 size={14} className="ecr-spin" /> : <FileText size={14} />}
+              <span>PDF</span>
+            </button>
+          </div>
+        )}
       </header>
 
       {loading ? (
@@ -443,33 +466,70 @@ export default function ExamClassRecap({
           <strong>Belum ada kelas yang diampu</strong>
           <span>Kelas muncul otomatis dari jadwal mengajar Anda. Hubungi admin bila jadwal belum diisi.</span>
         </div>
+      ) : !kelasAktif ? (
+        <>
+          {/* Overview: kartu kelas */}
+          <div className="ecr-overview-toolbar">
+            <div className="ecr-search">
+              <Search size={14} />
+              <input
+                type="text"
+                placeholder="Cari kelas..."
+                value={qKelas}
+                onChange={(e) => setQKelas(e.target.value)}
+              />
+            </div>
+            <span className="ecr-overview-count">{filteredClasses.length} kelas</span>
+          </div>
+
+          <p className="ecr-overview-hint">Klik kelas untuk melihat matriks nilai siswanya.</p>
+
+          {filteredClasses.length === 0 ? (
+            <div className="ecr-empty-box">
+              <Search size={26} />
+              <strong>Tidak ada kelas yang cocok</strong>
+              <span>Coba kata kunci lain untuk mencari kelas.</span>
+            </div>
+          ) : (
+            <div className="ecr-class-grid">
+              {filteredClasses.map((c) => {
+                const st = ringkasKelas.get(c.id) || { siswa: 0, ujian: 0, dinilai: 0, rata: null };
+                return (
+                  <button key={c.id} type="button" className="ecr-class-card" onClick={() => openClass(c.id)}>
+                    <div className="ecr-class-card-top">
+                      <span className="ecr-class-card-icon"><School size={18} /></span>
+                      <div className="ecr-class-card-name">
+                        <strong>{c.nama}</strong>
+                        <span>{c.tingkat ? `Tingkat ${labelTingkat(c.tingkat)}` : 'Kelas'}</span>
+                      </div>
+                      <ChevronRight size={17} className="ecr-class-card-chevron" />
+                    </div>
+                    <div className="ecr-class-card-stats">
+                      <span className="ecr-class-stat"><Users size={12} /> {st.siswa} siswa</span>
+                      <span className="ecr-class-stat"><Award size={12} /> {st.ujian} ujian</span>
+                      <span className="ecr-class-stat is-avg"><TrendingUp size={12} /> Rata² {fmtRata(st.rata)}</span>
+                    </div>
+                    <div className="ecr-class-card-chips">
+                      <span className="ecr-class-chip-stat">{st.dinilai} nilai masuk</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </>
       ) : (
         <>
-          {/* Pemilih kelas */}
-          <div className="ecr-class-strip">
-            {taughtClasses.map((c) => {
-              const st = ringkasKelas.get(c.id) || { siswa: 0, ujian: 0, rata: null };
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`ecr-class-chip ${c.id === kelasId ? 'is-active' : ''}`}
-                  onClick={() => setActiveClassId(c.id)}
-                >
-                  <span className="ecr-chip-top">
-                    <strong>{c.nama}</strong>
-                    {c.tingkat ? <em className="ecr-chip-tingkat">{labelTingkat(c.tingkat)}</em> : null}
-                  </span>
-                  <span className="ecr-chip-meta">
-                    <Users size={11} /> {st.siswa} siswa
-                    <Award size={11} /> {st.ujian} ujian
-                  </span>
-                  <span className="ecr-chip-avg">
-                    Rata-rata <strong>{fmtRata(st.rata)}</strong>
-                  </span>
-                </button>
-              );
-            })}
+          {/* Kepala detail: kembali + judul kelas */}
+          <div className="ecr-detail-head">
+            <button type="button" className="ecr-back-btn" onClick={backToOverview}>
+              <ArrowLeft size={15} />
+              <span>Semua Kelas</span>
+            </button>
+            <div className="ecr-detail-title">
+              <strong>{kelasAktif.nama}</strong>
+              <span>{kelasAktif.tingkat ? `Tingkat ${labelTingkat(kelasAktif.tingkat)}` : 'Kelas'} &bull; Rekap nilai CBT</span>
+            </div>
           </div>
 
           {/* Filter */}
@@ -669,7 +729,7 @@ export default function ExamClassRecap({
         </>
       )}
 
-      {!loading && taughtClasses.length > 0 && detail.kolom.length > 0 && (
+      {!loading && kelasAktif && detail.kolom.length > 0 && (
         <p className="ecr-note">
           <ShieldAlert size={12} />
           Nilai diambil dari pengerjaan tertinggi yang sah. Pengerjaan yang dihentikan
